@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { FiSearch } from "react-icons/fi";
 import { CITY_OPTIONS } from "../../lib/cities";
 import { AppSettings, defaultSettings, loadSettings, saveSettings } from "../../lib/settings";
@@ -22,10 +22,51 @@ export default function SettingsPage() {
   const [locationResults, setLocationResults] = useState<GeocodedLocation[]>([]);
   const [locationStatusKey, setLocationStatusKey] = useState("");
   const [isSearching, setIsSearching] = useState(false);
+  const suppressNextLocationSearch = useRef(false);
 
   useEffect(() => {
     setSettings(loadSettings());
   }, []);
+
+  useEffect(() => {
+    if (suppressNextLocationSearch.current) {
+      suppressNextLocationSearch.current = false;
+      setLocationResults([]);
+      return;
+    }
+
+    const query = locationQuery.trim();
+    if (query.length < 2) {
+      setLocationResults([]);
+      if (query.length === 0) setLocationStatusKey("");
+      return;
+    }
+
+    let ignore = false;
+    const timeoutId = window.setTimeout(async () => {
+      setIsSearching(true);
+      setLocationStatusKey("");
+      try {
+        const results = await searchLocations(query, lang);
+        if (!ignore) {
+          setLocationResults(results);
+          if (results.length === 0) setLocationStatusKey("settings.location.noResults");
+        }
+      } catch {
+        if (!ignore) {
+          setLocationResults([]);
+          setLocationStatusKey("settings.location.searchFailed");
+        }
+      } finally {
+        if (!ignore) setIsSearching(false);
+      }
+    }, 350);
+
+    return () => {
+      ignore = true;
+      window.clearTimeout(timeoutId);
+    };
+  }, [locationQuery, lang]);
 
   const update = (patch: Partial<AppSettings>) => {
     setSettings((current) => ({ ...current, ...patch }));
@@ -117,6 +158,7 @@ export default function SettingsPage() {
       lon: longitude,
       useGPS: false
     });
+    suppressNextLocationSearch.current = true;
     setLocationQuery(label);
     setLocationResults([]);
     setLocationStatusKey("settings.location.selected");
@@ -199,7 +241,10 @@ export default function SettingsPage() {
               id="world-location-search"
               type="search"
               value={locationQuery}
-              onChange={(event) => setLocationQuery(event.target.value)}
+              onChange={(event) => {
+                setLocationQuery(event.target.value);
+                setLocationStatusKey("");
+              }}
               placeholder={t("settings.location.placeholder")}
               className="min-h-12 min-w-0 flex-1 rounded-xl border border-white/10 bg-brand-night px-4 py-3 text-slate-200 placeholder:text-slate-500"
             />
@@ -246,7 +291,7 @@ export default function SettingsPage() {
           <p className="text-[11px] leading-relaxed text-slate-500">
             {t("settings.location.providerNote")} {" "}
             <a
-              href="https://operations.osmfoundation.org/policies/nominatim/"
+              href="https://photon.komoot.io/"
               target="_blank"
               rel="noreferrer"
               className="text-slate-400 underline decoration-slate-700 underline-offset-2"
@@ -272,6 +317,7 @@ export default function SettingsPage() {
                 lon: city?.lon,
                 useGPS: false
               });
+              if (city) suppressNextLocationSearch.current = true;
               setLocationQuery(city ? `${city.name}, ${city.country}` : "");
               setLocationResults([]);
               setLocationStatusKey(city ? "settings.location.selected" : "");
@@ -334,26 +380,48 @@ export default function SettingsPage() {
       <section className="rounded-2xl border border-white/10 bg-white/5 p-4 sm:p-6">
         <h2 className="mb-4 text-lg font-semibold text-white">{t("settings.section.language")}</h2>
         <div className="grid gap-4 md:grid-cols-2">
-        <div className="flex flex-col gap-2">
-          <label htmlFor="settings-language" className="text-sm text-slate-300">{t("settings.language")}</label>
-          <select
-            id="settings-language"
-            value={lang}
-            onChange={(e) => {
-              setLang(e.target.value as "en" | "bn");
-              setDirty(true);
-            }}
-            className="min-h-12 rounded-xl border border-white/10 bg-brand-night px-4 py-3 text-slate-200"
-          >
-            <option value="en">English</option>
-            <option value="bn">বাংলা</option>
-          </select>
-        </div>
-        <div className="text-sm text-slate-400">
-          {lang === "bn"
-            ? "ভাষা পরিবর্তন করলে সব কনটেন্ট বাংলায় দেখা যাবে।"
-            : "Switch language to view all content in Bangla or English."}
-        </div>
+          <div className="flex flex-col gap-2">
+            <span className="text-sm text-slate-300">{t("settings.language")}</span>
+            <div
+              className="grid h-12 grid-cols-2 rounded-xl border border-white/10 bg-brand-night p-1"
+              role="group"
+              aria-label={t("settings.language")}
+            >
+              <button
+                type="button"
+                aria-pressed={lang === "en"}
+                onClick={() => {
+                  setLang("en");
+                  setDirty(true);
+                }}
+                className={`rounded-lg text-sm font-medium transition ${lang === "en"
+                  ? "bg-brand-gold text-brand-deep shadow-sm"
+                  : "text-slate-300 hover:bg-white/5 hover:text-white"
+                  }`}
+              >
+                English
+              </button>
+              <button
+                type="button"
+                aria-pressed={lang === "bn"}
+                onClick={() => {
+                  setLang("bn");
+                  setDirty(true);
+                }}
+                className={`rounded-lg text-sm font-medium transition ${lang === "bn"
+                  ? "bg-brand-gold text-brand-deep shadow-sm"
+                  : "text-slate-300 hover:bg-white/5 hover:text-white"
+                  }`}
+              >
+                বাংলা
+              </button>
+            </div>
+          </div>
+          <div className="flex items-center text-sm text-slate-400">
+            {lang === "bn"
+              ? "ভাষা পরিবর্তন করলে সব কনটেন্ট বাংলায় দেখা যাবে।"
+              : "Switch language to view all content in Bangla or English."}
+          </div>
         </div>
       </section>
 

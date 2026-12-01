@@ -50,7 +50,10 @@ export const metadata: Metadata = {
     description: "Your personal Ramadan companion",
   },
   icons: {
-    icon: "/icons/icon-192.png",
+    icon: [
+      { url: "/favicon.png", type: "image/png", sizes: "160x160" },
+      { url: "/favicon.ico", type: "image/x-icon" }
+    ],
     apple: "/icons/icon-192.png",
   }
 };

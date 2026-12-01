@@ -5,7 +5,7 @@ import Link from "next/link";
 import PrayerTimeCard from "./PrayerTimeCard";
 import CountdownTimer from "./CountdownTimer";
 import Badge from "./Badge";
-import { FiMoon, FiSunrise } from "react-icons/fi";
+import { FiMoon, FiSunrise, FiMapPin } from "react-icons/fi";
 import { fetchPrayerTimes, toLocalDateTime, formatTo12Hour, shiftTime, type PrayerTimes } from "../lib/prayerTime";
 import { scheduleIftarReminder, cancelReminder, getReminderStatus, restoreReminder } from "../lib/notifications";
 import { loadJSON, saveJSON } from "../lib/storage";
@@ -14,6 +14,7 @@ import { fetchHijriCalendar, getUpcomingRamadanHijriYear, type RamadanDay } from
 import PermissionModal from "./PermissionModal";
 import { useLang } from "../lib/i18n";
 import { toBanglaDigits, translateWeekday } from "../lib/i18n-utils";
+import { getLocationLabel, reverseGeocodeLocation } from "../lib/geocoding";
 
 type CachePayload = {
   today: PrayerTimes;
@@ -61,6 +62,7 @@ export default function HomeClient() {
   const [ramadanDays, setRamadanDays] = useState<RamadanDay[]>([]);
   const [ramadanStatusKey, setRamadanStatusKey] = useState<string>("ramadan.status.loading");
   const [locationModeKey, setLocationModeKey] = useState<string>("ramadan.loc.default");
+  const [locationLabel, setLocationLabel] = useState<string>("");
   const [reminderSet, setReminderSet] = useState<boolean>(false);
   const [showPermissionModal, setShowPermissionModal] = useState(false);
   const [permissionType, setPermissionType] = useState<"location" | "notification" | "location_denied" | "notification_denied">("location");
@@ -80,6 +82,10 @@ export default function HomeClient() {
     setReminderOffset(settings.reminderOffsetMin ?? defaultSettings.reminderOffsetMin);
     setImsakOffset(settings.imsakOffsetMin ?? defaultSettings.imsakOffsetMin);
     setUseGPS(settings.useGPS ?? defaultSettings.useGPS);
+    setLocationLabel(settings.locationLabel || settings.city || "");
+    if (settings.lat && settings.lon) {
+      setLocationModeKey(settings.useGPS ? "ramadan.loc.gps" : "ramadan.loc.manual");
+    }
 
     if (settings.lat && settings.lon) {
       setManualCoords({ lat: settings.lat, lon: settings.lon });
@@ -191,15 +197,28 @@ export default function HomeClient() {
   const requestLocation = () => {
     setStatusKey("status.detecting");
     navigator.geolocation.getCurrentPosition(
-      (position) => {
+      async (position) => {
         const lat = position.coords.latitude;
         const lon = position.coords.longitude;
         setCoords({ lat, lon });
+        setLocationModeKey("ramadan.loc.gps");
 
         // Persist to settings so other pages can use it
         const settings = loadSettings();
         if (settings.useGPS) {
-          saveSettings({ ...settings, lat, lon, locationLabel: undefined });
+          saveSettings({ ...settings, lat, lon, city: undefined, locationLabel: undefined });
+        }
+
+        try {
+          const location = await reverseGeocodeLocation(lat, lon, lang);
+          const label = getLocationLabel(location);
+          setLocationLabel(label);
+          const latestSettings = loadSettings();
+          if (latestSettings.useGPS) {
+            saveSettings({ ...latestSettings, lat, lon, city: location.address?.city ?? location.name, locationLabel: label });
+          }
+        } catch {
+          setLocationLabel(`${lat.toFixed(4)}, ${lon.toFixed(4)}`);
         }
 
         fetchWithCoords(lat, lon);
@@ -380,16 +399,32 @@ export default function HomeClient() {
       <div className="relative overflow-hidden rounded-[2.5rem] border border-brand-gold/10 bg-brand-deep/60 p-10 shadow-2xl backdrop-blur-xl lg:p-16">
         <div className="hero-moon opacity-40" />
         <div className="relative z-10 flex flex-col gap-8">
-          <div className="flex items-center gap-3 text-brand-sand">
-            <FiMoon className="text-2xl" />
-            <span className="text-sm uppercase tracking-[0.5em]">
-              {t("home.brand").split("").join(" ")}
+          <div className="flex items-center gap-2 text-brand-sand sm:gap-3">
+            <FiMoon className="text-lg sm:text-2xl" />
+            <span className="whitespace-nowrap text-[10px] uppercase tracking-[0.35em] sm:text-sm sm:tracking-[0.5em]">
+              {t("home.brand")}
             </span>
           </div>
           <h2 className="max-w-2xl font-display text-5xl leading-tight text-white lg:text-7xl">
             {t("home.title")}
           </h2>
           <p className="max-w-xl text-lg text-slate-300 lg:text-xl">{t("home.subtitle")}</p>
+          <Link
+            href="/settings"
+            className="group flex w-fit max-w-full items-center gap-3 rounded-full border border-brand-gold/20 bg-brand-deep/70 py-2 pl-3 pr-4 text-sm shadow-lg backdrop-blur transition hover:border-brand-gold/40 hover:bg-brand-gold/10"
+          >
+            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-brand-gold/10 text-brand-gold">
+              <FiMapPin className="h-4 w-4" />
+            </span>
+            <span className="min-w-0">
+              <span className="block text-[9px] uppercase tracking-[0.22em] text-brand-gold/70">
+                {t(locationModeKey)}
+              </span>
+              <span className="block max-w-[150px] whitespace-nowrap text-xs font-medium text-white sm:max-w-sm sm:text-sm">
+                {locationLabel || t("home.location.detect")}
+              </span>
+            </span>
+          </Link>
           <div className="flex flex-wrap gap-5">
             <Link href="/calendar">
               <button className="btn-gold min-w-[180px] rounded-full px-8 py-4 text-xs font-bold uppercase tracking-[0.2em] transition-all hover:scale-105 active:scale-95">

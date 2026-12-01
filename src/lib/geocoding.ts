@@ -55,13 +55,51 @@ export async function searchLocations(query: string, language: "en" | "bn") {
   const cached = searchCache.get(cacheKey);
   if (cached) return cached;
 
-  const results = await requestNominatim<GeocodedLocation[]>("search", {
-    q: normalizedQuery,
-    format: "jsonv2",
-    addressdetails: "1",
-    limit: "5",
-    "accept-language": language === "bn" ? "bn,en" : "en"
+  const url = new URL("https://photon.komoot.io/api/");
+  url.searchParams.set("q", normalizedQuery);
+  url.searchParams.set("limit", "5");
+  url.searchParams.set("lang", language);
+
+  const response = await fetch(url.toString(), {
+    headers: { Accept: "application/json" }
   });
+  if (!response.ok) throw new Error("Location lookup failed");
+
+  const data = await response.json() as {
+    features: Array<{
+      geometry: { coordinates: [number, number] };
+      properties: {
+        osm_id?: number;
+        name?: string;
+        city?: string;
+        town?: string;
+        village?: string;
+        state?: string;
+        country?: string;
+      };
+    }>;
+  };
+
+  const results = data.features.map((feature, index) => {
+    const properties = feature.properties;
+    const locality = properties.city ?? properties.town ?? properties.village ?? properties.name;
+    const parts = [locality, properties.state, properties.country].filter(Boolean);
+    const displayName = parts.join(", ");
+
+    return {
+      place_id: properties.osm_id ?? index,
+      name: properties.name,
+      display_name: displayName,
+      lat: feature.geometry.coordinates[1].toString(),
+      lon: feature.geometry.coordinates[0].toString(),
+      address: {
+        city: locality,
+        state: properties.state,
+        country: properties.country
+      }
+    } as GeocodedLocation;
+  });
+
   searchCache.set(cacheKey, results);
   return results;
 }
