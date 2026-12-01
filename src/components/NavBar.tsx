@@ -3,7 +3,25 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState, useRef, useEffect } from "react";
-import { FiMoon, FiMenu, FiX, FiChevronDown } from "react-icons/fi";
+import {
+  FiMoon,
+  FiX,
+  FiChevronDown,
+  FiHome,
+  FiActivity,
+  FiCalendar,
+  FiBookOpen,
+  FiGrid,
+  FiHeart,
+  FiStar,
+  FiSun,
+  FiCompass,
+  FiDollarSign,
+  FiHelpCircle,
+  FiMapPin,
+  FiSettings
+} from "react-icons/fi";
+import type { IconType } from "react-icons";
 import { useLang } from "../lib/i18n";
 
 type NavItem = {
@@ -38,6 +56,29 @@ const navItems: NavItem[] = [
   { key: "settings", href: "/settings" }
 ];
 
+const mobilePrimaryItems = [
+  { key: "home", href: "/", icon: FiHome },
+  { key: "dashboard", href: "/dashboard", icon: FiActivity },
+  { key: "calendar", href: "/calendar", icon: FiCalendar },
+  { key: "quran", href: "/quran", icon: FiBookOpen }
+];
+
+const mobilePrimaryPaths = new Set(mobilePrimaryItems.map((item) => item.href));
+const mobileMoreItems = navItems
+  .flatMap((item) => item.children ?? [item])
+  .filter((item) => item.href && !mobilePrimaryPaths.has(item.href));
+const mobileMoreIcons: Record<string, IconType> = {
+  duas: FiHeart,
+  names: FiStar,
+  tasbih: FiSun,
+  qibla: FiCompass,
+  health: FiActivity,
+  zakat: FiDollarSign,
+  quiz: FiHelpCircle,
+  nearby: FiMapPin,
+  settings: FiSettings
+};
+
 export default function NavBar() {
   const { t, lang, setLang } = useLang();
   const pathname = usePathname();
@@ -64,15 +105,18 @@ export default function NavBar() {
     }, 150);
   };
 
+  const isMoreActive = mobileMoreItems.some((item) => item.href === pathname);
+
   return (
-    <nav className="sticky top-0 z-50 border-b border-brand-gold/10 bg-brand-deep/60 backdrop-blur-xl">
-      <div className="mx-auto flex max-w-7xl items-center justify-between px-6 py-4">
+    <>
+      <nav className="sticky top-0 z-50 border-b border-brand-gold/10 bg-brand-deep/60 backdrop-blur-xl">
+          <div className="mx-auto flex max-w-7xl items-center justify-between px-6 py-4">
         {/* Brand */}
-        <Link href="/" className="flex items-center gap-3 transition hover:opacity-80">
-          <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-brand-gold/10 text-brand-gold shadow-inner">
+          <Link href="/" className="flex items-center gap-2 whitespace-nowrap transition hover:opacity-80 sm:gap-3">
+            <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-brand-gold/10 text-brand-gold shadow-inner sm:h-10 sm:w-10">
             <FiMoon className="text-xl" />
           </div>
-          <span className="font-display text-xl tracking-tight text-brand-sand">R-Ramadhan</span>
+            <span className="whitespace-nowrap font-display text-base text-brand-sand sm:text-xl">R-Ramadhan</span>
         </Link>
 
         {/* Desktop Links */}
@@ -166,69 +210,91 @@ export default function NavBar() {
             </button>
           </div>
 
-          {/* Mobile Menu Toggle */}
-          <button
-            onClick={() => setIsMenuOpen(!isMenuOpen)}
-            className="flex h-10 w-10 items-center justify-center rounded-xl border border-brand-gold/20 text-brand-gold lg:hidden transition hover:bg-brand-gold/10"
-          >
-            {isMenuOpen ? <FiX className="text-xl" /> : <FiMenu className="text-xl" />}
-          </button>
         </div>
       </div>
+      </nav>
 
-      {/* Mobile Menu Content */}
       {isMenuOpen && (
-        <div className="absolute left-0 right-0 top-full max-h-[calc(100vh-80px)] overflow-y-auto border-b border-brand-gold/10 bg-brand-deep/95 p-6 backdrop-blur-3xl lg:hidden animate-in fade-in slide-in-from-top-4 duration-300">
-          <div className="flex flex-col gap-2">
-            {navItems.map((item) => {
-              if (item.children) {
+        <div className="fixed inset-0 z-[60] lg:hidden">
+          <button
+            type="button"
+            aria-label={t("nav.closeMore")}
+            onClick={() => setIsMenuOpen(false)}
+            className="absolute inset-0 h-full w-full bg-black/55"
+          />
+          <section
+            id="mobile-more-menu"
+            role="dialog"
+            aria-modal="true"
+            aria-label={t("nav.more")}
+            className="absolute inset-x-0 max-h-[70dvh] overflow-y-auto rounded-t-2xl border border-brand-gold/15 bg-brand-deep/98 p-5 pb-6 shadow-2xl backdrop-blur-xl"
+            style={{ bottom: "calc(4rem + env(safe-area-inset-bottom))" }}
+          >
+            <div className="mb-4 flex items-center justify-between">
+              <h2 className="text-base font-semibold text-brand-sand">{t("nav.more")}</h2>
+              <button
+                type="button"
+                aria-label={t("nav.closeMore")}
+                onClick={() => setIsMenuOpen(false)}
+                className="flex h-9 w-9 items-center justify-center rounded-lg text-slate-300 hover:bg-white/10"
+              >
+                <FiX className="h-5 w-5" />
+              </button>
+            </div>
+            <div className="grid grid-cols-3 gap-2">
+              {mobileMoreItems.map((item) => {
+                const Icon = mobileMoreIcons[item.key] ?? FiGrid;
+                const isActive = pathname === item.href;
                 return (
-                  <div key={item.key} className="flex flex-col gap-2 rounded-xl border border-brand-gold/5 bg-brand-gold/5 p-4">
-                    <div className="text-xs font-bold uppercase tracking-widest text-brand-gold/70 px-2">
-                      {t(`nav.${item.key}`)}
-                    </div>
-                    <div className="grid gap-2 pl-2 border-l border-brand-gold/10 ml-1">
-                      {item.children.map((child) => {
-                        const isActive = pathname === child.href;
-                        return (
-                          <Link
-                            key={child.key}
-                            href={child.href!}
-                            onClick={() => setIsMenuOpen(false)}
-                            className={`flex items-center justify-between rounded-lg px-4 py-2 text-sm transition-all ${isActive
-                              ? "bg-brand-gold/20 text-brand-gold font-medium"
-                              : "text-slate-300 active:bg-brand-gold/10"
-                              }`}
-                          >
-                            {t(`nav.${child.key}`)}
-                            {isActive && <div className="h-1.5 w-1.5 rounded-full bg-brand-gold" />}
-                          </Link>
-                        );
-                      })}
-                    </div>
-                  </div>
+                  <Link
+                    key={item.key}
+                    href={item.href!}
+                    onClick={() => setIsMenuOpen(false)}
+                    aria-current={isActive ? "page" : undefined}
+                    className={`flex min-h-20 flex-col items-center justify-center gap-2 rounded-xl border p-2 text-center text-xs transition ${isActive
+                      ? "border-brand-gold/40 bg-brand-gold/15 text-brand-gold"
+                      : "border-white/5 bg-white/[0.03] text-slate-300 hover:bg-white/10"
+                      }`}
+                  >
+                    <Icon className="h-5 w-5" />
+                    <span>{t(`nav.${item.key}`)}</span>
+                  </Link>
                 );
-              }
-
-              const isActive = pathname === item.href;
-              return (
-                <Link
-                  key={item.key}
-                  href={item.href!}
-                  onClick={() => setIsMenuOpen(false)}
-                  className={`flex items-center justify-between rounded-xl border px-4 py-3 text-sm transition-all active:scale-[0.98] ${isActive
-                    ? "border-brand-gold/50 bg-brand-gold/20 text-brand-gold font-medium"
-                    : "border-brand-gold/5 bg-brand-gold/5 text-slate-200"
-                    }`}
-                >
-                  {t(`nav.${item.key}`)}
-                  <div className={`h-1.5 w-1.5 rounded-full ${isActive ? "bg-brand-gold" : "bg-brand-gold/30"}`} />
-                </Link>
-              );
-            })}
-          </div>
+              })}
+            </div>
+          </section>
         </div>
       )}
-    </nav>
+
+      <div className="fixed inset-x-0 bottom-0 z-50 border-t border-brand-gold/15 bg-brand-deep/95 px-1 pb-[env(safe-area-inset-bottom)] backdrop-blur-xl lg:hidden">
+        <nav aria-label={t("nav.mobileLabel")} className="mx-auto grid min-h-16 max-w-xl grid-cols-5">
+          {mobilePrimaryItems.map((item) => {
+            const Icon = item.icon;
+            const isActive = pathname === item.href;
+            return (
+              <Link
+                key={item.key}
+                href={item.href}
+                aria-current={isActive ? "page" : undefined}
+                className={`flex min-w-0 flex-col items-center justify-center gap-1 px-1 py-2 text-[10px] transition ${isActive ? "text-brand-gold" : "text-slate-400 hover:text-brand-sand"}`}
+              >
+                <Icon className={`h-5 w-5 ${isActive ? "-translate-y-0.5" : ""}`} />
+                <span className="max-w-full truncate">{t(`nav.${item.key}`)}</span>
+              </Link>
+            );
+          })}
+          <button
+            type="button"
+            aria-expanded={isMenuOpen}
+            aria-controls="mobile-more-menu"
+            onClick={() => setIsMenuOpen(!isMenuOpen)}
+            className={`flex min-w-0 flex-col items-center justify-center gap-1 px-1 py-2 text-[10px] transition ${isMoreActive || isMenuOpen ? "text-brand-gold" : "text-slate-400 hover:text-brand-sand"}`}
+          >
+            <FiGrid className="h-5 w-5" />
+            <span className="max-w-full truncate">{t("nav.more")}</span>
+          </button>
+        </nav>
+      </div>
+    </>
   );
 }

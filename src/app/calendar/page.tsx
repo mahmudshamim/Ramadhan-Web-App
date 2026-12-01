@@ -3,13 +3,13 @@
 import { useEffect, useState } from "react";
 import { loadJSON, saveJSON } from "../../lib/storage";
 import { defaultSettings, loadSettings, saveSettings } from "../../lib/settings";
-import { fetchHijriCalendar, type RamadanDay } from "../../lib/hijriCalendar";
+import { fetchHijriCalendar, getUpcomingRamadanHijriYear, type RamadanDay } from "../../lib/hijriCalendar";
 import { useLang } from "../../lib/i18n";
 import { formatTo12Hour, shiftTime } from "../../lib/prayerTime";
 import { toBanglaDigits, translateWeekday } from "../../lib/i18n-utils";
 import { FiSunrise, FiMoon } from "react-icons/fi";
 
-const CACHE_KEY = "rramadhan_calendar_cache_v2";
+const CACHE_KEY = (hijriYear: number) => `rramadhan_calendar_${hijriYear}_cache_v1`;
 
 function isToday(dateStr: string) {
   const [day, month, year] = dateStr.split("-").map(Number);
@@ -29,15 +29,16 @@ export default function CalendarPage() {
   const [imsakOffset, setImsakOffset] = useState(defaultSettings.imsakOffsetMin);
 
   useEffect(() => {
-    const cached = loadJSON<RamadanDay[]>(CACHE_KEY);
+    const settings = loadSettings();
+    const hijriYear = getUpcomingRamadanHijriYear();
+    const cacheKey = CACHE_KEY(hijriYear);
+    const cached = loadJSON<RamadanDay[]>(cacheKey);
     if (cached?.length) {
       setCalendar(cached);
       setStatusKey("calendar.status.offlineCache");
     }
 
-    const settings = loadSettings();
     setImsakOffset(settings.imsakOffsetMin ?? defaultSettings.imsakOffsetMin);
-    const hijriYear = 1447;
     const hijriMonth = 9; // Ramadan
 
     const loadCalendar = (latitude: number, longitude: number, statusPrefix = "calendar.status.updated") => {
@@ -52,7 +53,7 @@ export default function CalendarPage() {
         .then((data) => {
           setCalendar(data);
           setStatusKey(statusPrefix);
-          saveJSON(CACHE_KEY, data);
+          saveJSON(cacheKey, data);
         })
         .catch(() => {
           setStatusKey("calendar.status.failed");

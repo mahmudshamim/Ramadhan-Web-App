@@ -1,12 +1,20 @@
-const CACHE_NAME = "rramadhan-v1";
+const CACHE_NAME = "rramadhan-v2";
 const RUNTIME_CACHE = "rramadhan-runtime";
 
 const STATIC_ASSETS = [
   "/",
+  "/calendar",
+  "/dashboard",
+  "/duas",
+  "/quran",
+  "/tasbih",
   "/manifest.json",
+  "/icons/icon-192.png",
+  "/icons/icon-512.png",
   "/data/duas.json",
   "/data/ayahs.json",
   "/data/hadith.json",
+  "/data/names.json",
   "/data/surah_sample.json"
 ];
 

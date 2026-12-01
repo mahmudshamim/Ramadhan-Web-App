@@ -5,6 +5,24 @@ export type RamadanDay = {
   fajr: string;
   maghrib: string;
 };
+export function getUpcomingRamadanHijriYear(date = new Date()): number {
+  try {
+    const parts = new Intl.DateTimeFormat("en-u-ca-islamic-umalqura-nu-latn", {
+      year: "numeric",
+      month: "numeric"
+    }).formatToParts(date);
+    const year = Number(parts.find((part) => part.type === "year")?.value);
+    const month = Number(parts.find((part) => part.type === "month")?.value);
+
+    if (Number.isInteger(year) && Number.isInteger(month)) {
+      return month >= 10 ? year + 1 : year;
+    }
+  } catch {
+    // Fall through to the Gregorian-year approximation.
+  }
+
+  return date.getFullYear() - 579;
+}
 
 function sanitizeTime(value: string) {
   return value.split(" ")[0];

@@ -56,3 +56,9 @@ a {
   outline: 2px solid #66C3B1;
   outline-offset: 2px;
 }
+
+@media (max-width: 1023px) {
+  body {
+    padding-bottom: calc(4rem + env(safe-area-inset-bottom));
+  }
+}

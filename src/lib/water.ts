@@ -1,4 +1,4 @@
-import { loadJSON, saveJSON } from "./storage";
+import { getLocalDateKey, loadJSON, saveJSON } from "./storage";
 
 const KEY = "rramadhan_water_v1";
 
@@ -8,7 +8,7 @@ export type WaterEntry = {
 };
 
 export function getDateKey(date = new Date()) {
-  return date.toISOString().slice(0, 10);
+  return getLocalDateKey(date);
 }
 
 export function loadWater(): WaterEntry[] {

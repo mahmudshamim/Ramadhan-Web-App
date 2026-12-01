@@ -10,7 +10,7 @@ import { fetchPrayerTimes, toLocalDateTime, formatTo12Hour, shiftTime, type Pray
 import { scheduleIftarReminder, cancelReminder, getReminderStatus, restoreReminder } from "../lib/notifications";
 import { loadJSON, saveJSON } from "../lib/storage";
 import { AppSettings, defaultSettings, loadSettings, saveSettings } from "../lib/settings";
-import { fetchHijriCalendar, type RamadanDay } from "../lib/hijriCalendar";
+import { fetchHijriCalendar, getUpcomingRamadanHijriYear, type RamadanDay } from "../lib/hijriCalendar";
 import PermissionModal from "./PermissionModal";
 import { useLang } from "../lib/i18n";
 import { toBanglaDigits, translateWeekday } from "../lib/i18n-utils";
@@ -26,7 +26,7 @@ type CachePayload = {
 
 const CACHE_KEY = "rramadhan_prayer_cache_v1";
 const REMINDER_KEY = "rramadhan_reminder_set";
-const RAMADAN_CACHE_KEY = "rramadhan_ramadan2026_cache_v1";
+const RAMADAN_CACHE_KEY = (hijriYear: number) => `rramadhan_ramadan${hijriYear}_cache_v1`;
 
 const fallbackTimes: PrayerTimes = {
   Fajr: "05:00",
@@ -199,7 +199,7 @@ export default function HomeClient() {
         // Persist to settings so other pages can use it
         const settings = loadSettings();
         if (settings.useGPS) {
-          saveSettings({ ...settings, lat, lon });
+          saveSettings({ ...settings, lat, lon, locationLabel: undefined });
         }
 
         fetchWithCoords(lat, lon);
@@ -223,7 +223,9 @@ export default function HomeClient() {
   };
 
   useEffect(() => {
-    const cached = loadJSON<RamadanDay[]>(RAMADAN_CACHE_KEY);
+    const hijriYear = getUpcomingRamadanHijriYear();
+    const cacheKey = RAMADAN_CACHE_KEY(hijriYear);
+    const cached = loadJSON<RamadanDay[]>(cacheKey);
     if (cached?.length) {
       setRamadanDays(cached);
       setRamadanStatusKey("ramadan.status.offlineCache");
@@ -250,7 +252,7 @@ export default function HomeClient() {
     fetchHijriCalendar({
       latitude: activeCoords.lat,
       longitude: activeCoords.lon,
-      hijriYear: 1447,
+      hijriYear,
       hijriMonth: 9,
       school,
       adjustment: -1
@@ -258,7 +260,7 @@ export default function HomeClient() {
       .then((data) => {
         setRamadanDays(data);
         setRamadanStatusKey("ramadan.status.updated");
-        saveJSON(RAMADAN_CACHE_KEY, data);
+        saveJSON(cacheKey, data);
       })
       .catch(() => {
         setRamadanStatusKey("ramadan.status.failed");

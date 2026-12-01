@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState, useRef } from "react";
-import { loadJSON, saveJSON } from "../../lib/storage";
+import { getLocalDateKey, loadJSON, saveJSON } from "../../lib/storage";
 import { useLang } from "../../lib/i18n";
 import { fetchRandomHadith, type HadithData } from "../../lib/hadith-api";
 import { FiPlay, FiPause, FiStar } from "react-icons/fi";
@@ -23,6 +23,20 @@ type Surah = {
 };
 
 const BOOKMARK_KEY = "rramadhan_ayah_bookmarks";
+const QURAN_PLAN_KEY = "rramadhan_quran_khatam_v1";
+const QURAN_TOTAL_PAGES = 604;
+
+type QuranPlan = {
+  targetKhatams: 1 | 2;
+  pagesReadByDate: Record<string, number>;
+  lastReadPage: number | null;
+};
+
+const DEFAULT_QURAN_PLAN: QuranPlan = {
+  targetKhatams: 1,
+  pagesReadByDate: {},
+  lastReadPage: null
+};
 
 // Important surahs that should be featured
 const IMPORTANT_SURAH_NUMBERS = [
@@ -57,9 +71,18 @@ export default function QuranPage() {
   const [hadith, setHadith] = useState<HadithData | null>(null);
   const [surahs, setSurahs] = useState<Surah[]>([]);
   const [bookmarks, setBookmarks] = useState<string[]>([]);
+  const [quranPlan, setQuranPlan] = useState<QuranPlan>(DEFAULT_QURAN_PLAN);
 
   useEffect(() => {
     setBookmarks(loadJSON<string[]>(BOOKMARK_KEY) ?? []);
+    const savedPlan = loadJSON<Partial<QuranPlan>>(QURAN_PLAN_KEY);
+    if (savedPlan) {
+      setQuranPlan({
+        targetKhatams: savedPlan.targetKhatams === 2 ? 2 : 1,
+        pagesReadByDate: savedPlan.pagesReadByDate ?? {},
+        lastReadPage: savedPlan.lastReadPage ?? null
+      });
+    }
   }, []);
   const [currentAudio, setCurrentAudio] = useState<number | null>(null);
   const [isPlaying, setIsPlaying] = useState(false);
@@ -117,6 +140,49 @@ export default function QuranPage() {
     saveJSON(BOOKMARK_KEY, next);
   };
 
+  const saveQuranPlan = (next: QuranPlan) => {
+    setQuranPlan(next);
+    saveJSON(QURAN_PLAN_KEY, next);
+  };
+
+  const todayKey = getLocalDateKey();
+  const todayPages = quranPlan.pagesReadByDate[todayKey] ?? 0;
+  const totalPagesRead = Object.values(quranPlan.pagesReadByDate).reduce(
+    (total, pages) => total + Math.max(0, Number(pages) || 0),
+    0
+  );
+  const targetPages = QURAN_TOTAL_PAGES * quranPlan.targetKhatams;
+  const dailyTarget = Math.ceil(targetPages / 30);
+  const totalProgress = Math.min(100, Math.round((totalPagesRead / targetPages) * 100));
+
+  const updateTodayPages = (value: string) => {
+    const pages = Math.max(0, Math.min(QURAN_TOTAL_PAGES, Math.floor(Number(value) || 0)));
+    const pagesReadByDate = { ...quranPlan.pagesReadByDate };
+    if (pages === 0) {
+      delete pagesReadByDate[todayKey];
+    } else {
+      pagesReadByDate[todayKey] = pages;
+    }
+
+    const pagesReadBeforeToday = Object.entries(pagesReadByDate).reduce(
+      (total, [date, count]) => date === todayKey ? total : total + (Number(count) || 0),
+      0
+    );
+    const lastReadPage = pages > 0
+      ? ((pagesReadBeforeToday + pages - 1) % QURAN_TOTAL_PAGES) + 1
+      : quranPlan.lastReadPage;
+
+    saveQuranPlan({ ...quranPlan, pagesReadByDate, lastReadPage });
+  };
+
+  const updateLastReadPage = (value: string) => {
+    const page = Number(value);
+    const lastReadPage = Number.isInteger(page) && page >= 1 && page <= QURAN_TOTAL_PAGES
+      ? page
+      : null;
+    saveQuranPlan({ ...quranPlan, lastReadPage });
+  };
+
   const toggleAudio = (surahNumber: number) => {
     if (currentAudio === surahNumber && isPlaying) {
       audioRef.current?.pause();
@@ -158,6 +224,83 @@ export default function QuranPage() {
           {t("quran.subtitle")}
         </p>
       </header>
+
+      <section className="rounded-3xl border border-white/10 bg-white/5 p-6 md:p-8">
+        <div className="flex flex-col gap-5 sm:flex-row sm:items-start sm:justify-between">
+          <div>
+            <h2 className="text-xl font-semibold text-white">{t("quran.khatam.title")}</h2>
+            <p className="mt-1 text-sm text-slate-400">{t("quran.khatam.subtitle")}</p>
+          </div>
+          <div className="inline-flex w-fit rounded-xl border border-white/10 bg-black/20 p-1" role="group" aria-label={t("quran.khatam.target")}>
+            {([1, 2] as const).map((target) => (
+              <button
+                key={target}
+                type="button"
+                aria-pressed={quranPlan.targetKhatams === target}
+                onClick={() => saveQuranPlan({ ...quranPlan, targetKhatams: target })}
+                className={`rounded-lg px-3 py-2 text-sm transition ${quranPlan.targetKhatams === target ? "bg-brand-gold text-brand-deep" : "text-slate-300 hover:bg-white/10"}`}
+              >
+                {target} {target === 1 ? t("quran.khatam.one") : t("quran.khatam.two")}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        <div className="mt-6">
+          <div className="mb-2 flex items-center justify-between gap-4 text-sm">
+            <span className="text-slate-300">{t("quran.khatam.progress")}</span>
+            <span className="tabular-nums text-brand-sand">{totalProgress}%</span>
+          </div>
+          <div
+            className="h-2 overflow-hidden rounded-full bg-white/10"
+            role="progressbar"
+            aria-label={t("quran.khatam.progress")}
+            aria-valuemin={0}
+            aria-valuemax={100}
+            aria-valuenow={totalProgress}
+          >
+            <div className="h-full rounded-full bg-brand-gold transition-[width]" style={{ width: `${totalProgress}%` }} />
+          </div>
+          <p className="mt-2 text-xs text-slate-500">
+            {totalPagesRead} / {targetPages} {t("quran.khatam.pages")}
+          </p>
+        </div>
+
+        <div className="mt-6 grid gap-5 sm:grid-cols-3">
+          <div>
+            <p className="text-xs text-slate-400">{t("quran.khatam.dailyTarget")}</p>
+            <p className="mt-1 text-lg font-semibold text-white">{dailyTarget} {t("quran.khatam.pages")}</p>
+            <p className="mt-1 text-xs text-slate-400">
+              {t("quran.khatam.dailyProgress")}: {Math.min(100, Math.round((todayPages / dailyTarget) * 100))}%
+            </p>
+          </div>
+          <label className="flex flex-col gap-1 text-xs text-slate-400">
+            {t("quran.khatam.pagesToday")}
+            <input
+              type="number"
+              min={0}
+              max={QURAN_TOTAL_PAGES}
+              inputMode="numeric"
+              value={todayPages || ""}
+              onChange={(event) => updateTodayPages(event.target.value)}
+              className="w-full rounded-lg border border-white/10 bg-brand-night px-3 py-2 text-base text-white"
+            />
+          </label>
+          <label className="flex flex-col gap-1 text-xs text-slate-400">
+            {t("quran.khatam.lastRead")}
+            <input
+              type="number"
+              min={1}
+              max={QURAN_TOTAL_PAGES}
+              inputMode="numeric"
+              placeholder="1-604"
+              value={quranPlan.lastReadPage ?? ""}
+              onChange={(event) => updateLastReadPage(event.target.value)}
+              className="w-full rounded-lg border border-white/10 bg-brand-night px-3 py-2 text-base text-white placeholder:text-slate-600"
+            />
+          </label>
+        </div>
+      </section>
 
       {ayahOfDay ? (
         <section className="relative overflow-hidden rounded-[2.5rem] bg-gradient-to-br from-emerald-900 via-teal-900 to-slate-900 p-8 shadow-2xl md:p-12">

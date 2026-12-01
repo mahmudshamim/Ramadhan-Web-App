@@ -3,13 +3,12 @@ import { loadJSON, saveJSON } from "./storage";
 export type AppSettings = {
   useGPS: boolean;
   city?: string;
+  locationLabel?: string;
   lat?: number;
   lon?: number;
   school: 0 | 1;
   reminderOffsetMin: number;
   imsakOffsetMin: number;
-  ramadanYear?: number;
-  ramadanMonth?: number;
   jamaatTimes?: Partial<Record<"fajr" | "dhuhr" | "asr" | "maghrib" | "isha", string>>;
 };
 

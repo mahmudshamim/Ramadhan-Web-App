@@ -1,4 +1,4 @@
-import { loadJSON, saveJSON } from "./storage";
+import { getLocalDateKey, loadJSON, saveJSON } from "./storage";
 
 export type DailyIbadat = {
   date: string;
@@ -10,7 +10,7 @@ export type DailyIbadat = {
 const KEY = "rramadhan_ibadat_v1";
 
 export function getTodayKey(date = new Date()) {
-  return date.toISOString().slice(0, 10);
+  return getLocalDateKey(date);
 }
 
 export function loadIbadat(): DailyIbadat[] {

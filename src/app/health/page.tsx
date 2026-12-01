@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { loadWater, updateToday } from "../../lib/water";
+import { getLocalDateKey } from "../../lib/storage";
 import { useLang } from "../../lib/i18n";
 import { FiDroplet, FiActivity, FiSun, FiMoon } from "react-icons/fi";
 
@@ -16,7 +17,7 @@ export default function HealthPage() {
   const waterGoal = 10; // glasses
 
   useEffect(() => {
-    const entry = loadWater().find((item) => item.date === new Date().toISOString().slice(0, 10));
+    const entry = loadWater().find((item) => item.date === getLocalDateKey());
     if (entry) setGlasses(entry.glasses);
   }, []);
 

@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { useLang } from "../../lib/i18n";
+import { SITE_URL } from "../../lib/site";
 import confetti from "canvas-confetti";
 
 type Question = {
@@ -106,7 +107,7 @@ export default function QuizPage() {
         "description": "Test your knowledge of Islam, Quran, and Sunnah.",
         "educationLevel": "Beginner",
         "assesses": "Islamic Knowledge",
-        "url": "https://r-ramadhan.vercel.app/quiz"
+        "url": `${SITE_URL}/quiz`
     };
 
     return (

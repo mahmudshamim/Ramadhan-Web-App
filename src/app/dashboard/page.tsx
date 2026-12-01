@@ -5,7 +5,7 @@ import { useLang } from "../../lib/i18n";
 import { loadSettings } from "../../lib/settings";
 import { fetchPrayerTimes, formatTo12Hour, toLocalDateTime, type PrayerTimes } from "../../lib/prayerTime";
 import { fetchRandomHadith, type HadithData } from "../../lib/hadith-api";
-import { loadJSON, saveJSON } from "../../lib/storage";
+import { getLocalDateKey, loadJSON, saveJSON } from "../../lib/storage";
 import { FiCheckCircle, FiCircle, FiBook, FiCompass, FiCalendar, FiActivity, FiSunrise, FiMoon, FiSun } from "react-icons/fi";
 import Link from "next/link";
 
@@ -17,13 +17,13 @@ type DailyTracker = {
   quran: boolean;
   dua: boolean;
   roza: boolean;
+  taraweeh: boolean;
+  zikr: boolean;
+  sadaqah: boolean;
 };
 
 const TRACKER_KEY = "rramadhan_daily_tracker_v1";
-
-function getTodayKey() {
-  return new Date().toISOString().slice(0, 10);
-}
+const CHECKLIST_TOTAL = 11;
 
 const prayerIcons: Record<PrayerName, typeof FiMoon> = {
   fajr: FiSunrise,
@@ -33,9 +33,15 @@ const prayerIcons: Record<PrayerName, typeof FiMoon> = {
   isha: FiMoon,
 };
 
+function countCompletedTasks(entry: DailyTracker) {
+  return Object.values(entry.prayers).filter(Boolean).length +
+    [entry.quran, entry.dua, entry.roza, entry.taraweeh, entry.zikr, entry.sadaqah].filter(Boolean).length;
+}
+
 export default function DashboardPage() {
   const { t, lang } = useLang();
   const [today, setToday] = useState<DailyTracker | null>(null);
+  const [trackerEntries, setTrackerEntries] = useState<DailyTracker[]>([]);
   const [prayerTimes, setPrayerTimes] = useState<PrayerTimes | null>(null);
   const [jamaatTimes, setJamaatTimes] = useState<Partial<Record<PrayerName, string>>>({});
   const [hadith, setHadith] = useState<HadithData | null>(null);
@@ -51,14 +57,22 @@ export default function DashboardPage() {
   useEffect(() => {
     // Load today's tracker
     const allData = loadJSON<DailyTracker[]>(TRACKER_KEY) ?? [];
-    const key = getTodayKey();
-    const entry = allData.find((item) => item.date === key) ?? {
+    setTrackerEntries(allData);
+    const key = getLocalDateKey();
+    const emptyEntry: DailyTracker = {
       date: key,
       prayers: { fajr: false, dhuhr: false, asr: false, maghrib: false, isha: false },
       quran: false,
       dua: false,
-      roza: false
+      roza: false,
+      taraweeh: false,
+      zikr: false,
+      sadaqah: false
     };
+    const savedEntry = allData.find((item) => item.date === key);
+    const entry = savedEntry
+      ? { ...emptyEntry, ...savedEntry, prayers: { ...emptyEntry.prayers, ...savedEntry.prayers } }
+      : emptyEntry;
     setToday(entry);
 
     // Fetch prayer times
@@ -102,7 +116,7 @@ export default function DashboardPage() {
     saveTracker(updated);
   };
 
-  const toggleActivity = (field: "quran" | "dua" | "roza") => {
+  const toggleActivity = (field: "quran" | "dua" | "roza" | "taraweeh" | "zikr" | "sadaqah") => {
     if (!today) return;
     const updated = { ...today, [field]: !today[field] };
     setToday(updated);
@@ -114,15 +128,36 @@ export default function DashboardPage() {
     const filtered = allData.filter((item) => item.date !== entry.date);
     const result = [...filtered, entry].sort((a, b) => a.date.localeCompare(b.date));
     saveJSON(TRACKER_KEY, result);
+    setTrackerEntries(result);
   };
 
   const completionPercentage = useMemo(() => {
     if (!today) return 0;
-    const total = 8; // 5 prayers + quran + dua + roza
-    const completed = Object.values(today.prayers).filter(Boolean).length +
-      [today.quran, today.dua, today.roza].filter(Boolean).length;
-    return Math.round((completed / total) * 100);
+    return Math.round((countCompletedTasks(today) / CHECKLIST_TOTAL) * 100);
   }, [today]);
+
+  const fastingStreak = useMemo(() => {
+    const fastingDates = new Set(trackerEntries.filter((entry) => entry.roza).map((entry) => entry.date));
+    const cursor = new Date();
+    if (!fastingDates.has(getLocalDateKey(cursor))) cursor.setDate(cursor.getDate() - 1);
+
+    let streak = 0;
+    while (fastingDates.has(getLocalDateKey(cursor))) {
+      streak += 1;
+      cursor.setDate(cursor.getDate() - 1);
+    }
+    return streak;
+  }, [trackerEntries]);
+
+  const monthlyProgress = useMemo(() => {
+    const todayDate = new Date();
+    const todayKey = getLocalDateKey(todayDate);
+    const monthKey = todayKey.slice(0, 7);
+    const completed = trackerEntries
+      .filter((entry) => entry.date.startsWith(monthKey) && entry.date <= todayKey)
+      .reduce((total, entry) => total + countCompletedTasks(entry), 0);
+    return Math.min(100, Math.round((completed / (todayDate.getDate() * CHECKLIST_TOTAL)) * 100));
+  }, [trackerEntries]);
 
   const prayers: { name: PrayerName; label: string; time?: string }[] = [
     { name: "fajr", label: lang === "bn" ? "ফজর" : "Fajr", time: prayerTimes?.Fajr },
@@ -198,6 +233,15 @@ export default function DashboardPage() {
     { href: "/calendar", icon: FiCalendar, label: lang === "bn" ? "ক্যালেন্ডার" : "Calendar" },
     { href: "/tasbih", icon: FiActivity, label: lang === "bn" ? "তাসবিহ" : "Tasbih" }
   ];
+
+  const activities = [
+    { key: "roza", label: t("dashboard.roza") },
+    { key: "quran", label: t("dashboard.quran") },
+    { key: "dua", label: t("dashboard.dua") },
+    { key: "taraweeh", label: t("dashboard.taraweeh") },
+    { key: "zikr", label: t("dashboard.zikr") },
+    { key: "sadaqah", label: t("dashboard.sadaqah") }
+  ] as const;
 
   const isPrayerPassed = (time?: string) => {
     if (!time) return false;
@@ -284,7 +328,7 @@ export default function DashboardPage() {
       )}
 
       {/* Top Stats Row */}
-      <div className="grid gap-4 sm:gap-6 grid-cols-1 sm:grid-cols-2 lg:grid-cols-3">
+      <div className="grid gap-4 sm:gap-6 grid-cols-1 sm:grid-cols-2 lg:grid-cols-5">
         {/* Hijri Date */}
         <div className="rounded-2xl border border-emerald-500/20 bg-emerald-500/10 p-6">
           <p className="text-xs uppercase tracking-wider text-emerald-400 mb-2">
@@ -307,6 +351,22 @@ export default function DashboardPage() {
               />
             </div>
           </div>
+        </div>
+
+        {/* Fasting streak */}
+        <div className="rounded-2xl border border-brand-gold/20 bg-brand-gold/10 p-6">
+          <p className="text-xs uppercase tracking-wider text-brand-gold mb-2">
+            {t("dashboard.streak")}
+          </p>
+          <p className="text-2xl font-bold text-white">{fastingStreak} {t("dashboard.days")}</p>
+        </div>
+
+        {/* Monthly progress */}
+        <div className="rounded-2xl border border-emerald-500/20 bg-emerald-500/10 p-6">
+          <p className="text-xs uppercase tracking-wider text-emerald-400 mb-2">
+            {t("dashboard.monthProgress")}
+          </p>
+          <p className="text-2xl font-bold text-white">{monthlyProgress}%</p>
         </div>
 
         {/* Current Time */}
@@ -398,48 +458,25 @@ export default function DashboardPage() {
               {lang === "bn" ? "অন্যান্য ইবাদত" : "Other Activities"}
             </h2>
             <div className="flex flex-col gap-3">
-              <button
-                onClick={() => toggleActivity("roza")}
-                className={`flex items-center gap-3 rounded-xl border p-4 transition-all ${today?.roza
-                  ? "border-emerald-500/50 bg-emerald-500/10"
-                  : "border-white/10 bg-white/5 hover:border-white/20"
-                  }`}
-              >
-                {today?.roza ? (
-                  <FiCheckCircle className="h-5 w-5 text-emerald-400" />
-                ) : (
-                  <FiCircle className="h-5 w-5 text-slate-400" />
-                )}
-                <span className="font-medium text-white">{t("dashboard.roza")}</span>
-              </button>
-              <button
-                onClick={() => toggleActivity("quran")}
-                className={`flex items-center gap-3 rounded-xl border p-4 transition-all ${today?.quran
-                  ? "border-emerald-500/50 bg-emerald-500/10"
-                  : "border-white/10 bg-white/5 hover:border-white/20"
-                  }`}
-              >
-                {today?.quran ? (
-                  <FiCheckCircle className="h-5 w-5 text-emerald-400" />
-                ) : (
-                  <FiCircle className="h-5 w-5 text-slate-400" />
-                )}
-                <span className="font-medium text-white">{t("dashboard.quran")}</span>
-              </button>
-              <button
-                onClick={() => toggleActivity("dua")}
-                className={`flex items-center gap-3 rounded-xl border p-4 transition-all ${today?.dua
-                  ? "border-emerald-500/50 bg-emerald-500/10"
-                  : "border-white/10 bg-white/5 hover:border-white/20"
-                  }`}
-              >
-                {today?.dua ? (
-                  <FiCheckCircle className="h-5 w-5 text-emerald-400" />
-                ) : (
-                  <FiCircle className="h-5 w-5 text-slate-400" />
-                )}
-                <span className="font-medium text-white">{t("dashboard.dua")}</span>
-              </button>
+              {activities.map((activity) => (
+                <button
+                  key={activity.key}
+                  type="button"
+                  aria-pressed={Boolean(today?.[activity.key])}
+                  onClick={() => toggleActivity(activity.key)}
+                  className={`flex items-center gap-3 rounded-xl border p-4 text-left transition-all ${today?.[activity.key]
+                    ? "border-emerald-500/50 bg-emerald-500/10"
+                    : "border-white/10 bg-white/5 hover:border-white/20"
+                    }`}
+                >
+                  {today?.[activity.key] ? (
+                    <FiCheckCircle className="h-5 w-5 text-emerald-400" />
+                  ) : (
+                    <FiCircle className="h-5 w-5 text-slate-400" />
+                  )}
+                  <span className="font-medium text-white">{activity.label}</span>
+                </button>
+              ))}
             </div>
           </div>
         </div>

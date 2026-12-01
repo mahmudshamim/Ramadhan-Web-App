@@ -4,6 +4,7 @@ import "./globals.css";
 import NavBar from "../components/NavBar";
 import ServiceWorker from "../components/ServiceWorker";
 import { I18nProvider } from "../lib/i18n";
+import { SITE_URL } from "../lib/site";
 
 import Script from "next/script";
 
@@ -23,7 +24,7 @@ const arabic = Noto_Naskh_Arabic({
 });
 
 export const metadata: Metadata = {
-  metadataBase: new URL("https://r-ramadhan.vercel.app"),
+  metadataBase: new URL(SITE_URL),
   title: {
     default: "R-Ramadhan - Your Personal Ramadan Companion",
     template: "%s | R-Ramadhan"
@@ -38,7 +39,7 @@ export const metadata: Metadata = {
   openGraph: {
     title: "R-Ramadhan",
     description: "Your personal Ramadan companion for a spiritual journey.",
-    url: "https://r-ramadhan.vercel.app",
+    url: SITE_URL,
     siteName: "R-Ramadhan",
     locale: "en_US",
     type: "website",
@@ -49,8 +50,8 @@ export const metadata: Metadata = {
     description: "Your personal Ramadan companion",
   },
   icons: {
-    icon: "/favicon.ico",
-    apple: "/icon.png",
+    icon: "/icons/icon-192.png",
+    apple: "/icons/icon-192.png",
   }
 };
 
@@ -58,11 +59,11 @@ const jsonLd = {
   "@context": "https://schema.org",
   "@type": "WebSite",
   "name": "R-Ramadhan",
-  "url": "https://r-ramadhan.vercel.app",
+  "url": SITE_URL,
   "description": "Your personal Ramadan companion for a spiritual journey.",
   "potentialAction": {
     "@type": "SearchAction",
-    "target": "https://r-ramadhan.vercel.app/search?q={search_term_string}",
+    "target": `${SITE_URL}/search?q={search_term_string}`,
     "query-input": "required name=search_term_string"
   }
 };
@@ -82,7 +83,6 @@ export default function RootLayout({
   return (
     <html lang="en" className={`${display.variable} ${sans.variable} ${arabic.variable}`}>
       <head>
-        <meta name="google-site-verification" content="b-jJc-example-verification-code" />
         <script
           type="application/ld+json"
           dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
