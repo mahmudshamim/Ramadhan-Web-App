@@ -2,14 +2,13 @@
 
 import { useEffect, useState } from "react";
 import { loadJSON, saveJSON } from "../../lib/storage";
+import { loadOfflineJSON, saveOfflineJSON } from "../../lib/offlineData";
 import { defaultSettings, loadSettings, saveSettings } from "../../lib/settings";
-import { fetchHijriCalendar, getUpcomingRamadanHijriYear, type RamadanDay } from "../../lib/hijriCalendar";
+import { fetchHijriCalendar, getRamadanCalendarCacheKey, getUpcomingRamadanHijriYear, type RamadanDay } from "../../lib/hijriCalendar";
 import { useLang } from "../../lib/i18n";
 import { formatTo12Hour, shiftTime } from "../../lib/prayerTime";
 import { toBanglaDigits, translateWeekday } from "../../lib/i18n-utils";
 import { FiSunrise, FiMoon } from "react-icons/fi";
-
-const CACHE_KEY = (hijriYear: number) => `rramadhan_calendar_${hijriYear}_cache_v1`;
 
 function isToday(dateStr: string) {
   const [day, month, year] = dateStr.split("-").map(Number);
@@ -31,33 +30,39 @@ export default function CalendarPage() {
   useEffect(() => {
     const settings = loadSettings();
     const hijriYear = getUpcomingRamadanHijriYear();
-    const cacheKey = CACHE_KEY(hijriYear);
-    const cached = loadJSON<RamadanDay[]>(cacheKey);
-    if (cached?.length) {
-      setCalendar(cached);
-      setStatusKey("calendar.status.offlineCache");
-    }
-
     setImsakOffset(settings.imsakOffsetMin ?? defaultSettings.imsakOffsetMin);
     const hijriMonth = 9; // Ramadan
 
-    const loadCalendar = (latitude: number, longitude: number, statusPrefix = "calendar.status.updated") => {
-      fetchHijriCalendar({
-        latitude,
-        longitude,
-        hijriYear,
-        hijriMonth,
-        school: settings.school,
-        adjustment: -1
-      })
-        .then((data) => {
-          setCalendar(data);
-          setStatusKey(statusPrefix);
-          saveJSON(cacheKey, data);
-        })
-        .catch(() => {
-          setStatusKey("calendar.status.failed");
+    const loadCalendar = async (latitude: number, longitude: number, statusPrefix = "calendar.status.updated") => {
+      const cacheKey = getRamadanCalendarCacheKey(hijriYear, latitude, longitude, settings.school, -1);
+      const localCache = loadJSON<RamadanDay[]>(cacheKey);
+      const cached = localCache?.length ? localCache : await loadOfflineJSON<RamadanDay[]>(cacheKey);
+      if (cached?.length) {
+        setCalendar(cached);
+        setStatusKey("calendar.status.offlineCache");
+      }
+
+      if (!navigator.onLine) {
+        if (!cached?.length) setStatusKey("calendar.status.offline");
+        return;
+      }
+
+      try {
+        const data = await fetchHijriCalendar({
+          latitude,
+          longitude,
+          hijriYear,
+          hijriMonth,
+          school: settings.school,
+          adjustment: -1
         });
+        setCalendar(data);
+        setStatusKey(statusPrefix);
+        saveJSON(cacheKey, data);
+        void saveOfflineJSON(cacheKey, data);
+      } catch {
+        if (!cached?.length) setStatusKey("calendar.status.failed");
+      }
     };
 
     const detectAndLoad = () => {
@@ -83,11 +88,9 @@ export default function CalendarPage() {
       }
     };
 
-    if (settings.lat && settings.lon) {
-      if (navigator.onLine) {
-        const mode = settings.useGPS ? "ramadan.loc.gps" : "ramadan.loc.manual";
-        loadCalendar(settings.lat, settings.lon, mode);
-      }
+    if (settings.lat !== undefined && settings.lon !== undefined) {
+      const mode = settings.useGPS ? "ramadan.loc.gps" : "ramadan.loc.manual";
+      void loadCalendar(settings.lat, settings.lon, mode);
     } else {
       detectAndLoad();
     }

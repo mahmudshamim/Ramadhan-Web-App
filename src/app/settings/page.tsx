@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { FiSearch } from "react-icons/fi";
+import { createClient, linkGoogleIdentity } from "../../lib/supabase/client";
 import { CITY_OPTIONS } from "../../lib/cities";
 import { AppSettings, defaultSettings, loadSettings, saveSettings } from "../../lib/settings";
 import { useLang } from "../../lib/i18n";
@@ -23,9 +24,32 @@ export default function SettingsPage() {
   const [locationStatusKey, setLocationStatusKey] = useState("");
   const [isSearching, setIsSearching] = useState(false);
   const suppressNextLocationSearch = useRef(false);
+  const [isAnonymousUser, setIsAnonymousUser] = useState<boolean | null>(null);
+  const [accountStatusKey, setAccountStatusKey] = useState("");
 
   useEffect(() => {
     setSettings(loadSettings());
+  }, []);
+
+  useEffect(() => {
+    const supabase = createClient();
+    if (!supabase) return;
+
+    let active = true;
+    supabase.auth.getSession().then(({ data }) => {
+      if (active) setIsAnonymousUser(data.session?.user.is_anonymous ?? null);
+    }).catch(() => {
+      if (active) setIsAnonymousUser(null);
+    });
+
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
+      if (active) setIsAnonymousUser(session?.user.is_anonymous ?? null);
+    });
+
+    return () => {
+      active = false;
+      subscription.unsubscribe();
+    };
   }, []);
 
   useEffect(() => {
@@ -89,6 +113,12 @@ export default function SettingsPage() {
     setDirty(false);
     setLocationStatusKey("");
     setStatusKey("settings.status.saved");
+  };
+
+  const handleGoogleLink = async () => {
+    setAccountStatusKey("");
+    const { error } = await linkGoogleIdentity();
+    if (error) setAccountStatusKey("settings.account.linkFailed");
   };
 
   const handleGPS = () => {
@@ -449,6 +479,21 @@ export default function SettingsPage() {
           ))}
         </div>
       </section>
+
+      {isAnonymousUser && (
+        <section className="rounded-2xl border border-brand-teal/20 bg-brand-teal/5 p-4 sm:p-6">
+          <h2 className="text-lg font-semibold text-white">{t("settings.account.title")}</h2>
+          <p className="mt-1 text-sm text-slate-400">{t("settings.account.subtitle")}</p>
+          <button
+            type="button"
+            onClick={handleGoogleLink}
+            className="mt-4 min-h-11 w-full rounded-xl border border-brand-teal/40 bg-brand-teal/10 px-4 py-3 text-sm font-medium text-brand-teal transition hover:bg-brand-teal/15 sm:w-fit"
+          >
+            {t("settings.account.google")}
+          </button>
+          {accountStatusKey && <p role="status" className="mt-3 text-sm text-rose-300">{t(accountStatusKey)}</p>}
+        </section>
+      )}
 
       <div className="flex flex-wrap items-center gap-3">
         <button

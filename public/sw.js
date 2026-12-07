@@ -1,4 +1,4 @@
-const CACHE_NAME = "rramadhan-v3";
+const CACHE_NAME = "rramadhan-v8";
 const RUNTIME_CACHE = "rramadhan-runtime";
 
 const STATIC_ASSETS = [
@@ -11,6 +11,8 @@ const STATIC_ASSETS = [
   "/manifest.json",
   "/favicon.png",
   "/favicon.ico",
+  "/assets/ramadhan-mosque-logo.png",
+  "/og-image.png",
   "/icons/icon-192.png",
   "/icons/icon-512.png",
   "/data/duas.json",

@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState, useRef } from "react";
 import { getLocalDateKey, loadJSON, saveJSON } from "../../lib/storage";
+import { fetchOfflineJSON } from "../../lib/offlineData";
 import { useLang } from "../../lib/i18n";
 import { fetchRandomHadith, type HadithData } from "../../lib/hadith-api";
 import { FiPlay, FiPause, FiStar } from "react-icons/fi";
@@ -90,8 +91,7 @@ export default function QuranPage() {
 
   useEffect(() => {
     // Fetch Ayahs for "Ayah of the Day"
-    fetch("/data/ayahs.json")
-      .then((res) => res.json())
+    fetchOfflineJSON<Ayah[]>("quran-ayahs-v1", "/data/ayahs.json")
       .then(setAyahs)
       .catch(() => setAyahs([]));
 
@@ -112,7 +112,9 @@ export default function QuranPage() {
       })
       .catch((err) => {
         console.error("Failed to fetch surahs", err);
-        fetch("/data/surah_sample.json").then((res) => res.json()).then(setSurahs).catch(() => setSurahs([]));
+        fetchOfflineJSON<Surah[]>("quran-sample-surahs-v1", "/data/surah_sample.json")
+          .then(setSurahs)
+          .catch(() => setSurahs([]));
       });
 
     refreshHadith();

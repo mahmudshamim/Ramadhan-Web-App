@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
+import Image from "next/image";
 import PrayerTimeCard from "./PrayerTimeCard";
 import CountdownTimer from "./CountdownTimer";
 import Badge from "./Badge";
@@ -9,8 +10,9 @@ import { FiMoon, FiSunrise, FiMapPin } from "react-icons/fi";
 import { fetchPrayerTimes, toLocalDateTime, formatTo12Hour, shiftTime, type PrayerTimes } from "../lib/prayerTime";
 import { scheduleIftarReminder, cancelReminder, getReminderStatus, restoreReminder } from "../lib/notifications";
 import { loadJSON, saveJSON } from "../lib/storage";
+import { loadOfflineJSON, saveOfflineJSON } from "../lib/offlineData";
 import { AppSettings, defaultSettings, loadSettings, saveSettings } from "../lib/settings";
-import { fetchHijriCalendar, getUpcomingRamadanHijriYear, type RamadanDay } from "../lib/hijriCalendar";
+import { fetchHijriCalendar, getRamadanCalendarCacheKey, getUpcomingRamadanHijriYear, type RamadanDay } from "../lib/hijriCalendar";
 import PermissionModal from "./PermissionModal";
 import { useLang } from "../lib/i18n";
 import { toBanglaDigits, translateWeekday } from "../lib/i18n-utils";
@@ -27,8 +29,6 @@ type CachePayload = {
 
 const CACHE_KEY = "rramadhan_prayer_cache_v1";
 const REMINDER_KEY = "rramadhan_reminder_set";
-const RAMADAN_CACHE_KEY = (hijriYear: number) => `rramadhan_ramadan${hijriYear}_cache_v1`;
-
 const fallbackTimes: PrayerTimes = {
   Fajr: "05:00",
   Maghrib: "18:00"
@@ -55,7 +55,7 @@ export default function HomeClient() {
   const [school, setSchool] = useState<0 | 1>(0);
   const [reminderOffset, setReminderOffset] = useState<number>(10);
   const [imsakOffset, setImsakOffset] = useState<number>(10);
-  const [reminderMinutes, setReminderMinutes] = useState<number>(15); // Custom reminder time
+  const [reminderMinutes, setReminderMinutes] = useState<number>(15);
   const [useGPS, setUseGPS] = useState<boolean>(true);
   const [manualCoords, setManualCoords] = useState<{ lat: number; lon: number } | null>(null);
   const [coords, setCoords] = useState<{ lat: number; lon: number } | null>(null);
@@ -67,7 +67,6 @@ export default function HomeClient() {
   const [showPermissionModal, setShowPermissionModal] = useState(false);
   const [permissionType, setPermissionType] = useState<"location" | "notification" | "location_denied" | "notification_denied">("location");
 
-  // Initialization Effect (Run Once)
   useEffect(() => {
     setMounted(true);
     const cached = loadJSON<CachePayload>(CACHE_KEY);
@@ -242,48 +241,55 @@ export default function HomeClient() {
   };
 
   useEffect(() => {
+    let cancelled = false;
     const hijriYear = getUpcomingRamadanHijriYear();
-    const cacheKey = RAMADAN_CACHE_KEY(hijriYear);
-    const cached = loadJSON<RamadanDay[]>(cacheKey);
-    if (cached?.length) {
-      setRamadanDays(cached);
-      setRamadanStatusKey("ramadan.status.offlineCache");
-    }
+    const settings = loadSettings();
+    const activeCoords = coords ?? (settings.lat !== undefined && settings.lon !== undefined
+      ? { lat: settings.lat, lon: settings.lon }
+      : { lat: 23.8103, lon: 90.4125 });
+    const locationMode = settings.lat !== undefined && settings.lon !== undefined
+      ? (settings.useGPS ? "ramadan.loc.gps" : "ramadan.loc.manual")
+      : "ramadan.loc.default";
+    const cacheKey = getRamadanCalendarCacheKey(hijriYear, activeCoords.lat, activeCoords.lon, school, -1);
+    setLocationModeKey(locationMode);
 
-    const resolveCoords = () => {
-      if (coords) return coords;
-      const settings = loadSettings();
-      if (settings.lat && settings.lon) {
-        setLocationModeKey(settings.useGPS ? "ramadan.loc.gps" : "ramadan.loc.manual");
-        return { lat: settings.lat, lon: settings.lon };
+    const loadCalendar = async () => {
+      const localCache = loadJSON<RamadanDay[]>(cacheKey);
+      const cached = localCache?.length ? localCache : await loadOfflineJSON<RamadanDay[]>(cacheKey);
+      if (cancelled) return;
+      if (cached?.length) {
+        setRamadanDays(cached);
+        setRamadanStatusKey("ramadan.status.offlineCache");
       }
-      setLocationModeKey("ramadan.loc.default");
-      return { lat: 23.8103, lon: 90.4125 };
-    };
 
-    if (!navigator.onLine) {
-      setRamadanStatusKey("ramadan.status.offline");
-      return;
-    }
+      if (!navigator.onLine) {
+        if (!cached?.length) setRamadanStatusKey("ramadan.status.offline");
+        return;
+      }
 
-    const activeCoords = resolveCoords();
-
-    fetchHijriCalendar({
-      latitude: activeCoords.lat,
-      longitude: activeCoords.lon,
-      hijriYear,
-      hijriMonth: 9,
-      school,
-      adjustment: -1
-    })
-      .then((data) => {
+      try {
+        const data = await fetchHijriCalendar({
+          latitude: activeCoords.lat,
+          longitude: activeCoords.lon,
+          hijriYear,
+          hijriMonth: 9,
+          school,
+          adjustment: -1
+        });
+        if (cancelled) return;
         setRamadanDays(data);
         setRamadanStatusKey("ramadan.status.updated");
         saveJSON(cacheKey, data);
-      })
-      .catch(() => {
-        setRamadanStatusKey("ramadan.status.failed");
-      });
+        void saveOfflineJSON(cacheKey, data);
+      } catch {
+        if (!cancelled && !cached?.length) setRamadanStatusKey("ramadan.status.failed");
+      }
+    };
+
+    void loadCalendar();
+    return () => {
+      cancelled = true;
+    };
   }, [coords, school]);
 
   // Sync prayer times with Ramadan Calendar if available
@@ -400,7 +406,13 @@ export default function HomeClient() {
         <div className="hero-moon opacity-40" />
         <div className="relative z-10 flex flex-col gap-8">
           <div className="flex items-center gap-2 text-brand-sand sm:gap-3">
-            <FiMoon className="text-lg sm:text-2xl" />
+            <Image
+              src="/assets/ramadhan-mosque-logo.png"
+              alt=""
+              width={192}
+              height={192}
+              className="h-6 w-6 shrink-0 object-contain sm:h-8 sm:w-8"
+            />
             <span className="whitespace-nowrap text-[10px] uppercase tracking-[0.35em] sm:text-sm sm:tracking-[0.5em]">
               {t("home.brand")}
             </span>

@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { useLang } from "../../lib/i18n";
+import { fetchOfflineJSON } from "../../lib/offlineData";
 
 type LocalizedString = {
   en: string;
@@ -25,8 +26,7 @@ export default function DuasPage() {
   const [data, setData] = useState<DuaData | null>(null);
 
   useEffect(() => {
-    fetch("/data/duas.json")
-      .then((res) => res.json())
+    fetchOfflineJSON<DuaData>("duas-sehri-iftar-v1", "/data/duas.json")
       .then(setData)
       .catch(() => setData(null));
   }, []);

@@ -1,10 +1,10 @@
 "use client";
 
 import Link from "next/link";
+import Image from "next/image";
 import { usePathname } from "next/navigation";
 import { useState, useRef, useEffect } from "react";
 import {
-  FiMoon,
   FiX,
   FiChevronDown,
   FiHome,
@@ -113,8 +113,15 @@ export default function NavBar() {
           <div className="mx-auto flex max-w-7xl items-center justify-between px-6 py-4">
         {/* Brand */}
           <Link href="/" className="flex items-center gap-2 whitespace-nowrap transition hover:opacity-80 sm:gap-3">
-            <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-brand-gold/10 text-brand-gold shadow-inner sm:h-10 sm:w-10">
-            <FiMoon className="text-xl" />
+            <div className="flex h-8 w-8 items-center justify-center sm:h-10 sm:w-10">
+              <Image
+                src="/assets/ramadhan-mosque-logo.png"
+                alt=""
+                width={192}
+                height={192}
+                priority
+                className="h-full w-full object-contain"
+              />
           </div>
             <span className="whitespace-nowrap font-display text-base text-brand-sand sm:text-xl">R-Ramadhan</span>
         </Link>

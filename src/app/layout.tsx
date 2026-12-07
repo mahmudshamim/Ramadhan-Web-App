@@ -3,6 +3,7 @@ import { Noto_Naskh_Arabic, Playfair_Display, Space_Grotesk } from "next/font/go
 import "./globals.css";
 import NavBar from "../components/NavBar";
 import ServiceWorker from "../components/ServiceWorker";
+import SupabaseGuestSession from "../components/SupabaseGuestSession";
 import { I18nProvider } from "../lib/i18n";
 import { SITE_URL } from "../lib/site";
 
@@ -43,15 +44,24 @@ export const metadata: Metadata = {
     siteName: "R-Ramadhan",
     locale: "en_US",
     type: "website",
+    images: [
+      {
+        url: "/og-image.png",
+        width: 1200,
+        height: 630,
+        alt: "R-Ramadhan - Your personal Ramadan companion"
+      }
+    ]
   },
   twitter: {
     card: "summary_large_image",
     title: "R-Ramadhan",
     description: "Your personal Ramadan companion",
+    images: ["/og-image.png"],
   },
   icons: {
     icon: [
-      { url: "/favicon.png", type: "image/png", sizes: "160x160" },
+      { url: "/favicon.png", type: "image/png", sizes: "512x512" },
       { url: "/favicon.ico", type: "image/x-icon" }
     ],
     apple: "/icons/icon-192.png",
@@ -63,6 +73,7 @@ const jsonLd = {
   "@type": "WebSite",
   "name": "R-Ramadhan",
   "url": SITE_URL,
+  "image": `${SITE_URL}/og-image.png`,
   "description": "Your personal Ramadan companion for a spiritual journey.",
   "potentialAction": {
     "@type": "SearchAction",
@@ -112,6 +123,7 @@ export default function RootLayout({
         <I18nProvider>
           <div className="ramadan-shell ramadan-pattern min-h-screen">
             <ServiceWorker />
+            <SupabaseGuestSession />
             <NavBar />
             <div className="pattern min-h-screen">
               <div className="ornament-overlay min-h-screen">
