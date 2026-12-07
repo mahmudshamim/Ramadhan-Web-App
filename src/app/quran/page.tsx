@@ -87,6 +87,7 @@ export default function QuranPage() {
   }, []);
   const [currentAudio, setCurrentAudio] = useState<number | null>(null);
   const [isPlaying, setIsPlaying] = useState(false);
+  const [audioError, setAudioError] = useState<string | null>(null);
   const audioRef = useRef<HTMLAudioElement | null>(null);
 
   useEffect(() => {
@@ -186,6 +187,7 @@ export default function QuranPage() {
   };
 
   const toggleAudio = (surahNumber: number) => {
+    setAudioError(null);
     if (currentAudio === surahNumber && isPlaying) {
       audioRef.current?.pause();
       setIsPlaying(false);
@@ -193,7 +195,7 @@ export default function QuranPage() {
       if (audioRef.current) {
         audioRef.current.pause();
       }
-      // Full surah audio from mp3quran.net (Mishary Rashid Alafasy)
+      // Full surah audio (Mishary Rashid Alafasy)
       const audioUrl = getAudioUrl(surahNumber);
       const audio = new Audio(audioUrl);
       audioRef.current = audio;
@@ -201,9 +203,21 @@ export default function QuranPage() {
       setCurrentAudio(surahNumber);
       setIsPlaying(true);
 
-      audio.play().catch(e => {
-        console.error("Audio playback error", e);
+      const handleAudioFail = () => {
         setIsPlaying(false);
+        setCurrentAudio(null);
+        setAudioError(
+          lang === "bn"
+            ? "অফলাইনে অডিও চালু করা যায়নি। ইন্টারনেট সংযোগ চেক করুন।"
+            : "Audio unavailable offline. Connect to the internet to stream recitation."
+        );
+      };
+
+      audio.onerror = handleAudioFail;
+
+      audio.play().catch((e) => {
+        console.error("Audio playback error", e);
+        handleAudioFail();
       });
 
       audio.onended = () => {
@@ -225,6 +239,11 @@ export default function QuranPage() {
         <p className="mx-auto max-w-2xl text-lg text-slate-400">
           {t("quran.subtitle")}
         </p>
+        {audioError && (
+          <div className="mx-auto mt-2 max-w-md rounded-xl border border-amber-500/30 bg-amber-500/10 px-4 py-2 text-xs text-amber-200">
+            {audioError}
+          </div>
+        )}
       </header>
 
       <section className="rounded-3xl border border-white/10 bg-white/5 p-6 md:p-8">

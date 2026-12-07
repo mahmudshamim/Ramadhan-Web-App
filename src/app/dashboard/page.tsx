@@ -3,7 +3,7 @@
 import { useEffect, useState, useMemo } from "react";
 import { useLang } from "../../lib/i18n";
 import { loadSettings } from "../../lib/settings";
-import { fetchPrayerTimes, formatTo12Hour, toLocalDateTime, type PrayerTimes } from "../../lib/prayerTime";
+import { applyPrayerAdjustment, fetchPrayerTimes, formatTo12Hour, toLocalDateTime, type PrayerTimes } from "../../lib/prayerTime";
 import { fetchRandomHadith, type HadithData } from "../../lib/hadith-api";
 import { getLocalDateKey, loadJSON, saveJSON } from "../../lib/storage";
 import { FiCheckCircle, FiCircle, FiBook, FiCompass, FiCalendar, FiActivity, FiSunrise, FiMoon, FiSun } from "react-icons/fi";
@@ -81,7 +81,7 @@ export default function DashboardPage() {
     const lat = settings.lat ?? 23.8103;
     const lon = settings.lon ?? 90.4125;
     fetchPrayerTimes(lat, lon, new Date(), settings.school)
-      .then((data) => setPrayerTimes(data.timings))
+      .then((data) => setPrayerTimes(applyPrayerAdjustment(data.timings, settings.prayerAdjustMin ?? 0)))
       .catch(() => setPrayerTimes(null));
 
     // Fetch hadith

@@ -3,6 +3,7 @@ import { Noto_Naskh_Arabic, Playfair_Display, Space_Grotesk } from "next/font/go
 import "./globals.css";
 import NavBar from "../components/NavBar";
 import ServiceWorker from "../components/ServiceWorker";
+import SplashScreen from "../components/SplashScreen";
 import SupabaseGuestSession from "../components/SupabaseGuestSession";
 import { I18nProvider } from "../lib/i18n";
 import { SITE_URL } from "../lib/site";
@@ -32,6 +33,11 @@ export const metadata: Metadata = {
   },
   description: "Experience a more organized and spiritual Ramadan with R-Ramadhan. Tracker, Quran, Hadith, Quiz, and health features all in one place.",
   manifest: "/manifest.json",
+  appleWebApp: {
+    capable: true,
+    statusBarStyle: "black-translucent",
+    title: "R-Ramadhan"
+  },
   keywords: ["Ramadan", "Islamic App", "Ramadan Calendar", "Quran", "Hadith", "Ramadan Tracker", "Zakat Calculator"],
   authors: [{ name: "R-Ramadhan Team" }],
   alternates: {
@@ -83,7 +89,7 @@ const jsonLd = {
 };
 
 export const viewport = {
-  themeColor: "#0f172a",
+  themeColor: "#071B1B",
 };
 
 import { Analytics } from "@vercel/analytics/react";
@@ -121,6 +127,7 @@ export default function RootLayout({
       </head>
       <body className="min-h-screen font-sans">
         <I18nProvider>
+          <SplashScreen />
           <div className="ramadan-shell ramadan-pattern min-h-screen">
             <ServiceWorker />
             <SupabaseGuestSession />

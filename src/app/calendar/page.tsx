@@ -26,11 +26,13 @@ export default function CalendarPage() {
   const [calendar, setCalendar] = useState<RamadanDay[]>([]);
   const [statusKey, setStatusKey] = useState("calendar.status.loading");
   const [imsakOffset, setImsakOffset] = useState(defaultSettings.imsakOffsetMin);
+  const [prayerAdjust, setPrayerAdjust] = useState(defaultSettings.prayerAdjustMin);
 
   useEffect(() => {
     const settings = loadSettings();
     const hijriYear = getUpcomingRamadanHijriYear();
     setImsakOffset(settings.imsakOffsetMin ?? defaultSettings.imsakOffsetMin);
+    setPrayerAdjust(settings.prayerAdjustMin ?? defaultSettings.prayerAdjustMin);
     const hijriMonth = 9; // Ramadan
 
     const loadCalendar = async (latitude: number, longitude: number, statusPrefix = "calendar.status.updated") => {
@@ -196,7 +198,7 @@ export default function CalendarPage() {
                                   {t("ramadan.col.sehri")}
                                 </div>
                                 <span className="text-2xl sm:text-3xl font-black text-white leading-none">
-                                  {formatTo12Hour(shiftTime(day.fajr, -imsakOffset), lang)}
+                                  {formatTo12Hour(shiftTime(day.fajr, prayerAdjust - imsakOffset), lang)}
                                 </span>
                               </div>
 
@@ -208,7 +210,7 @@ export default function CalendarPage() {
                                   {t("ramadan.col.iftar")}
                                 </div>
                                 <span className="text-2xl sm:text-3xl font-black text-white leading-none">
-                                  {formatTo12Hour(day.maghrib, lang)}
+                                  {formatTo12Hour(shiftTime(day.maghrib, prayerAdjust), lang)}
                                 </span>
                               </div>
                             </div>
@@ -218,7 +220,7 @@ export default function CalendarPage() {
                                 {t("prayer.fajrStart")}
                               </span>
                               <span className="font-bold text-white normal-case tracking-normal">
-                                {formatTo12Hour(day.fajr, lang)}
+                                {formatTo12Hour(shiftTime(day.fajr, prayerAdjust), lang)}
                               </span>
                             </div>
                           </div>

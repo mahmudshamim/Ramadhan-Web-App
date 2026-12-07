@@ -1,10 +1,11 @@
 "use client";
 
 import { useEffect, useRef, useState, type FormEvent } from "react";
-import { FiSearch } from "react-icons/fi";
-import { createClient, linkGoogleIdentity } from "../../lib/supabase/client";
+import { FiCheck, FiClock, FiMapPin, FiNavigation, FiSearch } from "react-icons/fi";
 import { CITY_OPTIONS } from "../../lib/cities";
 import { AppSettings, defaultSettings, loadSettings, saveSettings } from "../../lib/settings";
+import { cancelReminder } from "../../lib/notifications";
+import { saveJSON } from "../../lib/storage";
 import { useLang } from "../../lib/i18n";
 import {
   getLocationCity,
@@ -24,32 +25,11 @@ export default function SettingsPage() {
   const [locationStatusKey, setLocationStatusKey] = useState("");
   const [isSearching, setIsSearching] = useState(false);
   const suppressNextLocationSearch = useRef(false);
-  const [isAnonymousUser, setIsAnonymousUser] = useState<boolean | null>(null);
-  const [accountStatusKey, setAccountStatusKey] = useState("");
+  const [locationSavedBadge, setLocationSavedBadge] = useState(false);
+  const lastSehriMarginRef = useRef<number>(defaultSettings.imsakOffsetMin);
 
   useEffect(() => {
     setSettings(loadSettings());
-  }, []);
-
-  useEffect(() => {
-    const supabase = createClient();
-    if (!supabase) return;
-
-    let active = true;
-    supabase.auth.getSession().then(({ data }) => {
-      if (active) setIsAnonymousUser(data.session?.user.is_anonymous ?? null);
-    }).catch(() => {
-      if (active) setIsAnonymousUser(null);
-    });
-
-    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
-      if (active) setIsAnonymousUser(session?.user.is_anonymous ?? null);
-    });
-
-    return () => {
-      active = false;
-      subscription.unsubscribe();
-    };
   }, []);
 
   useEffect(() => {
@@ -97,6 +77,17 @@ export default function SettingsPage() {
     setDirty(true);
   };
 
+  const updateAndSaveLocation = (patch: Partial<AppSettings>) => {
+    setSettings((current) => {
+      const next = { ...current, ...patch };
+      saveSettings(next);
+      return next;
+    });
+    setDirty(false);
+    setLocationSavedBadge(true);
+    window.setTimeout(() => setLocationSavedBadge(false), 2500);
+  };
+
   const updateJamaat = (prayer: "fajr" | "dhuhr" | "asr" | "maghrib" | "isha", value: string) => {
     setSettings((current) => ({
       ...current,
@@ -115,12 +106,6 @@ export default function SettingsPage() {
     setStatusKey("settings.status.saved");
   };
 
-  const handleGoogleLink = async () => {
-    setAccountStatusKey("");
-    const { error } = await linkGoogleIdentity();
-    if (error) setAccountStatusKey("settings.account.linkFailed");
-  };
-
   const handleGPS = () => {
     if (!navigator.geolocation) {
       setStatusKey("settings.status.notSupported");
@@ -131,7 +116,7 @@ export default function SettingsPage() {
       async (pos) => {
         const latitude = pos.coords.latitude;
         const longitude = pos.coords.longitude;
-        update({
+        updateAndSaveLocation({
           lat: latitude,
           lon: longitude,
           useGPS: true,
@@ -140,7 +125,13 @@ export default function SettingsPage() {
         });
         try {
           const location = await reverseGeocodeLocation(latitude, longitude, lang);
-          update({ city: getLocationCity(location), locationLabel: getLocationLabel(location) });
+          updateAndSaveLocation({
+            city: getLocationCity(location),
+            locationLabel: getLocationLabel(location),
+            lat: latitude,
+            lon: longitude,
+            useGPS: true
+          });
         } catch {
           // Keep the coordinates visible if reverse lookup is unavailable.
         }
@@ -181,7 +172,7 @@ export default function SettingsPage() {
     if (!Number.isFinite(latitude) || !Number.isFinite(longitude)) return;
 
     const label = getLocationLabel(location);
-    update({
+    updateAndSaveLocation({
       city: getLocationCity(location),
       locationLabel: label,
       lat: latitude,
@@ -208,58 +199,116 @@ export default function SettingsPage() {
         <p className="text-slate-300">{t("settings.subtitle")}</p>
       </header>
 
-      <section className="flex flex-col gap-5 rounded-2xl border border-white/10 bg-white/5 p-4 sm:p-6">
-        <div>
-          <h2 className="text-lg font-semibold text-white">{t("settings.section.location")}</h2>
-          <p className="mt-1 text-sm text-slate-400">{t("settings.section.locationSubtitle")}</p>
-        </div>
-        <div className="rounded-xl border border-white/5 bg-black/10 px-4 py-3">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <p className="text-xs font-medium uppercase text-slate-400">{t("settings.currentLocation")}</p>
-            <span className="rounded-full bg-brand-gold/10 px-2.5 py-1 text-[10px] font-medium text-brand-sand">
-              {settings.useGPS ? t("settings.gpsMode") : t("settings.manualMode")}
-            </span>
+      <section className="flex flex-col gap-5 rounded-3xl border border-brand-gold/20 bg-brand-deep/60 p-4 shadow-xl backdrop-blur sm:p-6">
+        <div className="flex flex-wrap items-start justify-between gap-2">
+          <div>
+            <h2 className="text-lg font-semibold text-white">{t("settings.section.location")}</h2>
+            <p className="mt-1 text-sm text-slate-400">{t("settings.section.locationSubtitle")}</p>
           </div>
-          <p className="mt-1 break-words font-medium text-white">{currentLocationLabel}</p>
-          {coordinatesLabel && (
-            <p className="mt-1 text-xs tabular-nums text-slate-500">
-              {t("settings.coordinates")}: {coordinatesLabel}
-            </p>
+          {locationSavedBadge && (
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-brand-teal/40 bg-brand-teal/15 px-3 py-1 text-xs font-semibold text-brand-teal">
+              <FiCheck className="h-3.5 w-3.5" />
+              {lang === "bn" ? "সেভ হয়েছে" : "Saved"}
+            </span>
           )}
         </div>
-        <div className="flex items-center justify-between">
-          <div>
-            <p className="font-medium">{t("settings.useGps")}</p>
-            <p className="text-sm text-slate-400">{t("settings.gpsHint")}</p>
+
+        {/* Active Location Banner */}
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-brand-gold/25 bg-gradient-to-r from-brand-emerald/60 via-brand-deep/80 to-brand-deep/90 px-4 py-3.5">
+          <div className="flex min-w-0 items-center gap-3">
+            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-brand-gold/15 text-brand-gold ring-1 ring-brand-gold/30">
+              <FiMapPin className="h-4 w-4" />
+            </span>
+            <div className="min-w-0">
+              <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-brand-sand/80">
+                {t("settings.currentLocation")}
+              </p>
+              <p className="truncate font-medium text-white">{currentLocationLabel}</p>
+              {coordinatesLabel && (
+                <p className="text-[11px] tabular-nums text-slate-400">
+                  {t("settings.coordinates")}: {coordinatesLabel}
+                </p>
+              )}
+            </div>
           </div>
-          <button
-            type="button"
-            onClick={() => update({ useGPS: !settings.useGPS })}
-            className={`relative inline-flex h-7 w-14 items-center rounded-full border px-1 transition ${
-              settings.useGPS
-                ? "border-brand-gold/60 bg-brand-gold/20"
-                : "border-white/10 bg-brand-deep/70"
-            }`}
-            aria-pressed={settings.useGPS}
-            aria-label={t("settings.useGps")}
-          >
-            <span
-              className={`h-5 w-5 rounded-full transition ${
-                settings.useGPS ? "translate-x-7 bg-brand-sand" : "translate-x-0 bg-slate-400"
-              }`}
-            />
-          </button>
+          <span className="shrink-0 rounded-full border border-brand-gold/25 bg-brand-gold/10 px-3 py-1 text-[11px] font-semibold text-brand-sand">
+            {settings.useGPS ? t("settings.gpsMode") : t("settings.manualMode")}
+          </span>
         </div>
 
-        <button
-          type="button"
-          onClick={handleGPS}
-          className="w-full rounded-xl border border-brand-teal/40 bg-brand-teal/10 px-4 py-3 text-sm font-medium text-brand-teal transition hover:bg-brand-teal/15 sm:w-fit"
-        >
-          {t("settings.detect")}
-        </button>
+        {/* One-Tap GPS Detect + Auto GPS Toggle */}
+        <div className="flex flex-col gap-3 rounded-2xl border border-white/10 bg-white/[0.03] p-4 sm:flex-row sm:items-center sm:justify-between">
+          <button
+            type="button"
+            onClick={handleGPS}
+            className="btn-gold inline-flex items-center justify-center gap-2 rounded-xl px-5 py-3 text-xs font-bold uppercase tracking-[0.16em] transition hover:scale-[1.01] active:scale-95"
+          >
+            <FiNavigation className="h-4 w-4" />
+            {t("settings.detect")}
+          </button>
 
-        <form onSubmit={handleLocationSearch} className="flex flex-col gap-3">
+          <div className="flex items-center justify-between gap-3 sm:justify-end">
+            <span className="text-xs font-medium text-slate-300">{t("settings.useGps")}</span>
+            <button
+              type="button"
+              onClick={() => updateAndSaveLocation({ useGPS: !settings.useGPS })}
+              className={`relative inline-flex h-7 w-14 shrink-0 items-center rounded-full border px-1 transition ${
+                settings.useGPS
+                  ? "border-brand-gold/60 bg-brand-gold/20"
+                  : "border-white/10 bg-brand-deep/70"
+              }`}
+              aria-pressed={settings.useGPS}
+              aria-label={t("settings.useGps")}
+            >
+              <span
+                className={`h-5 w-5 rounded-full transition ${
+                  settings.useGPS ? "translate-x-7 bg-brand-sand" : "translate-x-0 bg-slate-400"
+                }`}
+              />
+            </button>
+          </div>
+        </div>
+
+        {/* Quick 1-Tap Bangladesh Cities */}
+        <div className="flex flex-col gap-2.5">
+          <p className="text-sm font-medium text-slate-200">
+            {lang === "bn" ? "দ্রুত শহর নির্বাচন (বাংলাদেশ)" : "Quick Select City (Bangladesh)"}
+          </p>
+          <div className="flex flex-wrap gap-2">
+            {CITY_OPTIONS.map((city) => {
+              const isSelected = !settings.useGPS && settings.city === city.name;
+              return (
+                <button
+                  key={city.name}
+                  type="button"
+                  onClick={() => {
+                    suppressNextLocationSearch.current = true;
+                    updateAndSaveLocation({
+                      city: city.name,
+                      locationLabel: `${city.name}, ${city.country}`,
+                      lat: city.lat,
+                      lon: city.lon,
+                      useGPS: false
+                    });
+                    setLocationQuery("");
+                    setLocationResults([]);
+                    setLocationStatusKey("");
+                  }}
+                  className={`rounded-full border px-3.5 py-1.5 text-xs font-medium transition ${
+                    isSelected
+                      ? "border-brand-gold bg-brand-gold/20 text-brand-gold shadow-[0_0_16px_rgba(252,211,77,0.18)]"
+                      : "border-white/10 bg-white/5 text-slate-300 hover:border-brand-gold/40 hover:bg-brand-gold/10 hover:text-white"
+                  }`}
+                >
+                  {city.name}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+
+        {/* Worldwide Search */}
+        <form onSubmit={handleLocationSearch} className="flex flex-col gap-3 border-t border-white/10 pt-4">
           <div className="flex flex-col gap-1">
             <label htmlFor="world-location-search" className="text-sm font-medium text-slate-200">
               {t("settings.location.searchLabel")}
@@ -276,22 +325,22 @@ export default function SettingsPage() {
                 setLocationStatusKey("");
               }}
               placeholder={t("settings.location.placeholder")}
-              className="min-h-12 min-w-0 flex-1 rounded-xl border border-white/10 bg-brand-night px-4 py-3 text-slate-200 placeholder:text-slate-500"
+              className="min-h-11 min-w-0 flex-1 rounded-xl border border-white/15 bg-brand-deep/80 px-4 py-2.5 text-sm text-white placeholder:text-slate-500 focus:border-brand-gold/50 focus:outline-none"
             />
             <button
               type="submit"
               disabled={isSearching}
-              className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl border border-brand-teal/40 bg-brand-teal/10 px-5 py-3 text-sm font-medium text-brand-teal transition hover:bg-brand-teal/15 disabled:opacity-50"
+              className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-brand-teal/40 bg-brand-teal/10 px-5 py-2.5 text-sm font-medium text-brand-teal transition hover:bg-brand-teal/15 disabled:opacity-50"
             >
               <FiSearch className="h-4 w-4" />
               {isSearching ? t("settings.location.searching") : t("settings.location.search")}
             </button>
           </div>
           {locationStatusKey && (
-            <p role="status" className="text-sm text-brand-sand">{t(locationStatusKey)}</p>
+            <p role="status" className="text-xs font-medium text-brand-sand">{t(locationStatusKey)}</p>
           )}
           {locationResults.length > 0 && (
-            <div className="flex flex-col gap-2" role="list" aria-label={t("settings.location.results")}>
+            <div className="flex max-h-60 flex-col gap-2 overflow-y-auto pr-1" role="list" aria-label={t("settings.location.results")}>
               {locationResults.map((location) => {
                 const label = getLocationLabel(location);
                 return (
@@ -299,111 +348,327 @@ export default function SettingsPage() {
                     key={location.place_id}
                     type="button"
                     onClick={() => selectLocation(location)}
-                    className="flex min-h-14 flex-col items-start gap-1 rounded-xl border border-white/10 bg-white/[0.03] px-4 py-3 text-left transition hover:border-brand-teal/30 hover:bg-brand-teal/5"
+                    className="flex flex-col items-start gap-0.5 rounded-xl border border-white/10 bg-brand-deep/70 px-4 py-2.5 text-left transition hover:border-brand-gold/40 hover:bg-brand-gold/10"
                   >
-                    <span className="font-medium text-white">{label}</span>
+                    <span className="text-sm font-medium text-white">{label}</span>
                     {location.display_name !== label && (
-                      <span className="text-xs leading-relaxed text-slate-400">{location.display_name}</span>
+                      <span className="line-clamp-1 text-xs text-slate-400">{location.display_name}</span>
                     )}
                   </button>
                 );
               })}
             </div>
           )}
-          <a
-            href="https://www.openstreetmap.org/copyright"
-            target="_blank"
-            rel="noreferrer"
-            className="w-fit text-xs text-slate-500 underline decoration-slate-700 underline-offset-2"
-          >
-            {t("settings.location.attribution")}
-          </a>
-          <p className="text-[11px] leading-relaxed text-slate-500">
-            {t("settings.location.providerNote")} {" "}
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-slate-500">
+            <a
+              href="https://www.openstreetmap.org/copyright"
+              target="_blank"
+              rel="noreferrer"
+              className="underline decoration-slate-700 underline-offset-2 hover:text-slate-400"
+            >
+              {t("settings.location.attribution")}
+            </a>
+            <span>•</span>
             <a
               href="https://photon.komoot.io/"
               target="_blank"
               rel="noreferrer"
-              className="text-slate-400 underline decoration-slate-700 underline-offset-2"
+              className="underline decoration-slate-700 underline-offset-2 hover:text-slate-400"
             >
               {t("settings.location.policyLink")}
             </a>
-          </p>
+          </div>
         </form>
-
-        <div className="border-t border-white/10 pt-4">
-        <div className="flex flex-col gap-2">
-          <label htmlFor="manual-city" className="text-sm font-medium text-slate-200">{t("settings.manualCity")}</label>
-          <p className="text-xs leading-relaxed text-slate-400">{t("settings.cityHelp")}</p>
-          <select
-            id="manual-city"
-            value={settings.city ?? ""}
-            onChange={(e) => {
-              const city = CITY_OPTIONS.find((item) => item.name === e.target.value);
-              update({
-                city: city?.name,
-                locationLabel: city ? `${city.name}, ${city.country}` : undefined,
-                lat: city?.lat,
-                lon: city?.lon,
-                useGPS: false
-              });
-              if (city) suppressNextLocationSearch.current = true;
-              setLocationQuery(city ? `${city.name}, ${city.country}` : "");
-              setLocationResults([]);
-              setLocationStatusKey(city ? "settings.location.selected" : "");
-            }}
-            className="min-h-12 rounded-xl border border-white/10 bg-brand-night px-4 py-3 text-slate-200"
-          >
-            <option value="">{lang === "bn" ? "শহর নির্বাচন করুন" : "Select city"}</option>
-            {CITY_OPTIONS.map((city) => (
-              <option key={city.name} value={city.name}>
-                {city.name}, {city.country}
-              </option>
-            ))}
-          </select>
-        </div>
-        </div>
       </section>
 
-      <section className="rounded-2xl border border-white/10 bg-white/5 p-4 sm:p-6">
-        <h2 className="mb-4 text-lg font-semibold text-white">{t("settings.section.prayer")}</h2>
-        <div className="grid gap-4 md:grid-cols-3">
-        <div className="flex flex-col gap-2">
-          <label htmlFor="settings-school" className="text-sm text-slate-300">{t("settings.mazhab")}</label>
-          <select
-            id="settings-school"
-            value={settings.school}
-            onChange={(e) => update({ school: Number(e.target.value) as 0 | 1 })}
-            className="min-h-12 rounded-xl border border-white/10 bg-brand-night px-4 py-3 text-slate-200"
+      <section className="flex flex-col gap-5 rounded-3xl border border-brand-gold/20 bg-brand-deep/60 p-4 shadow-xl backdrop-blur sm:p-6">
+        <div className="flex items-center gap-3">
+          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-brand-gold/15 text-brand-gold ring-1 ring-brand-gold/30">
+            <FiClock className="h-4 w-4" />
+          </span>
+          <div>
+            <h2 className="text-lg font-semibold text-white">{t("settings.section.prayer")}</h2>
+            <p className="text-xs text-slate-400">
+              {lang === "bn"
+                ? "মাজহাব, রিমাইন্ডার এবং সেহরি ও নামাজের সময় কাস্টমাইজ করুন।"
+                : "Customize your calculation method, Iftar reminder, and Sehri cutoff."}
+            </p>
+          </div>
+        </div>
+
+        {/* Mazhab Row */}
+        <div className="flex flex-col gap-3 rounded-2xl border border-white/10 bg-white/[0.03] p-4 sm:flex-row sm:items-center sm:justify-between">
+          <div>
+            <span className="text-sm font-semibold text-white">{t("settings.mazhab")}</span>
+            <p className="mt-0.5 text-xs text-slate-400">
+              {lang === "bn" ? "আসরের ওয়াক্ত নির্ধারণের জন্য।" : "Used for Asr prayer calculation."}
+            </p>
+          </div>
+          <div
+            className="grid h-11 w-full grid-cols-2 rounded-xl border border-white/10 bg-brand-deep/85 p-1 sm:w-64"
+            role="group"
+            aria-label={t("settings.mazhab")}
           >
-            <option value={0}>{lang === "bn" ? "শাফই" : "Shafi’i"}</option>
-            <option value={1}>{lang === "bn" ? "হানাফি" : "Hanafi"}</option>
-          </select>
+            <button
+              type="button"
+              aria-pressed={settings.school === 0}
+              onClick={() => updateAndSaveLocation({ school: 0 })}
+              className={`rounded-lg text-xs font-semibold transition ${
+                settings.school === 0
+                  ? "bg-brand-gold text-brand-deep shadow-sm"
+                  : "text-slate-300 hover:bg-white/5 hover:text-white"
+              }`}
+            >
+              {lang === "bn" ? "শাফই" : "Shafi’i"}
+            </button>
+            <button
+              type="button"
+              aria-pressed={settings.school === 1}
+              onClick={() => updateAndSaveLocation({ school: 1 })}
+              className={`rounded-lg text-xs font-semibold transition ${
+                settings.school === 1
+                  ? "bg-brand-gold text-brand-deep shadow-sm"
+                  : "text-slate-300 hover:bg-white/5 hover:text-white"
+              }`}
+            >
+              {lang === "bn" ? "হানাফি" : "Hanafi"}
+            </button>
+          </div>
         </div>
-        <div className="flex flex-col gap-2">
-          <label htmlFor="reminder-offset" className="text-sm text-slate-300">{t("settings.reminderOffset")}</label>
-          <input
-            id="reminder-offset"
-            type="number"
-            min={5}
-            max={60}
-            value={settings.reminderOffsetMin}
-            onChange={(e) => update({ reminderOffsetMin: Number(e.target.value) })}
-            className="min-h-12 rounded-xl border border-white/10 bg-brand-night px-4 py-3 text-slate-200"
-          />
+
+        <div className="grid gap-4 sm:grid-cols-2">
+          {/* Iftar Alert Before */}
+          <div className="flex flex-col justify-between gap-3 rounded-2xl border border-white/10 bg-white/[0.03] p-4">
+            <div className="flex items-start justify-between gap-3">
+              <div>
+                <label htmlFor="reminder-offset" className="text-sm font-semibold text-white">
+                  {t("settings.reminderOffset")}
+                </label>
+                <p className="mt-0.5 text-xs leading-relaxed text-slate-400">
+                  {t("settings.reminderOffsetHint")}
+                </p>
+              </div>
+              <button
+                type="button"
+                aria-pressed={settings.iftarAlertEnabled !== false}
+                aria-label={lang === "bn" ? "ইফতার অ্যালার্ট চালু/বন্ধ" : "Toggle Iftar alert"}
+                onClick={() => {
+                  const nextEnabled = settings.iftarAlertEnabled === false;
+                  updateAndSaveLocation({ iftarAlertEnabled: nextEnabled });
+                  if (!nextEnabled) {
+                    cancelReminder();
+                    saveJSON("rramadhan_reminder_set", false);
+                  }
+                }}
+                className={`relative inline-flex h-6 w-11 shrink-0 items-center rounded-full border px-0.5 transition ${
+                  settings.iftarAlertEnabled !== false
+                    ? "border-brand-gold/60 bg-brand-gold/25"
+                    : "border-white/15 bg-brand-deep/80"
+                }`}
+              >
+                <span
+                  className={`h-4 w-4 rounded-full transition ${
+                    settings.iftarAlertEnabled !== false
+                      ? "translate-x-5 bg-brand-gold"
+                      : "translate-x-0 bg-slate-400"
+                  }`}
+                />
+              </button>
+            </div>
+
+            <div
+              className={`flex flex-col gap-2 transition-opacity ${
+                settings.iftarAlertEnabled === false ? "pointer-events-none opacity-40" : "opacity-100"
+              }`}
+            >
+              <div className="grid grid-cols-4 gap-2">
+                {[5, 10, 15, 30].map((mins) => {
+                  const active = settings.reminderOffsetMin === mins;
+                  return (
+                    <button
+                      key={mins}
+                      type="button"
+                      disabled={settings.iftarAlertEnabled === false}
+                      onClick={() => updateAndSaveLocation({ reminderOffsetMin: mins })}
+                      className={`h-9 rounded-lg border text-xs font-semibold transition ${
+                        active
+                          ? "border-brand-gold bg-brand-gold text-brand-deep shadow-sm"
+                          : "border-white/10 bg-brand-deep/75 text-slate-300 hover:border-brand-gold/40 hover:text-white"
+                      }`}
+                    >
+                      {mins}m
+                    </button>
+                  );
+                })}
+              </div>
+              <div className="relative flex items-center">
+                <input
+                  id="reminder-offset"
+                  type="number"
+                  min={5}
+                  max={60}
+                  disabled={settings.iftarAlertEnabled === false}
+                  value={settings.reminderOffsetMin}
+                  onChange={(e) =>
+                    updateAndSaveLocation({
+                      reminderOffsetMin: Math.max(1, Math.min(60, Number(e.target.value) || 0))
+                    })
+                  }
+                  className="h-10 w-full rounded-xl border border-white/10 bg-brand-deep/85 px-3.5 pr-20 text-xs font-semibold tabular-nums text-white focus:border-brand-gold/50 focus:outline-none"
+                />
+                <span className="pointer-events-none absolute right-3.5 text-[11px] text-slate-400">
+                  {lang === "bn" ? "মি. আগে" : "min before"}
+                </span>
+              </div>
+            </div>
+          </div>
+
+          {/* Sehri Safety Margin */}
+          <div className="flex flex-col justify-between gap-3 rounded-2xl border border-white/10 bg-white/[0.03] p-4">
+            <div className="flex items-start justify-between gap-3">
+              <div>
+                <label htmlFor="imsak-offset" className="text-sm font-semibold text-white">
+                  {t("settings.imsakOffset")}
+                </label>
+                <p className="mt-0.5 text-xs leading-relaxed text-slate-400">
+                  {t("settings.imsakOffsetHint")}
+                </p>
+              </div>
+              <button
+                type="button"
+                aria-pressed={settings.imsakOffsetMin > 0}
+                aria-label={lang === "bn" ? "সেহরি সতর্কতা চালু/বন্ধ" : "Toggle Sehri safety margin"}
+                onClick={() => {
+                  if (settings.imsakOffsetMin > 0) {
+                    lastSehriMarginRef.current = settings.imsakOffsetMin;
+                    updateAndSaveLocation({ imsakOffsetMin: 0 });
+                  } else {
+                    updateAndSaveLocation({
+                      imsakOffsetMin: lastSehriMarginRef.current > 0 ? lastSehriMarginRef.current : 19
+                    });
+                  }
+                }}
+                className={`relative inline-flex h-6 w-11 shrink-0 items-center rounded-full border px-0.5 transition ${
+                  settings.imsakOffsetMin > 0
+                    ? "border-brand-gold/60 bg-brand-gold/25"
+                    : "border-white/15 bg-brand-deep/80"
+                }`}
+              >
+                <span
+                  className={`h-4 w-4 rounded-full transition ${
+                    settings.imsakOffsetMin > 0
+                      ? "translate-x-5 bg-brand-gold"
+                      : "translate-x-0 bg-slate-400"
+                  }`}
+                />
+              </button>
+            </div>
+
+            <div
+              className={`flex flex-col gap-2 transition-opacity ${
+                settings.imsakOffsetMin === 0 ? "pointer-events-none opacity-40" : "opacity-100"
+              }`}
+            >
+              <div className="grid grid-cols-4 gap-2">
+                {[0, 10, 15, 19].map((mins) => {
+                  const active = settings.imsakOffsetMin === mins;
+                  return (
+                    <button
+                      key={mins}
+                      type="button"
+                      disabled={settings.imsakOffsetMin === 0}
+                      onClick={() => {
+                        if (mins > 0) lastSehriMarginRef.current = mins;
+                        updateAndSaveLocation({ imsakOffsetMin: mins });
+                      }}
+                      className={`h-9 rounded-lg border text-xs font-semibold transition ${
+                        active
+                          ? "border-brand-gold bg-brand-gold text-brand-deep shadow-sm"
+                          : "border-white/10 bg-brand-deep/75 text-slate-300 hover:border-brand-gold/40 hover:text-white"
+                      }`}
+                    >
+                      {mins}m
+                    </button>
+                  );
+                })}
+              </div>
+              <div className="relative flex items-center">
+                <input
+                  id="imsak-offset"
+                  type="number"
+                  min={0}
+                  max={60}
+                  disabled={settings.imsakOffsetMin === 0}
+                  value={settings.imsakOffsetMin}
+                  onChange={(e) => {
+                    const nextVal = Math.max(0, Math.min(60, Number(e.target.value) || 0));
+                    if (nextVal > 0) lastSehriMarginRef.current = nextVal;
+                    updateAndSaveLocation({ imsakOffsetMin: nextVal });
+                  }}
+                  className="h-10 w-full rounded-xl border border-white/10 bg-brand-deep/85 px-3.5 pr-24 text-xs font-semibold tabular-nums text-white focus:border-brand-gold/50 focus:outline-none"
+                />
+                <span className="pointer-events-none absolute right-3.5 text-[11px] text-slate-400">
+                  {lang === "bn" ? "মি. আগে" : "min before Fajr"}
+                </span>
+              </div>
+            </div>
+          </div>
         </div>
-        <div className="flex flex-col gap-2">
-          <label htmlFor="imsak-offset" className="text-sm text-slate-300">{t("settings.imsakOffset")}</label>
-          <input
-            id="imsak-offset"
-            type="number"
-            min={0}
-            max={60}
-            value={settings.imsakOffsetMin}
-            onChange={(e) => update({ imsakOffsetMin: Number(e.target.value) })}
-            className="min-h-12 rounded-xl border border-white/10 bg-brand-night px-4 py-3 text-slate-200"
-          />
-        </div>
+
+        {/* Local Time Adjustment (+/- minutes) */}
+        <div className="flex flex-col gap-3 rounded-2xl border border-brand-gold/15 bg-gradient-to-r from-brand-emerald/40 via-brand-deep/70 to-brand-deep/85 p-4 sm:flex-row sm:items-center sm:justify-between">
+          <div className="min-w-0">
+            <p className="text-sm font-semibold text-white">
+              {lang === "bn" ? "লোকাল টাইম অ্যাডজাস্টমেন্ট (± মিনিট)" : "Local Time Adjustment (± minutes)"}
+            </p>
+            <p className="mt-0.5 text-xs leading-relaxed text-slate-400">
+              {lang === "bn"
+                ? "মসজিদ বা স্থানীয় ক্যালেন্ডারের সাথে মিলাতে নামাজ, সেহরি ও ইফতারের সময়ে মিনিট যোগ বা বিয়োগ করুন (-৩০ থেকে +৩০)।"
+                : "Add or subtract minutes (-30 to +30) across all prayer, Sehri & Iftar times to match your local mosque."}
+            </p>
+          </div>
+
+          <div className="flex shrink-0 items-center gap-2">
+            <div className="inline-flex items-center rounded-xl border border-brand-gold/30 bg-brand-deep/90 p-1 shadow-inner">
+              <button
+                type="button"
+                aria-label="Decrease adjustment by 1 minute"
+                onClick={() => {
+                  const next = Math.max(-30, (settings.prayerAdjustMin ?? 0) - 1);
+                  updateAndSaveLocation({ prayerAdjustMin: next });
+                }}
+                className="flex h-9 w-9 items-center justify-center rounded-lg text-base font-bold text-slate-200 transition hover:bg-brand-gold/15 hover:text-brand-gold active:scale-95"
+              >
+                −
+              </button>
+              <span className="min-w-[74px] px-2 text-center text-sm font-bold tabular-nums text-brand-sand">
+                {(settings.prayerAdjustMin ?? 0) > 0
+                  ? `+${settings.prayerAdjustMin}`
+                  : settings.prayerAdjustMin ?? 0}{" "}
+                {lang === "bn" ? "মি." : "min"}
+              </span>
+              <button
+                type="button"
+                aria-label="Increase adjustment by 1 minute"
+                onClick={() => {
+                  const next = Math.min(30, (settings.prayerAdjustMin ?? 0) + 1);
+                  updateAndSaveLocation({ prayerAdjustMin: next });
+                }}
+                className="flex h-9 w-9 items-center justify-center rounded-lg text-base font-bold text-slate-200 transition hover:bg-brand-gold/15 hover:text-brand-gold active:scale-95"
+              >
+                +
+              </button>
+            </div>
+            {(settings.prayerAdjustMin ?? 0) !== 0 && (
+              <button
+                type="button"
+                onClick={() => updateAndSaveLocation({ prayerAdjustMin: 0 })}
+                className="rounded-xl border border-white/10 bg-white/5 px-3 py-2.5 text-xs font-medium text-slate-300 transition hover:border-brand-gold/30 hover:text-white"
+              >
+                {lang === "bn" ? "রিসেট" : "Reset"}
+              </button>
+            )}
+          </div>
         </div>
       </section>
 
@@ -479,21 +744,6 @@ export default function SettingsPage() {
           ))}
         </div>
       </section>
-
-      {isAnonymousUser && (
-        <section className="rounded-2xl border border-brand-teal/20 bg-brand-teal/5 p-4 sm:p-6">
-          <h2 className="text-lg font-semibold text-white">{t("settings.account.title")}</h2>
-          <p className="mt-1 text-sm text-slate-400">{t("settings.account.subtitle")}</p>
-          <button
-            type="button"
-            onClick={handleGoogleLink}
-            className="mt-4 min-h-11 w-full rounded-xl border border-brand-teal/40 bg-brand-teal/10 px-4 py-3 text-sm font-medium text-brand-teal transition hover:bg-brand-teal/15 sm:w-fit"
-          >
-            {t("settings.account.google")}
-          </button>
-          {accountStatusKey && <p role="status" className="mt-3 text-sm text-rose-300">{t(accountStatusKey)}</p>}
-        </section>
-      )}
 
       <div className="flex flex-wrap items-center gap-3">
         <button

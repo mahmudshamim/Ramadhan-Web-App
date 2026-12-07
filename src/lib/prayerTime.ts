@@ -95,3 +95,15 @@ export function shiftTime(time24: string, offsetMinutes: number): string {
   const nextMinute = totalMinutes % 60;
   return `${String(nextHour).padStart(2, "0")}:${String(nextMinute).padStart(2, "0")}`;
 }
+
+export function applyPrayerAdjustment(timings: PrayerTimes, adjustMin: number): PrayerTimes {
+  if (!adjustMin) return timings;
+  return {
+    Fajr: shiftTime(timings.Fajr, adjustMin),
+    Sunrise: timings.Sunrise ? shiftTime(timings.Sunrise, adjustMin) : undefined,
+    Dhuhr: timings.Dhuhr ? shiftTime(timings.Dhuhr, adjustMin) : undefined,
+    Asr: timings.Asr ? shiftTime(timings.Asr, adjustMin) : undefined,
+    Maghrib: shiftTime(timings.Maghrib, adjustMin),
+    Isha: timings.Isha ? shiftTime(timings.Isha, adjustMin) : undefined
+  };
+}

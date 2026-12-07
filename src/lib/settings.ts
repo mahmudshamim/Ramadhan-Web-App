@@ -8,7 +8,9 @@ export type AppSettings = {
   lon?: number;
   school: 0 | 1;
   reminderOffsetMin: number;
+  iftarAlertEnabled?: boolean;
   imsakOffsetMin: number;
+  prayerAdjustMin: number;
   jamaatTimes?: Partial<Record<"fajr" | "dhuhr" | "asr" | "maghrib" | "isha", string>>;
 };
 
@@ -18,7 +20,9 @@ export const defaultSettings: AppSettings = {
   useGPS: true,
   school: 1,
   reminderOffsetMin: 10,
+  iftarAlertEnabled: true,
   imsakOffsetMin: 19,
+  prayerAdjustMin: 0,
   jamaatTimes: {}
 };
 

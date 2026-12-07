@@ -3,11 +3,9 @@
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
-import PrayerTimeCard from "./PrayerTimeCard";
-import CountdownTimer from "./CountdownTimer";
-import Badge from "./Badge";
-import { FiMoon, FiSunrise, FiMapPin } from "react-icons/fi";
-import { fetchPrayerTimes, toLocalDateTime, formatTo12Hour, shiftTime, type PrayerTimes } from "../lib/prayerTime";
+import HeroCompanionPanel from "./HeroCompanionPanel";
+import { FiMoon, FiSunrise, FiSunset, FiMapPin, FiChevronRight } from "react-icons/fi";
+import { applyPrayerAdjustment, fetchPrayerTimes, toLocalDateTime, formatTo12Hour, shiftTime, type PrayerTimes } from "../lib/prayerTime";
 import { scheduleIftarReminder, cancelReminder, getReminderStatus, restoreReminder } from "../lib/notifications";
 import { loadJSON, saveJSON } from "../lib/storage";
 import { loadOfflineJSON, saveOfflineJSON } from "../lib/offlineData";
@@ -55,6 +53,7 @@ export default function HomeClient() {
   const [school, setSchool] = useState<0 | 1>(0);
   const [reminderOffset, setReminderOffset] = useState<number>(10);
   const [imsakOffset, setImsakOffset] = useState<number>(10);
+  const [prayerAdjust, setPrayerAdjust] = useState<number>(0);
   const [reminderMinutes, setReminderMinutes] = useState<number>(15);
   const [useGPS, setUseGPS] = useState<boolean>(true);
   const [manualCoords, setManualCoords] = useState<{ lat: number; lon: number } | null>(null);
@@ -64,22 +63,31 @@ export default function HomeClient() {
   const [locationModeKey, setLocationModeKey] = useState<string>("ramadan.loc.default");
   const [locationLabel, setLocationLabel] = useState<string>("");
   const [reminderSet, setReminderSet] = useState<boolean>(false);
+  const [reminderInfo, setReminderInfo] = useState<string>("");
   const [showPermissionModal, setShowPermissionModal] = useState(false);
   const [permissionType, setPermissionType] = useState<"location" | "notification" | "location_denied" | "notification_denied">("location");
 
   useEffect(() => {
     setMounted(true);
     const cached = loadJSON<CachePayload>(CACHE_KEY);
-    const savedReminder = loadJSON<boolean>(REMINDER_KEY);
-
-    if (typeof savedReminder === "boolean") {
-      setReminderSet(savedReminder);
+    const activeStatus = getReminderStatus();
+    if (activeStatus.isActive && activeStatus.scheduledFor) {
+      setReminderSet(true);
+      const timeStr = new Date(activeStatus.scheduledFor).toLocaleTimeString([], {
+        hour: "numeric",
+        minute: "2-digit"
+      });
+      setReminderInfo(timeStr);
+    } else {
+      setReminderSet(false);
+      saveJSON(REMINDER_KEY, false);
     }
 
     const settings = loadSettings();
     setSchool(settings.school ?? defaultSettings.school);
     setReminderOffset(settings.reminderOffsetMin ?? defaultSettings.reminderOffsetMin);
     setImsakOffset(settings.imsakOffsetMin ?? defaultSettings.imsakOffsetMin);
+    setPrayerAdjust(settings.prayerAdjustMin ?? defaultSettings.prayerAdjustMin);
     setUseGPS(settings.useGPS ?? defaultSettings.useGPS);
     setLocationLabel(settings.locationLabel || settings.city || "");
     if (settings.lat && settings.lon) {
@@ -322,12 +330,22 @@ export default function HomeClient() {
     }
   }, [ramadanDays]);
 
+  const adjustedTodayTimes = useMemo(
+    () => applyPrayerAdjustment(todayTimes, prayerAdjust),
+    [todayTimes, prayerAdjust]
+  );
+
+  const adjustedTomorrowTimes = useMemo(
+    () => applyPrayerAdjustment(tomorrowTimes, prayerAdjust),
+    [tomorrowTimes, prayerAdjust]
+  );
+
   const { countdownTarget, countdownLabelKey } = useMemo(() => {
     const now = new Date();
     const today = new Date();
 
     // 1. Check if it's before today's Sehri last time (Imsak)
-    const todaySehri = toLocalDateTime(today, shiftTime(todayTimes.Fajr, -imsakOffset));
+    const todaySehri = toLocalDateTime(today, shiftTime(adjustedTodayTimes.Fajr, -imsakOffset));
     if (now.getTime() < todaySehri.getTime()) {
       return {
         countdownTarget: todaySehri.toISOString(),
@@ -336,7 +354,7 @@ export default function HomeClient() {
     }
 
     // 2. Check if it's before Today's Iftar (Maghrib)
-    const todayMaghrib = toLocalDateTime(today, todayTimes.Maghrib);
+    const todayMaghrib = toLocalDateTime(today, adjustedTodayTimes.Maghrib);
     if (now.getTime() < todayMaghrib.getTime()) {
       return {
         countdownTarget: todayMaghrib.toISOString(),
@@ -347,44 +365,82 @@ export default function HomeClient() {
     // 3. Otherwise, it's after Iftar, target is Tomorrow's Sehri
     const tomorrow = new Date();
     tomorrow.setDate(today.getDate() + 1);
-    const tomorrowSehri = toLocalDateTime(tomorrow, shiftTime(tomorrowTimes.Fajr, -imsakOffset));
+    const tomorrowSehri = toLocalDateTime(tomorrow, shiftTime(adjustedTomorrowTimes.Fajr, -imsakOffset));
     return {
       countdownTarget: tomorrowSehri.toISOString(),
       countdownLabelKey: "countdown.nextSehri"
     };
-  }, [todayTimes, tomorrowTimes, imsakOffset]);
+  }, [adjustedTodayTimes, adjustedTomorrowTimes, imsakOffset]);
+
+  useEffect(() => {
+    if (!mounted || !adjustedTodayTimes.Maghrib) return;
+    const status = getReminderStatus();
+    if (status.isActive) {
+      void restoreReminder(
+        adjustedTodayTimes.Maghrib,
+        lang,
+        reminderOffset,
+        adjustedTomorrowTimes.Maghrib
+      );
+    }
+  }, [mounted, adjustedTodayTimes.Maghrib, adjustedTomorrowTimes.Maghrib, reminderOffset, lang]);
 
   const handleReminder = async () => {
     if (reminderSet) {
-      // Cancel existing reminder
       cancelReminder();
       setReminderSet(false);
+      setReminderInfo("");
       saveJSON(REMINDER_KEY, false);
+      return;
+    }
+
+    if (typeof Notification === "undefined") {
+      setReminderInfo(t("reminder.unsupported"));
+      return;
+    }
+
+    if (Notification.permission === "granted") {
+      await scheduleReminder();
+    } else if (Notification.permission === "default") {
+      setPermissionType("notification");
+      setShowPermissionModal(true);
     } else {
-      // Check notification permission state
-      if (Notification.permission === "granted") {
-        scheduleReminder();
-      } else if (Notification.permission === "default") {
-        // Show soft permission modal
-        setPermissionType("notification");
-        setShowPermissionModal(true);
-      } else {
-        // Permission is denied
-        setPermissionType("notification_denied");
-        setShowPermissionModal(true);
-      }
+      setPermissionType("notification_denied");
+      setShowPermissionModal(true);
     }
   };
 
   const scheduleReminder = async () => {
-    // Schedule new reminder with custom time
-    const iftarTime = todayTimes.Maghrib || "6:00 PM";
-    const success = await scheduleIftarReminder(iftarTime, lang, reminderMinutes);
+    const iftarTime = adjustedTodayTimes.Maghrib || "18:00";
+    const result = await scheduleIftarReminder(
+      iftarTime,
+      lang,
+      reminderOffset,
+      adjustedTomorrowTimes.Maghrib,
+      true
+    );
 
-    if (success) {
+    if (result.success && result.scheduledFor) {
       setReminderSet(true);
       saveJSON(REMINDER_KEY, true);
-      saveJSON("rramadhan_reminder_minutes", reminderMinutes); // Save preference
+      const currentSettings = loadSettings();
+      if (currentSettings.iftarAlertEnabled === false) {
+        saveSettings({ ...currentSettings, iftarAlertEnabled: true });
+      }
+      const timeStr = new Date(result.scheduledFor).toLocaleTimeString([], {
+        hour: "numeric",
+        minute: "2-digit"
+      });
+      setReminderInfo(
+        result.isTomorrow
+          ? `${lang === "bn" ? "আগামীকাল" : "Tomorrow"} • ${timeStr}`
+          : timeStr
+      );
+    } else if (result.reason === "denied") {
+      setPermissionType("notification_denied");
+      setShowPermissionModal(true);
+    } else if (result.reason === "unsupported") {
+      setReminderInfo(t("reminder.unsupported"));
     }
   };
 
@@ -399,158 +455,198 @@ export default function HomeClient() {
     // For denied states, the modal just closes (it acts as an info dialog)
   };
 
+  const hijriDateLabel = useMemo(() => {
+    if (!mounted) return "";
+    try {
+      const locale = lang === "bn" ? "bn-BD-u-ca-islamic-umalqura" : "en-US-u-ca-islamic-umalqura";
+      return new Intl.DateTimeFormat(locale, {
+        day: "numeric",
+        month: "long",
+        year: "numeric"
+      }).format(new Date());
+    } catch {
+      return "";
+    }
+  }, [mounted, lang]);
+
   return (
     <section className="flex flex-col gap-8">
       {/* Enhanced Hero Section */}
-      <div className="relative overflow-hidden rounded-[2.5rem] border border-brand-gold/10 bg-brand-deep/60 p-10 shadow-2xl backdrop-blur-xl lg:p-16">
-        <div className="hero-moon opacity-40" />
-        <div className="relative z-10 flex flex-col gap-8">
-          <div className="flex items-center gap-2 text-brand-sand sm:gap-3">
-            <Image
-              src="/assets/ramadhan-mosque-logo.png"
-              alt=""
-              width={192}
-              height={192}
-              className="h-6 w-6 shrink-0 object-contain sm:h-8 sm:w-8"
-            />
-            <span className="whitespace-nowrap text-[10px] uppercase tracking-[0.35em] sm:text-sm sm:tracking-[0.5em]">
-              {t("home.brand")}
-            </span>
-          </div>
-          <h2 className="max-w-2xl font-display text-5xl leading-tight text-white lg:text-7xl">
-            {t("home.title")}
-          </h2>
-          <p className="max-w-xl text-lg text-slate-300 lg:text-xl">{t("home.subtitle")}</p>
-          <Link
-            href="/settings"
-            className="group flex w-fit max-w-full items-center gap-3 rounded-full border border-brand-gold/20 bg-brand-deep/70 py-2 pl-3 pr-4 text-sm shadow-lg backdrop-blur transition hover:border-brand-gold/40 hover:bg-brand-gold/10"
-          >
-            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-brand-gold/10 text-brand-gold">
-              <FiMapPin className="h-4 w-4" />
-            </span>
-            <span className="min-w-0">
-              <span className="block text-[9px] uppercase tracking-[0.22em] text-brand-gold/70">
-                {t(locationModeKey)}
+      <div className="relative overflow-hidden rounded-[2rem] border border-brand-gold/15 bg-brand-deep/60 p-4 shadow-2xl backdrop-blur-xl sm:rounded-[2.5rem] sm:p-10 lg:p-12">
+        <div className="hero-moon opacity-25 lg:opacity-35" />
+        <div className="relative z-10 grid gap-6 lg:grid-cols-[1.05fr_1fr] lg:items-center lg:gap-10">
+          <div className="flex min-w-0 flex-col gap-5 sm:gap-6">
+            <div className="flex flex-wrap items-center gap-3">
+              <div className="flex items-center gap-2 text-brand-sand sm:gap-3">
+                <Image
+                  src="/assets/ramadhan-mosque-logo.png"
+                  alt=""
+                  width={192}
+                  height={192}
+                  className="h-6 w-6 shrink-0 object-contain sm:h-8 sm:w-8"
+                />
+                <span className="whitespace-nowrap text-[10px] uppercase tracking-[0.35em] sm:text-sm sm:tracking-[0.5em]">
+                  {t("home.brand")}
+                </span>
+              </div>
+              {hijriDateLabel && (
+                <span className="rounded-full border border-brand-gold/25 bg-brand-gold/10 px-3 py-1 text-[11px] font-medium text-brand-sand">
+                  {hijriDateLabel}
+                </span>
+              )}
+            </div>
+
+            <h2 className="max-w-2xl font-display text-4xl leading-tight text-white sm:text-5xl lg:text-6xl">
+              {t("home.title")}
+            </h2>
+            <p className="max-w-xl text-base text-slate-300 sm:text-lg">{t("home.subtitle")}</p>
+
+            <Link
+              href="/settings"
+              className="group relative flex w-fit max-w-full items-center gap-3.5 rounded-2xl border border-brand-gold/30 bg-gradient-to-r from-brand-emerald/75 via-brand-deep/85 to-brand-emerald/60 py-2.5 pl-3 pr-3.5 shadow-[0_8px_24px_rgba(0,0,0,0.28)] backdrop-blur-md transition-all duration-300 hover:-translate-y-0.5 hover:border-brand-gold/60 hover:shadow-[0_0_24px_rgba(227,193,122,0.18)]"
+            >
+              <span className="relative flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-brand-gold/15 text-brand-gold ring-1 ring-brand-gold/35 transition-transform duration-300 group-hover:scale-105">
+                <FiMapPin className="h-4 w-4" />
+                {locationModeKey === "ramadan.loc.gps" && (
+                  <span className="absolute -right-1 -top-1 flex h-2.5 w-2.5">
+                    <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-brand-teal opacity-75" />
+                    <span className="relative inline-flex h-2.5 w-2.5 rounded-full bg-brand-teal ring-2 ring-brand-deep" />
+                  </span>
+                )}
               </span>
-              <span className="block max-w-[150px] whitespace-nowrap text-xs font-medium text-white sm:max-w-sm sm:text-sm">
-                {locationLabel || t("home.location.detect")}
+
+              <span className="min-w-0 flex-1 pr-1">
+                <span className="flex items-center gap-1.5 text-[9px] font-semibold uppercase tracking-[0.22em] text-brand-sand/85">
+                  <span>{t(locationModeKey)}</span>
+                </span>
+                <span className="mt-0.5 block max-w-[200px] truncate text-xs font-semibold text-white sm:max-w-xs sm:text-sm">
+                  {locationLabel || t("home.location.detect")}
+                </span>
               </span>
-            </span>
-          </Link>
-          <div className="flex flex-wrap gap-5">
-            <Link href="/calendar">
-              <button className="btn-gold min-w-[180px] rounded-full px-8 py-4 text-xs font-bold uppercase tracking-[0.2em] transition-all hover:scale-105 active:scale-95">
-                {t("home.explore")}
-              </button>
+
+              <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-white/10 bg-white/5 text-slate-300 transition-all duration-300 group-hover:border-brand-gold/40 group-hover:bg-brand-gold/15 group-hover:text-brand-gold">
+                <FiChevronRight className="h-3.5 w-3.5 transition-transform duration-300 group-hover:translate-x-0.5" />
+              </span>
             </Link>
-            <Link href="/dashboard">
-              <button className="min-w-[180px] rounded-full border border-white/10 bg-white/5 px-8 py-4 text-xs font-bold uppercase tracking-[0.2em] transition-all hover:bg-white/10">
-                {t("home.start")}
-              </button>
-            </Link>
+
+            <div className="flex flex-wrap gap-3 sm:gap-4">
+              <Link href="/calendar" className="flex-1 sm:flex-none">
+                <button className="btn-gold w-full min-w-[140px] rounded-full px-6 py-3.5 text-xs font-bold uppercase tracking-[0.2em] transition-all hover:scale-105 active:scale-95 sm:w-auto sm:min-w-[165px] sm:px-7">
+                  {t("home.explore")}
+                </button>
+              </Link>
+              <Link href="/dashboard" className="flex-1 sm:flex-none">
+                <button className="w-full min-w-[140px] rounded-full border border-white/10 bg-white/5 px-6 py-3.5 text-xs font-bold uppercase tracking-[0.2em] transition-all hover:bg-white/10 sm:w-auto sm:min-w-[165px] sm:px-7">
+                  {t("home.start")}
+                </button>
+              </Link>
+            </div>
           </div>
+
+          <HeroCompanionPanel
+            todayTimes={adjustedTodayTimes}
+            countdownTarget={countdownTarget}
+            countdownLabelKey={countdownLabelKey}
+            mounted={mounted}
+            reminderSet={reminderSet}
+            onToggleReminder={handleReminder}
+            reminderInfo={reminderInfo}
+            statusLine={`${t(statusKey)}${
+              lastUpdated
+                ? ` • ${t("status.lastUpdated")} ${new Date(lastUpdated).toLocaleTimeString()}`
+                : ""
+            }`}
+          />
         </div>
       </div>
 
-      <div className="grid gap-8 lg:grid-cols-[1fr_380px]">
-        <div className="flex flex-col gap-6">
-          <div className="grid gap-6 sm:grid-cols-2">
-            <PrayerTimeCard
-              label={t("prayer.todaySehri")}
-              time={shiftTime(todayTimes.Fajr, -imsakOffset)}
-              subtitle={t("prayer.sehriLastTime")}
-              lang={lang}
-            />
-            <PrayerTimeCard
-              label={t("prayer.todayIftar")}
-              time={todayTimes.Maghrib}
-              subtitle={t("prayer.maghribTime")}
-              lang={lang}
-            />
-            <PrayerTimeCard
-              label={t("prayer.tomorrowSehri")}
-              time={shiftTime(tomorrowTimes.Fajr, -imsakOffset)}
-              subtitle={t("prayer.sehriLastTime")}
-              lang={lang}
-            />
-            <PrayerTimeCard
-              label={t("prayer.tomorrowIftar")}
-              time={tomorrowTimes.Maghrib}
-              subtitle={t("prayer.maghribTime")}
-              lang={lang}
-            />
-          </div>
-          <div className="flex flex-col gap-4">
-            <div className="flex flex-wrap items-center gap-4">
-              <button
-                onClick={handleReminder}
-                className={`rounded-full px-6 py-2.5 text-xs uppercase tracking-[0.2em] transition-all hover:scale-105 ${reminderSet
-                  ? "bg-slate-700 text-slate-300 hover:bg-slate-600 border border-slate-600"
-                  : "btn-gold"
-                  }`}
-              >
-                {reminderSet ? t("reminder.cancel") : t("reminder.set")}
-              </button>
-              {reminderSet && (
-                <div className="flex items-center gap-2">
-                  <span className="h-2 w-2 rounded-full bg-green-500 animate-pulse" />
-                  <span className="text-sm font-medium text-green-400">{t("reminder.active")}</span>
-                </div>
-              )}
+      {/* Fasting Schedule (Today & Tomorrow) + Daily Reflection */}
+      <div className="grid gap-6 lg:grid-cols-[1.35fr_1fr]">
+        <div className="grid gap-4 sm:grid-cols-2">
+          {/* Today's Sehri & Iftar */}
+          <div className="relative overflow-hidden rounded-3xl border border-brand-gold/25 bg-gradient-to-br from-brand-emerald/60 via-brand-deep/85 to-brand-deep/95 p-5 shadow-xl backdrop-blur">
+            <div className="flex items-center justify-between">
+              <span className="rounded-full border border-brand-gold/30 bg-brand-gold/10 px-3 py-1 text-[10px] font-bold uppercase tracking-[0.22em] text-brand-gold">
+                {lang === "bn" ? "আজকের সময়সূচি" : "Today"}
+              </span>
+              <span className="text-[11px] text-slate-400">{t("prayer.sehriLastTime")}</span>
             </div>
-            <p className="text-[10px] uppercase tracking-[0.3em] text-slate-500">
-              {t(statusKey)}
-              {lastUpdated
-                ? ` • ${t("status.lastUpdated")} ${new Date(lastUpdated).toLocaleTimeString()}`
-                : ""}
-            </p>
+
+            <div className="mt-4 grid grid-cols-2 gap-3">
+              <div className="rounded-2xl border border-white/10 bg-brand-deep/65 p-3.5">
+                <div className="flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-[0.18em] text-brand-sand/80">
+                  <FiSunrise className="h-3.5 w-3.5 text-brand-gold" />
+                  <span>{lang === "bn" ? "সেহরি" : "Sehri"}</span>
+                </div>
+                <p className="mt-1.5 font-display text-2xl font-bold text-white">
+                  {formatTo12Hour(shiftTime(adjustedTodayTimes.Fajr, -imsakOffset), lang)}
+                </p>
+              </div>
+
+              <div className="rounded-2xl border border-white/10 bg-brand-deep/65 p-3.5">
+                <div className="flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-[0.18em] text-brand-sand/80">
+                  <FiSunset className="h-3.5 w-3.5 text-brand-teal" />
+                  <span>{lang === "bn" ? "ইফতার" : "Iftar"}</span>
+                </div>
+                <p className="mt-1.5 font-display text-2xl font-bold text-white">
+                  {formatTo12Hour(adjustedTodayTimes.Maghrib, lang)}
+                </p>
+              </div>
+            </div>
+          </div>
+
+          {/* Tomorrow's Sehri & Iftar */}
+          <div className="relative overflow-hidden rounded-3xl border border-white/10 bg-brand-deep/70 p-5 shadow-xl backdrop-blur">
+            <div className="flex items-center justify-between">
+              <span className="rounded-full border border-white/15 bg-white/5 px-3 py-1 text-[10px] font-bold uppercase tracking-[0.22em] text-slate-300">
+                {lang === "bn" ? "আগামীকাল" : "Tomorrow"}
+              </span>
+              <span className="text-[11px] text-slate-500">{t("prayer.maghribTime")}</span>
+            </div>
+
+            <div className="mt-4 grid grid-cols-2 gap-3">
+              <div className="rounded-2xl border border-white/10 bg-brand-deep/55 p-3.5">
+                <div className="flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-[0.18em] text-slate-400">
+                  <FiSunrise className="h-3.5 w-3.5 text-brand-sand/80" />
+                  <span>{lang === "bn" ? "সেহরি" : "Sehri"}</span>
+                </div>
+                <p className="mt-1.5 font-display text-2xl font-bold text-slate-100">
+                  {formatTo12Hour(shiftTime(adjustedTomorrowTimes.Fajr, -imsakOffset), lang)}
+                </p>
+              </div>
+
+              <div className="rounded-2xl border border-white/10 bg-brand-deep/55 p-3.5">
+                <div className="flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-[0.18em] text-slate-400">
+                  <FiSunset className="h-3.5 w-3.5 text-brand-teal/80" />
+                  <span>{lang === "bn" ? "ইফতার" : "Iftar"}</span>
+                </div>
+                <p className="mt-1.5 font-display text-2xl font-bold text-slate-100">
+                  {formatTo12Hour(adjustedTomorrowTimes.Maghrib, lang)}
+                </p>
+              </div>
+            </div>
           </div>
         </div>
 
-        <div className="flex flex-col gap-6">
-          <div className="h-[160px]">
-            {mounted ? (
-              <CountdownTimer label={t(countdownLabelKey)} target={countdownTarget} />
-            ) : (
-              <div className="h-full rounded-2xl border border-brand-gold/20 bg-brand-deep/70 p-8 text-center shadow-lg backdrop-blur">
-                <p className="text-xs uppercase tracking-[0.3em] text-brand-sand">
-                  {t(countdownLabelKey)}
-                </p>
-                <div className="mt-4 flex items-center justify-center gap-4 font-display text-4xl">
-                  <span>--</span>
-                  <span className="text-brand-sand">:</span>
-                  <span>--</span>
-                  <span className="text-brand-sand">:</span>
-                  <span>--</span>
-                </div>
-              </div>
-            )}
+        {/* Daily Reflection / Quote */}
+        <div className="relative flex flex-col justify-between overflow-hidden rounded-3xl border border-brand-gold/20 bg-gradient-to-br from-brand-emerald/45 via-brand-deep/85 to-brand-deep/95 p-6 shadow-xl backdrop-blur">
+          <div className="pointer-events-none absolute -right-8 -top-8 h-28 w-28 rounded-full bg-brand-gold/10 blur-2xl" />
+          <div className="relative z-10 flex items-center justify-between">
+            <p className="text-[10px] font-bold uppercase tracking-[0.28em] text-brand-gold/85">
+              {lang === "bn" ? "আজকের বাণী" : "Daily Reflection"}
+            </p>
+            <span className="font-arabic text-sm text-brand-sand/70">الْحَمْدُ لِلَّهِ</span>
           </div>
 
-          {/* Daily Quote */}
-          <div className="h-[160px]">
-            <div className="h-full rounded-2xl border border-brand-gold/20 bg-gradient-to-br from-brand-deep/90 to-brand-deep/70 p-6 shadow-lg backdrop-blur relative overflow-hidden">
-              {/* Decorative elements */}
-              <div className="absolute top-0 right-0 w-20 h-20 bg-brand-gold/5 rounded-full -translate-y-10 translate-x-10" />
-              <div className="absolute bottom-0 left-0 w-16 h-16 bg-brand-gold/5 rounded-full translate-y-8 -translate-x-8" />
+          <p className="relative z-10 my-3 font-display text-lg leading-relaxed text-slate-100 italic">
+            {lang === "bn"
+              ? "\"নিশ্চয়ই আল্লাহর স্মরণে অন্তর প্রশান্ত হয়।\""
+              : "\"Verily, in the remembrance of Allah do hearts find rest.\""}
+          </p>
 
-              <div className="relative z-10 h-full flex flex-col justify-between">
-                <div>
-                  <p className="text-xs uppercase tracking-[0.3em] text-brand-gold/70 mb-3">
-                    {lang === "bn" ? "আজকের বাণী" : "Daily Quote"}
-                  </p>
-                  <p className="text-sm leading-relaxed text-slate-200 italic">
-                    {lang === "bn"
-                      ? "\"নিশ্চয়ই আল্লাহর স্মরণে অন্তর প্রশান্ত হয়।\""
-                      : "\"Verily, in the remembrance of Allah do hearts find rest.\""}
-                  </p>
-                </div>
-                <p className="text-xs text-brand-sand/60">
-                  {lang === "bn" ? "— সূরা আর-রাদ ১৩:২৮" : "— Surah Ar-Ra'd 13:28"}
-                </p>
-              </div>
-            </div>
-          </div>
+          <p className="relative z-10 text-xs font-medium text-brand-sand/75">
+            {lang === "bn" ? "— সূরা আর-রাদ ১৩:২৮" : "— Surah Ar-Ra'd 13:28"}
+          </p>
         </div>
       </div>
 
@@ -651,7 +747,7 @@ export default function HomeClient() {
                                     {t("ramadan.col.sehri")}
                                   </div>
                                   <span className="text-xl sm:text-2xl font-black text-white leading-none">
-                                    {formatTo12Hour(shiftTime(day.fajr, -imsakOffset), lang)}
+                                    {formatTo12Hour(shiftTime(day.fajr, prayerAdjust - imsakOffset), lang)}
                                   </span>
                                 </div>
 
@@ -663,7 +759,7 @@ export default function HomeClient() {
                                     {t("ramadan.col.iftar")}
                                   </div>
                                   <span className="text-xl sm:text-2xl font-black text-white leading-none">
-                                    {formatTo12Hour(day.maghrib, lang)}
+                                    {formatTo12Hour(shiftTime(day.maghrib, prayerAdjust), lang)}
                                   </span>
                                 </div>
                               </div>
@@ -673,7 +769,7 @@ export default function HomeClient() {
                                   {t("prayer.fajrStart")}
                                 </span>
                                 <span className="font-semibold normal-case tracking-normal text-white">
-                                  {formatTo12Hour(day.fajr, lang)}
+                                  {formatTo12Hour(shiftTime(day.fajr, prayerAdjust), lang)}
                                 </span>
                               </div>
                             </div>
