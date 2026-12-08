@@ -479,7 +479,7 @@ export default function HomeClient() {
             <div className="flex flex-wrap items-center gap-3">
               <div className="flex items-center gap-2 text-brand-sand sm:gap-3">
                 <Image
-                  src="/assets/ramadhan-mosque-logo.png"
+                  src="/assets/ramadhan-logo-v2.png"
                   alt=""
                   width={192}
                   height={192}

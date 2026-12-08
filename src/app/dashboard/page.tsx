@@ -1,13 +1,37 @@
 "use client";
 
 import { useEffect, useState, useMemo } from "react";
+import Link from "next/link";
+import {
+  FiActivity,
+  FiAward,
+  FiBookOpen,
+  FiCalendar,
+  FiCheckCircle,
+  FiCircle,
+  FiClock,
+  FiCompass,
+  FiGift,
+  FiHeart,
+  FiMoon,
+  FiStar,
+  FiSun,
+  FiSunrise,
+  FiSunset,
+  FiTrendingUp
+} from "react-icons/fi";
 import { useLang } from "../../lib/i18n";
 import { loadSettings } from "../../lib/settings";
-import { applyPrayerAdjustment, fetchPrayerTimes, formatTo12Hour, toLocalDateTime, type PrayerTimes } from "../../lib/prayerTime";
+import {
+  applyPrayerAdjustment,
+  fetchPrayerTimes,
+  formatTo12Hour,
+  toLocalDateTime,
+  type PrayerTimes
+} from "../../lib/prayerTime";
 import { fetchRandomHadith, type HadithData } from "../../lib/hadith-api";
 import { getLocalDateKey, loadJSON, saveJSON } from "../../lib/storage";
-import { FiCheckCircle, FiCircle, FiBook, FiCompass, FiCalendar, FiActivity, FiSunrise, FiMoon, FiSun } from "react-icons/fi";
-import Link from "next/link";
+import { toBanglaDigits } from "../../lib/i18n-utils";
 
 type PrayerName = "fajr" | "dhuhr" | "asr" | "maghrib" | "isha";
 
@@ -29,17 +53,21 @@ const prayerIcons: Record<PrayerName, typeof FiMoon> = {
   fajr: FiSunrise,
   dhuhr: FiSun,
   asr: FiSun,
-  maghrib: FiMoon,
-  isha: FiMoon,
+  maghrib: FiSunset,
+  isha: FiMoon
 };
 
 function countCompletedTasks(entry: DailyTracker) {
-  return Object.values(entry.prayers).filter(Boolean).length +
-    [entry.quran, entry.dua, entry.roza, entry.taraweeh, entry.zikr, entry.sadaqah].filter(Boolean).length;
+  return (
+    Object.values(entry.prayers).filter(Boolean).length +
+    [entry.quran, entry.dua, entry.roza, entry.taraweeh, entry.zikr, entry.sadaqah].filter(Boolean)
+      .length
+  );
 }
 
 export default function DashboardPage() {
   const { t, lang } = useLang();
+  const [mounted, setMounted] = useState(false);
   const [today, setToday] = useState<DailyTracker | null>(null);
   const [trackerEntries, setTrackerEntries] = useState<DailyTracker[]>([]);
   const [prayerTimes, setPrayerTimes] = useState<PrayerTimes | null>(null);
@@ -48,14 +76,13 @@ export default function DashboardPage() {
   const [hijriDate, setHijriDate] = useState<string>("");
   const [now, setNow] = useState(() => new Date());
 
-  // Live clock tick
   useEffect(() => {
+    setMounted(true);
     const id = setInterval(() => setNow(new Date()), 1000);
     return () => clearInterval(id);
   }, []);
 
   useEffect(() => {
-    // Load today's tracker
     const allData = loadJSON<DailyTracker[]>(TRACKER_KEY) ?? [];
     setTrackerEntries(allData);
     const key = getLocalDateKey();
@@ -75,24 +102,23 @@ export default function DashboardPage() {
       : emptyEntry;
     setToday(entry);
 
-    // Fetch prayer times
     const settings = loadSettings();
     setJamaatTimes((settings.jamaatTimes as Partial<Record<PrayerName, string>>) ?? {});
     const lat = settings.lat ?? 23.8103;
     const lon = settings.lon ?? 90.4125;
     fetchPrayerTimes(lat, lon, new Date(), settings.school)
-      .then((data) => setPrayerTimes(applyPrayerAdjustment(data.timings, settings.prayerAdjustMin ?? 0)))
+      .then((data) =>
+        setPrayerTimes(applyPrayerAdjustment(data.timings, settings.prayerAdjustMin ?? 0))
+      )
       .catch(() => setPrayerTimes(null));
 
-    // Fetch hadith
     fetchRandomHadith()
       .then(setHadith)
       .catch(() => setHadith(null));
 
-    // Fetch Hijri date
     const todayDate = new Date();
-    const dd = String(todayDate.getDate()).padStart(2, '0');
-    const mm = String(todayDate.getMonth() + 1).padStart(2, '0');
+    const dd = String(todayDate.getDate()).padStart(2, "0");
+    const mm = String(todayDate.getMonth() + 1).padStart(2, "0");
     const yyyy = todayDate.getFullYear();
     const dateFormatted = `${dd}-${mm}-${yyyy}`;
 
@@ -109,6 +135,14 @@ export default function DashboardPage() {
       .catch(() => setHijriDate("--"));
   }, []);
 
+  const saveTracker = (entry: DailyTracker) => {
+    const allData = loadJSON<DailyTracker[]>(TRACKER_KEY) ?? [];
+    const filtered = allData.filter((item) => item.date !== entry.date);
+    const result = [...filtered, entry].sort((a, b) => a.date.localeCompare(b.date));
+    saveJSON(TRACKER_KEY, result);
+    setTrackerEntries(result);
+  };
+
   const togglePrayer = (prayer: PrayerName) => {
     if (!today) return;
     const updated = { ...today, prayers: { ...today.prayers, [prayer]: !today.prayers[prayer] } };
@@ -123,21 +157,21 @@ export default function DashboardPage() {
     saveTracker(updated);
   };
 
-  const saveTracker = (entry: DailyTracker) => {
-    const allData = loadJSON<DailyTracker[]>(TRACKER_KEY) ?? [];
-    const filtered = allData.filter((item) => item.date !== entry.date);
-    const result = [...filtered, entry].sort((a, b) => a.date.localeCompare(b.date));
-    saveJSON(TRACKER_KEY, result);
-    setTrackerEntries(result);
-  };
+  const completedTasksCount = useMemo(() => (today ? countCompletedTasks(today) : 0), [today]);
 
   const completionPercentage = useMemo(() => {
-    if (!today) return 0;
-    return Math.round((countCompletedTasks(today) / CHECKLIST_TOTAL) * 100);
-  }, [today]);
+    return Math.round((completedTasksCount / CHECKLIST_TOTAL) * 100);
+  }, [completedTasksCount]);
+
+  const prayersDoneCount = useMemo(
+    () => (today ? Object.values(today.prayers).filter(Boolean).length : 0),
+    [today]
+  );
 
   const fastingStreak = useMemo(() => {
-    const fastingDates = new Set(trackerEntries.filter((entry) => entry.roza).map((entry) => entry.date));
+    const fastingDates = new Set(
+      trackerEntries.filter((entry) => entry.roza).map((entry) => entry.date)
+    );
     const cursor = new Date();
     if (!fastingDates.has(getLocalDateKey(cursor))) cursor.setDate(cursor.getDate() - 1);
 
@@ -167,7 +201,6 @@ export default function DashboardPage() {
     { name: "isha", label: lang === "bn" ? "ইশা" : "Isha", time: prayerTimes?.Isha }
   ];
 
-  // Determine next prayer and countdown
   const { nextPrayer, countdown, countdownMode, sortedPrayers } = useMemo(() => {
     if (!prayerTimes) {
       return {
@@ -186,7 +219,6 @@ export default function DashboardPage() {
         return { ...p, dateTime: dt, remaining: dt.getTime() - now.getTime() };
       });
 
-    // Find the next upcoming prayer (remaining > 0)
     const upcoming = prayerEntries.filter((p) => p.remaining > 0);
     const next = upcoming.length > 0 ? upcoming[0] : null;
 
@@ -211,7 +243,6 @@ export default function DashboardPage() {
       countdownStr = `${String(h).padStart(2, "0")}:${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
     }
 
-    // Sort prayers: next prayer first, then upcoming, then passed
     const sorted = [...prayers].sort((a, b) => {
       if (!a.time || !b.time) return 0;
       const aTime = toLocalDateTime(todayDate, a.time).getTime();
@@ -228,19 +259,19 @@ export default function DashboardPage() {
   }, [prayerTimes, now, lang, jamaatTimes]);
 
   const quickLinks = [
-    { href: "/quran", icon: FiBook, label: lang === "bn" ? "কুরআন" : "Quran" },
+    { href: "/quran", icon: FiBookOpen, label: lang === "bn" ? "কুরআন" : "Quran" },
     { href: "/qibla", icon: FiCompass, label: lang === "bn" ? "কিবলা" : "Qibla" },
     { href: "/calendar", icon: FiCalendar, label: lang === "bn" ? "ক্যালেন্ডার" : "Calendar" },
     { href: "/tasbih", icon: FiActivity, label: lang === "bn" ? "তাসবিহ" : "Tasbih" }
   ];
 
   const activities = [
-    { key: "roza", label: t("dashboard.roza") },
-    { key: "quran", label: t("dashboard.quran") },
-    { key: "dua", label: t("dashboard.dua") },
-    { key: "taraweeh", label: t("dashboard.taraweeh") },
-    { key: "zikr", label: t("dashboard.zikr") },
-    { key: "sadaqah", label: t("dashboard.sadaqah") }
+    { key: "roza", label: t("dashboard.roza"), icon: FiMoon },
+    { key: "quran", label: t("dashboard.quran"), icon: FiBookOpen },
+    { key: "dua", label: t("dashboard.dua"), icon: FiHeart },
+    { key: "taraweeh", label: t("dashboard.taraweeh"), icon: FiStar },
+    { key: "zikr", label: t("dashboard.zikr"), icon: FiSun },
+    { key: "sadaqah", label: t("dashboard.sadaqah"), icon: FiGift }
   ] as const;
 
   const isPrayerPassed = (time?: string) => {
@@ -251,271 +282,379 @@ export default function DashboardPage() {
 
   const isNextPrayer = (name: PrayerName) => nextPrayer?.name === name;
 
+  const formattedClock = mounted
+    ? now.toLocaleTimeString(lang === "bn" ? "bn-BD" : "en-US", {
+        hour: "2-digit",
+        minute: "2-digit",
+        second: "2-digit"
+      })
+    : "--:--:--";
+
+  const ringCircumference = 2 * Math.PI * 22;
+  const ringOffset = ringCircumference - (completionPercentage / 100) * ringCircumference;
+
   return (
-    <main className="mx-auto flex min-h-screen max-w-7xl flex-col gap-8 px-4 sm:px-6 py-12 sm:py-16">
-      {/* Header */}
-      <header className="flex flex-col gap-2">
-        <h1 className="font-display text-3xl sm:text-4xl text-white">{t("dashboard.title")}</h1>
-        <p className="text-slate-300">{t("dashboard.subtitle")}</p>
-      </header>
+    <main className="mx-auto flex min-h-screen max-w-7xl flex-col gap-6 px-4 py-8 sm:gap-8 sm:px-6 sm:py-12">
+      {/* Top Hero Banner + Next Prayer */}
+      <section className="relative overflow-hidden rounded-[2rem] border border-brand-gold/25 bg-gradient-to-br from-brand-emerald/60 via-brand-deep/90 to-brand-deep p-6 shadow-2xl backdrop-blur-xl sm:p-8">
+        <div className="pointer-events-none absolute -right-16 -top-16 h-56 w-56 rounded-full bg-brand-gold/10 blur-3xl" />
+        <div className="pointer-events-none absolute -bottom-16 -left-16 h-48 w-48 rounded-full bg-brand-teal/10 blur-3xl" />
 
-      {/* Next Prayer Hero Card */}
-      {nextPrayer && (
-        <div className="relative overflow-hidden rounded-3xl border border-brand-gold/30 bg-gradient-to-br from-brand-deep/90 via-brand-deep/70 to-emerald-900/30 p-6 sm:p-8 shadow-2xl">
-          {/* Decorative */}
-          <div className="absolute top-0 right-0 w-40 h-40 bg-brand-gold/5 rounded-full -translate-y-20 translate-x-20" />
-          <div className="absolute bottom-0 left-0 w-32 h-32 bg-emerald-500/5 rounded-full translate-y-16 -translate-x-16" />
+        <div className="relative z-10 grid gap-6 lg:grid-cols-[1.1fr_1fr] lg:items-center">
+          {/* Left: Title + Live Date & Clock Pills */}
+          <div className="flex flex-col gap-3">
+            <div className="flex flex-wrap items-center gap-2.5">
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-brand-gold/30 bg-brand-gold/10 px-3 py-1 text-xs font-medium text-brand-sand">
+                <FiCalendar className="h-3.5 w-3.5 text-brand-gold" />
+                {hijriDate || (lang === "bn" ? "লোড হচ্ছে..." : "Loading Hijri...")}
+              </span>
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-white/10 bg-brand-deep/75 px-3 py-1 text-xs font-medium tabular-nums text-slate-200">
+                <FiClock className="h-3.5 w-3.5 text-brand-teal" />
+                {formattedClock}
+              </span>
+            </div>
 
-          <div className="relative z-10 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-6">
-            <div className="flex items-center gap-5">
-              {/* Prayer Icon */}
-              <div className="flex h-16 w-16 items-center justify-center rounded-2xl bg-brand-gold/20 border border-brand-gold/30">
-                {(() => {
-                  const Icon = prayerIcons[nextPrayer.name];
-                  return <Icon className="h-8 w-8 text-brand-gold" />;
-                })()}
-              </div>
-              <div>
-                <p className="text-xs uppercase tracking-[0.3em] text-brand-sand/70 mb-1">
-                  {lang === "bn" ? "পরবর্তী নামাজ" : "Next Prayer"}
-                </p>
-                <h2 className="font-display text-3xl sm:text-4xl text-white">{nextPrayer.label}</h2>
-                <p className="text-sm text-slate-400 mt-0.5">
-                  {lang === "bn" ? "ওয়াক্ত শুরু" : "Waqt starts at"} {formatTo12Hour(nextPrayer.time!, lang)}
-                </p>
-                {jamaatTimes[nextPrayer.name] ? (
-                  <p className="text-sm text-brand-sand mt-1">
-                    {lang === "bn" ? "জামাত" : "Jamaat"} {formatTo12Hour(jamaatTimes[nextPrayer.name]!, lang)}
+            <h1 className="font-display text-3xl text-white sm:text-4xl lg:text-5xl">
+              {t("dashboard.title")}
+            </h1>
+            <p className="max-w-xl text-sm text-slate-300 sm:text-base">{t("dashboard.subtitle")}</p>
+          </div>
+
+          {/* Right: Next Prayer Highlight Card */}
+          {nextPrayer ? (
+            <div className="flex flex-col justify-between gap-4 rounded-2xl border border-brand-gold/30 bg-brand-deep/75 p-5 shadow-inner sm:flex-row sm:items-center">
+              <div className="flex items-center gap-4">
+                <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl border border-brand-gold/35 bg-brand-gold/15 text-brand-gold shadow-[0_0_24px_rgba(252,211,77,0.15)]">
+                  {(() => {
+                    const Icon = prayerIcons[nextPrayer.name];
+                    return <Icon className="h-7 w-7" />;
+                  })()}
+                </div>
+                <div>
+                  <p className="text-[10px] font-bold uppercase tracking-[0.25em] text-brand-gold/80">
+                    {lang === "bn" ? "পরবর্তী নামাজ" : "Next Prayer"}
                   </p>
-                ) : null}
+                  <h2 className="font-display text-2xl text-white sm:text-3xl">{nextPrayer.label}</h2>
+                  <p className="mt-0.5 text-xs text-slate-300">
+                    {lang === "bn" ? "ওয়াক্ত" : "Waqt"} {formatTo12Hour(nextPrayer.time!, lang)}
+                    {jamaatTimes[nextPrayer.name]
+                      ? ` • ${lang === "bn" ? "জামাত" : "Jamaat"} ${formatTo12Hour(jamaatTimes[nextPrayer.name]!, lang)}`
+                      : ""}
+                  </p>
+                </div>
               </div>
-            </div>
 
-            {/* Countdown */}
-            <div className="flex flex-col items-center sm:items-end">
-              <p className="text-xs uppercase tracking-[0.3em] text-brand-sand/70 mb-2">
-                {lang === "bn"
-                  ? countdownMode === "jamaat"
-                    ? "জামাত বাকি"
-                    : "ওয়াক্ত বাকি"
-                  : countdownMode === "jamaat"
-                    ? "Jamaat starts in"
-                    : "Waqt starts in"}
-              </p>
-              <div className="flex items-center gap-1 font-display text-4xl sm:text-5xl text-white tabular-nums">
-                {countdown?.split(":").map((part, i) => (
-                  <span key={i} className="flex items-center">
-                    <span className="inline-block min-w-[2ch] text-center">{part}</span>
-                    {i < 2 && <span className="text-brand-gold/60 mx-0.5">:</span>}
-                  </span>
-                ))}
+              <div className="flex flex-col items-start border-t border-white/10 pt-3 sm:items-end sm:border-t-0 sm:pt-0">
+                <p className="text-[10px] font-semibold uppercase tracking-[0.22em] text-brand-sand/80">
+                  {lang === "bn"
+                    ? countdownMode === "jamaat"
+                      ? "জামাত বাকি"
+                      : "ওয়াক্ত বাকি"
+                    : countdownMode === "jamaat"
+                      ? "Jamaat in"
+                      : "Starts in"}
+                </p>
+                <div className="mt-1 font-display text-3xl font-bold tabular-nums text-white sm:text-4xl">
+                  {lang === "bn" && countdown ? toBanglaDigits(countdown) : countdown}
+                </div>
               </div>
             </div>
+          ) : prayerTimes ? (
+            <div className="rounded-2xl border border-brand-teal/30 bg-brand-teal/10 p-5 text-center sm:text-left">
+              <p className="text-lg font-bold text-brand-teal">
+                {lang === "bn"
+                  ? "আজকের সব নামাজের ওয়াক্ত শেষ!"
+                  : "All prayer times have passed for today!"}
+              </p>
+              <p className="mt-1 text-xs text-slate-300">
+                {lang === "bn" ? "আগামীকালের ফজরের জন্য প্রস্তুত থাকুন" : "Rest well and prepare for tomorrow's Fajr"}
+              </p>
+            </div>
+          ) : null}
+        </div>
+      </section>
+
+      {/* 3-Card Unified KPI Strip */}
+      <section className="grid gap-4 sm:grid-cols-3">
+        {/* Today's Completion with Radial Ring */}
+        <div className="flex items-center justify-between gap-4 rounded-2xl border border-brand-teal/25 bg-brand-deep/65 p-5 shadow-lg backdrop-blur">
+          <div className="min-w-0">
+            <p className="text-[10px] font-bold uppercase tracking-[0.22em] text-brand-teal">
+              {lang === "bn" ? "আজকের সম্পূর্ণতা" : "Today's Progress"}
+            </p>
+            <p className="mt-1 font-display text-2xl font-bold text-white">
+              {lang === "bn" ? toBanglaDigits(completionPercentage) : completionPercentage}%
+            </p>
+            <p className="mt-0.5 text-xs text-slate-400">
+              {lang === "bn"
+                ? `${toBanglaDigits(completedTasksCount)}/${toBanglaDigits(CHECKLIST_TOTAL)} ইবাদত সম্পন্ন`
+                : `${completedTasksCount} of ${CHECKLIST_TOTAL} tasks done`}
+            </p>
+          </div>
+          <svg className="h-14 w-14 shrink-0 -rotate-90" viewBox="0 0 52 52">
+            <circle
+              cx="26"
+              cy="26"
+              r="22"
+              fill="none"
+              stroke="rgba(255,255,255,0.08)"
+              strokeWidth="4.5"
+            />
+            <circle
+              cx="26"
+              cy="26"
+              r="22"
+              fill="none"
+              stroke="#66C3B1"
+              strokeWidth="4.5"
+              strokeLinecap="round"
+              strokeDasharray={ringCircumference}
+              strokeDashoffset={ringOffset}
+              className="transition-all duration-700"
+            />
+          </svg>
+        </div>
+
+        {/* Fasting Streak */}
+        <div className="flex items-center justify-between gap-4 rounded-2xl border border-brand-gold/25 bg-brand-deep/65 p-5 shadow-lg backdrop-blur">
+          <div>
+            <p className="text-[10px] font-bold uppercase tracking-[0.22em] text-brand-gold">
+              {t("dashboard.streak")}
+            </p>
+            <p className="mt-1 font-display text-2xl font-bold text-white">
+              {lang === "bn" ? toBanglaDigits(fastingStreak) : fastingStreak} {t("dashboard.days")}
+            </p>
+            <p className="mt-0.5 text-xs text-slate-400">
+              {lang === "bn" ? "ধারাবাহিক রোজা" : "Consecutive fasting days"}
+            </p>
+          </div>
+          <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl border border-brand-gold/30 bg-brand-gold/15 text-brand-gold">
+            <FiTrendingUp className="h-5 w-5" />
           </div>
         </div>
-      )}
 
-      {/* If all prayers passed */}
-      {!nextPrayer && prayerTimes && (
-        <div className="rounded-3xl border border-emerald-500/30 bg-emerald-500/10 p-6 sm:p-8 text-center">
-          <p className="text-2xl font-bold text-emerald-400">
-            {lang === "bn" ? "আজকের সব নামাজের ওয়াক্ত শেষ!" : "All prayer times have passed for today!"}
-          </p>
-          <p className="text-slate-400 mt-2">
-            {lang === "bn" ? "আগামীকালের জন্য প্রস্তুত থাকুন" : "Be ready for tomorrow"}
-          </p>
-        </div>
-      )}
-
-      {/* Top Stats Row */}
-      <div className="grid gap-4 sm:gap-6 grid-cols-1 sm:grid-cols-2 lg:grid-cols-5">
-        {/* Hijri Date */}
-        <div className="rounded-2xl border border-emerald-500/20 bg-emerald-500/10 p-6">
-          <p className="text-xs uppercase tracking-wider text-emerald-400 mb-2">
-            {lang === "bn" ? "হিজরি তারিখ" : "Hijri Date"}
-          </p>
-          <p className="text-2xl font-bold text-white">{hijriDate || "Loading..."}</p>
-        </div>
-
-        {/* Completion */}
-        <div className="rounded-2xl border border-teal-500/20 bg-teal-500/10 p-6">
-          <p className="text-xs uppercase tracking-wider text-teal-400 mb-2">
-            {lang === "bn" ? "আজকের সম্পূর্ণতা" : "Today's Completion"}
-          </p>
-          <div className="flex items-end gap-2">
-            <p className="text-2xl font-bold text-white">{completionPercentage}%</p>
-            <div className="flex-1 h-2 rounded-full bg-white/10 overflow-hidden mb-1.5">
+        {/* Monthly Consistency */}
+        <div className="flex items-center justify-between gap-4 rounded-2xl border border-white/10 bg-brand-deep/65 p-5 shadow-lg backdrop-blur">
+          <div className="min-w-0 flex-1">
+            <p className="text-[10px] font-bold uppercase tracking-[0.22em] text-brand-sand">
+              {t("dashboard.monthProgress")}
+            </p>
+            <p className="mt-1 font-display text-2xl font-bold text-white">
+              {lang === "bn" ? toBanglaDigits(monthlyProgress) : monthlyProgress}%
+            </p>
+            <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-white/10">
               <div
-                className="h-full rounded-full bg-gradient-to-r from-teal-400 to-emerald-400 transition-all duration-700"
-                style={{ width: `${completionPercentage}%` }}
+                className="h-full rounded-full bg-gradient-to-r from-brand-teal to-brand-gold transition-all duration-700"
+                style={{ width: `${monthlyProgress}%` }}
               />
             </div>
           </div>
+          <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl border border-white/10 bg-white/5 text-brand-sand">
+            <FiAward className="h-5 w-5" />
+          </div>
         </div>
-
-        {/* Fasting streak */}
-        <div className="rounded-2xl border border-brand-gold/20 bg-brand-gold/10 p-6">
-          <p className="text-xs uppercase tracking-wider text-brand-gold mb-2">
-            {t("dashboard.streak")}
-          </p>
-          <p className="text-2xl font-bold text-white">{fastingStreak} {t("dashboard.days")}</p>
-        </div>
-
-        {/* Monthly progress */}
-        <div className="rounded-2xl border border-emerald-500/20 bg-emerald-500/10 p-6">
-          <p className="text-xs uppercase tracking-wider text-emerald-400 mb-2">
-            {t("dashboard.monthProgress")}
-          </p>
-          <p className="text-2xl font-bold text-white">{monthlyProgress}%</p>
-        </div>
-
-        {/* Current Time */}
-        <div className="rounded-2xl border border-blue-500/20 bg-blue-500/10 p-6 sm:col-span-2 lg:col-span-1">
-          <p className="text-xs uppercase tracking-wider text-blue-400 mb-2">
-            {lang === "bn" ? "বর্তমান সময়" : "Current Time"}
-          </p>
-          <p className="text-2xl font-bold text-white tabular-nums">
-            {now.toLocaleTimeString(lang === "bn" ? "bn-BD" : "en-US", { hour: '2-digit', minute: '2-digit', second: '2-digit' })}
-          </p>
-        </div>
-      </div>
+      </section>
 
       {/* Main Content Grid */}
-      <div className="grid gap-6 lg:grid-cols-[1.5fr_1fr]">
-        {/* Left Column */}
-        <div className="flex flex-col gap-6">
-          {/* Prayer Tracker - sorted by next waqt */}
-          <div className="rounded-3xl border border-white/10 bg-white/5 p-6">
-            <h2 className="text-xl font-semibold text-white mb-4">
-              {lang === "bn" ? "আজকের নামাজ" : "Today's Salah"}
-            </h2>
-            <div className="flex flex-col gap-3">
-              {sortedPrayers.map((prayer) => {
-                const isNext = isNextPrayer(prayer.name);
-                const passed = isPrayerPassed(prayer.time);
-                const Icon = prayerIcons[prayer.name];
+      <div className="grid gap-6 lg:grid-cols-[1.25fr_1fr]">
+        {/* Left Column: Today's Salah */}
+        <section className="flex flex-col gap-4 rounded-3xl border border-brand-gold/20 bg-brand-deep/60 p-5 shadow-xl backdrop-blur sm:p-6">
+          <div className="flex items-center justify-between gap-2">
+            <div>
+              <h2 className="text-lg font-semibold text-white">
+                {lang === "bn" ? "আজকের নামাজ" : "Today's Salah"}
+              </h2>
+              <p className="text-xs text-slate-400">
+                {lang === "bn" ? "নামাজ আদায় করলে টিক দিন" : "Tap to mark prayers completed"}
+              </p>
+            </div>
+            <span className="rounded-full border border-brand-teal/30 bg-brand-teal/15 px-3 py-1 text-xs font-bold text-brand-teal">
+              {lang === "bn" ? `${toBanglaDigits(prayersDoneCount)}/৫` : `${prayersDoneCount}/5`}
+            </span>
+          </div>
 
-                return (
-                  <button
-                    key={prayer.name}
-                    onClick={() => togglePrayer(prayer.name)}
-                    className={`flex items-center justify-between rounded-xl border p-4 transition-all ${isNext
-                        ? "border-brand-gold/50 bg-brand-gold/10 ring-1 ring-brand-gold/30 shadow-lg shadow-brand-gold/5"
-                        : today?.prayers[prayer.name]
-                          ? "border-emerald-500/50 bg-emerald-500/10"
-                          : passed
-                            ? "border-white/5 bg-white/[0.02] opacity-60"
-                            : "border-white/10 bg-white/5 hover:border-white/20"
+          <div className="flex flex-col gap-2.5">
+            {sortedPrayers.map((prayer) => {
+              const isNext = isNextPrayer(prayer.name);
+              const passed = isPrayerPassed(prayer.time);
+              const done = Boolean(today?.prayers[prayer.name]);
+              const Icon = prayerIcons[prayer.name];
+
+              return (
+                <button
+                  key={prayer.name}
+                  type="button"
+                  onClick={() => togglePrayer(prayer.name)}
+                  className={`flex items-center justify-between rounded-2xl border p-4 text-left transition-all ${
+                    done
+                      ? "border-brand-teal/50 bg-brand-teal/10"
+                      : isNext
+                        ? "border-brand-gold/60 bg-brand-gold/10 shadow-[0_0_20px_rgba(252,211,77,0.12)]"
+                        : passed
+                          ? "border-white/5 bg-white/[0.02] opacity-65 hover:opacity-100"
+                          : "border-white/10 bg-white/[0.03] hover:border-brand-gold/30 hover:bg-white/[0.06]"
+                  }`}
+                >
+                  <div className="flex min-w-0 items-center gap-3">
+                    {done ? (
+                      <FiCheckCircle className="h-5 w-5 shrink-0 text-brand-teal" />
+                    ) : (
+                      <FiCircle
+                        className={`h-5 w-5 shrink-0 ${isNext ? "text-brand-gold" : "text-slate-400"}`}
+                      />
+                    )}
+                    <div
+                      className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl ${
+                        done
+                          ? "bg-brand-teal/15 text-brand-teal"
+                          : isNext
+                            ? "bg-brand-gold/20 text-brand-gold"
+                            : "bg-white/5 text-slate-400"
                       }`}
-                  >
-                    <div className="flex items-center gap-3">
-                      {today?.prayers[prayer.name] ? (
-                        <FiCheckCircle className="h-5 w-5 text-emerald-400" />
-                      ) : (
-                        <FiCircle className={`h-5 w-5 ${isNext ? "text-brand-gold" : "text-slate-400"}`} />
-                      )}
-                      <Icon className={`h-4 w-4 ${isNext ? "text-brand-gold" : "text-slate-500"}`} />
-                      <span className={`font-medium ${isNext ? "text-brand-gold" : "text-white"}`}>{prayer.label}</span>
-                      {isNext && (
-                        <span className="ml-2 rounded-full bg-brand-gold/20 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-brand-gold">
-                          {lang === "bn" ? "পরবর্তী" : "Next"}
-                        </span>
-                      )}
-                      {passed && !isNext && !today?.prayers[prayer.name] && (
-                        <span className="ml-2 rounded-full bg-white/5 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-slate-500">
-                          {lang === "bn" ? "শেষ" : "Passed"}
-                        </span>
-                      )}
+                    >
+                      <Icon className="h-4 w-4" />
                     </div>
-                    <div className="flex items-center gap-3">
-                      {isNext && countdown && (
-                        <span className="text-xs font-mono text-brand-gold/80 tabular-nums">
-                          {countdown}
+                    <div className="min-w-0">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span
+                          className={`font-semibold ${
+                            done ? "text-white" : isNext ? "text-brand-gold" : "text-white"
+                          }`}
+                        >
+                          {prayer.label}
                         </span>
-                      )}
-                      <div className="text-right">
-                        {prayer.time && (
-                          <span className={`block text-sm ${isNext ? "text-brand-gold font-semibold" : "text-slate-400"}`}>
-                            {formatTo12Hour(prayer.time, lang)}
+                        {isNext && (
+                          <span className="rounded-full bg-brand-gold/20 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-brand-gold">
+                            {lang === "bn" ? "পরবর্তী" : "Next"}
                           </span>
                         )}
-                        {jamaatTimes[prayer.name] ? (
-                          <span className="block text-[11px] text-slate-500">
-                            {lang === "bn" ? "জামাত" : "Jamaat"} {formatTo12Hour(jamaatTimes[prayer.name]!, lang)}
+                        {passed && !isNext && !done && (
+                          <span className="rounded-full bg-white/5 px-2 py-0.5 text-[10px] font-medium uppercase tracking-wider text-slate-400">
+                            {lang === "bn" ? "শেষ" : "Passed"}
                           </span>
-                        ) : null}
+                        )}
                       </div>
+                      {jamaatTimes[prayer.name] && (
+                        <span className="block text-[11px] text-slate-400">
+                          {lang === "bn" ? "জামাত" : "Jamaat"}{" "}
+                          {formatTo12Hour(jamaatTimes[prayer.name]!, lang)}
+                        </span>
+                      )}
                     </div>
+                  </div>
+
+                  <div className="flex shrink-0 flex-col items-end">
+                    {prayer.time && (
+                      <span
+                        className={`text-sm font-semibold tabular-nums ${
+                          isNext ? "text-brand-gold" : "text-slate-200"
+                        }`}
+                      >
+                        {formatTo12Hour(prayer.time, lang)}
+                      </span>
+                    )}
+                    {isNext && countdown && (
+                      <span className="mt-0.5 font-mono text-[11px] tabular-nums text-brand-sand/85">
+                        {lang === "bn" ? toBanglaDigits(countdown) : countdown}
+                      </span>
+                    )}
+                  </div>
+                </button>
+              );
+            })}
+          </div>
+        </section>
+
+        {/* Right Column: Daily Ibadah Grid + Daily Hadith + Quick Links */}
+        <div className="flex flex-col gap-6">
+          {/* Daily Ibadah 2-Col Tile Grid */}
+          <section className="rounded-3xl border border-brand-gold/20 bg-brand-deep/60 p-5 shadow-xl backdrop-blur sm:p-6">
+            <div className="mb-4 flex items-center justify-between">
+              <h2 className="text-lg font-semibold text-white">
+                {lang === "bn" ? "দৈনিক ইবাদত" : "Daily Ibadah"}
+              </h2>
+              <span className="text-xs text-slate-400">
+                {lang === "bn" ? "ট্যাপ করে আপডেট করুন" : "Tap to toggle"}
+              </span>
+            </div>
+
+            <div className="grid grid-cols-2 gap-2.5">
+              {activities.map((activity) => {
+                const active = Boolean(today?.[activity.key]);
+                const Icon = activity.icon;
+                return (
+                  <button
+                    key={activity.key}
+                    type="button"
+                    aria-pressed={active}
+                    onClick={() => toggleActivity(activity.key)}
+                    className={`group flex items-center gap-3 rounded-2xl border p-3.5 text-left transition-all ${
+                      active
+                        ? "border-brand-teal/60 bg-brand-teal/15 shadow-[0_0_16px_rgba(102,195,177,0.12)]"
+                        : "border-white/10 bg-white/[0.03] hover:border-brand-gold/30 hover:bg-white/[0.06]"
+                    }`}
+                  >
+                    <div
+                      className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl transition ${
+                        active
+                          ? "bg-brand-teal/20 text-brand-teal"
+                          : "bg-white/5 text-slate-400 group-hover:text-brand-sand"
+                      }`}
+                    >
+                      {active ? <FiCheckCircle className="h-4 w-4" /> : <Icon className="h-4 w-4" />}
+                    </div>
+                    <span
+                      className={`text-xs font-semibold leading-snug sm:text-sm ${
+                        active ? "text-white" : "text-slate-200"
+                      }`}
+                    >
+                      {activity.label}
+                    </span>
                   </button>
                 );
               })}
             </div>
-          </div>
+          </section>
 
-          {/* Other Activities */}
-          <div className="rounded-3xl border border-white/10 bg-white/5 p-6">
-            <h2 className="text-xl font-semibold text-white mb-4">
-              {lang === "bn" ? "অন্যান্য ইবাদত" : "Other Activities"}
-            </h2>
-            <div className="flex flex-col gap-3">
-              {activities.map((activity) => (
-                <button
-                  key={activity.key}
-                  type="button"
-                  aria-pressed={Boolean(today?.[activity.key])}
-                  onClick={() => toggleActivity(activity.key)}
-                  className={`flex items-center gap-3 rounded-xl border p-4 text-left transition-all ${today?.[activity.key]
-                    ? "border-emerald-500/50 bg-emerald-500/10"
-                    : "border-white/10 bg-white/5 hover:border-white/20"
-                    }`}
-                >
-                  {today?.[activity.key] ? (
-                    <FiCheckCircle className="h-5 w-5 text-emerald-400" />
-                  ) : (
-                    <FiCircle className="h-5 w-5 text-slate-400" />
-                  )}
-                  <span className="font-medium text-white">{activity.label}</span>
-                </button>
-              ))}
-            </div>
-          </div>
-        </div>
+          {/* Daily Hadith */}
+          {hadith && (
+            <section className="relative overflow-hidden rounded-3xl border border-brand-gold/20 bg-gradient-to-br from-brand-emerald/45 via-brand-deep/85 to-brand-deep/95 p-6 shadow-xl backdrop-blur">
+              <div className="pointer-events-none absolute -right-6 -top-6 h-24 w-24 rounded-full bg-brand-gold/10 blur-2xl" />
+              <div className="relative z-10 flex items-center justify-between">
+                <p className="text-[10px] font-bold uppercase tracking-[0.25em] text-brand-gold/85">
+                  {lang === "bn" ? "আজকের হাদিস" : "Daily Hadith"}
+                </p>
+                <span className="font-arabic text-xs text-brand-sand/70">حديث شريف</span>
+              </div>
+              <p className="relative z-10 my-3 text-sm leading-relaxed text-slate-100 italic sm:text-base">
+                &quot;{lang === "bn" ? hadith.bangla : hadith.english}&quot;
+              </p>
+              <p className="relative z-10 text-xs font-medium text-brand-sand/75">
+                — {hadith.source} • {hadith.reference}
+              </p>
+            </section>
+          )}
 
-        {/* Right Column */}
-        <div className="flex flex-col gap-6">
           {/* Quick Links */}
-          <div className="rounded-3xl border border-white/10 bg-white/5 p-6">
-            <h2 className="text-xl font-semibold text-white mb-4">
-              {lang === "bn" ? "দ্রুত লিঙ্ক" : "Quick Links"}
-            </h2>
-            <div className="grid grid-cols-2 gap-3">
+          <section className="rounded-3xl border border-white/10 bg-brand-deep/60 p-5 shadow-xl backdrop-blur">
+            <p className="mb-3 text-[10px] font-bold uppercase tracking-[0.25em] text-slate-400">
+              {lang === "bn" ? "দ্রুত অ্যাক্সেস" : "Quick Access"}
+            </p>
+            <div className="grid grid-cols-4 gap-2">
               {quickLinks.map((link) => (
                 <Link
                   key={link.href}
                   href={link.href}
-                  className="flex flex-col items-center gap-2 rounded-xl border border-white/10 bg-white/5 p-4 transition-all hover:border-teal-500/30 hover:bg-teal-500/10"
+                  className="group flex flex-col items-center gap-1.5 rounded-2xl border border-white/10 bg-white/[0.03] px-2 py-3 text-center transition hover:border-brand-gold/40 hover:bg-brand-gold/10"
                 >
-                  <link.icon className="h-6 w-6 text-teal-400" />
-                  <span className="text-sm font-medium text-white">{link.label}</span>
+                  <link.icon className="h-5 w-5 text-brand-teal transition group-hover:scale-110 group-hover:text-brand-gold" />
+                  <span className="w-full truncate text-[11px] font-medium text-slate-200 group-hover:text-white">
+                    {link.label}
+                  </span>
                 </Link>
               ))}
             </div>
-          </div>
-
-          {/* Daily Hadith */}
-          {hadith && (
-            <div className="rounded-3xl border border-white/10 bg-white/5 p-6">
-              <h2 className="text-xl font-semibold text-white mb-4">
-                {lang === "bn" ? "আজকের হাদিস" : "Daily Hadith"}
-              </h2>
-              <p className="text-slate-200 leading-relaxed mb-3">
-                &quot;{lang === "bn" ? hadith.bangla : hadith.english}&quot;
-              </p>
-              <p className="text-xs text-slate-400">
-                {hadith.source} • {hadith.reference}
-              </p>
-            </div>
-          )}
+          </section>
         </div>
       </div>
     </main>

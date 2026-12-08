@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, type FormEvent } from "react";
-import { FiCheck, FiClock, FiMapPin, FiNavigation, FiSearch } from "react-icons/fi";
+import { FiCheck, FiClock, FiGlobe, FiMapPin, FiNavigation, FiSearch } from "react-icons/fi";
 import { CITY_OPTIONS } from "../../lib/cities";
 import { AppSettings, defaultSettings, loadSettings, saveSettings } from "../../lib/settings";
 import { cancelReminder } from "../../lib/notifications";
@@ -195,8 +195,13 @@ export default function SettingsPage() {
   return (
     <main className="mx-auto flex min-h-screen max-w-3xl flex-col gap-5 px-4 py-10 sm:gap-6 sm:px-6 sm:py-16">
       <header className="flex flex-col gap-2">
-        <h1 className="font-display text-3xl">{t("settings.title")}</h1>
-        <p className="text-slate-300">{t("settings.subtitle")}</p>
+        <p className="text-[10px] font-bold uppercase tracking-[0.3em] text-brand-gold/85">
+          {lang === "bn" ? "অ্যাপ ও নামাজ সেটিংস" : "Preferences & Calibration"}
+        </p>
+        <h1 className="font-display text-3xl font-bold text-white sm:text-4xl lg:text-5xl">
+          {t("settings.title")}
+        </h1>
+        <p className="max-w-2xl text-sm text-slate-300 sm:text-base">{t("settings.subtitle")}</p>
       </header>
 
       <section className="flex flex-col gap-5 rounded-3xl border border-brand-gold/20 bg-brand-deep/60 p-4 shadow-xl backdrop-blur sm:p-6">
@@ -672,59 +677,89 @@ export default function SettingsPage() {
         </div>
       </section>
 
-      <section className="rounded-2xl border border-white/10 bg-white/5 p-4 sm:p-6">
-        <h2 className="mb-4 text-lg font-semibold text-white">{t("settings.section.language")}</h2>
-        <div className="grid gap-4 md:grid-cols-2">
-          <div className="flex flex-col gap-2">
-            <span className="text-sm text-slate-300">{t("settings.language")}</span>
-            <div
-              className="grid h-12 grid-cols-2 rounded-xl border border-white/10 bg-brand-night p-1"
-              role="group"
-              aria-label={t("settings.language")}
-            >
-              <button
-                type="button"
-                aria-pressed={lang === "en"}
-                onClick={() => {
-                  setLang("en");
-                  setDirty(true);
-                }}
-                className={`rounded-lg text-sm font-medium transition ${lang === "en"
-                  ? "bg-brand-gold text-brand-deep shadow-sm"
-                  : "text-slate-300 hover:bg-white/5 hover:text-white"
-                  }`}
-              >
-                English
-              </button>
-              <button
-                type="button"
-                aria-pressed={lang === "bn"}
-                onClick={() => {
-                  setLang("bn");
-                  setDirty(true);
-                }}
-                className={`rounded-lg text-sm font-medium transition ${lang === "bn"
-                  ? "bg-brand-gold text-brand-deep shadow-sm"
-                  : "text-slate-300 hover:bg-white/5 hover:text-white"
-                  }`}
-              >
-                বাংলা
-              </button>
+      {/* Language Section */}
+      <section className="flex flex-col gap-4 rounded-3xl border border-brand-gold/20 bg-brand-deep/60 p-4 shadow-xl backdrop-blur sm:p-6">
+        <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex items-center gap-3">
+            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-brand-teal/15 text-brand-teal ring-1 ring-brand-teal/30">
+              <FiGlobe className="h-4 w-4" />
+            </span>
+            <div>
+              <h2 className="text-lg font-semibold text-white">{t("settings.section.language")}</h2>
+              <p className="text-xs text-slate-400">
+                {lang === "bn"
+                  ? "ভাষা পরিবর্তন করলে সব কনটেন্ট বাংলায় দেখা যাবে।"
+                  : "Switch language to view all content in English or Bangla."}
+              </p>
             </div>
           </div>
-          <div className="flex items-center text-sm text-slate-400">
-            {lang === "bn"
-              ? "ভাষা পরিবর্তন করলে সব কনটেন্ট বাংলায় দেখা যাবে।"
-              : "Switch language to view all content in Bangla or English."}
+
+          <div
+            className="grid h-11 w-full grid-cols-2 rounded-xl border border-white/10 bg-brand-deep/85 p-1 sm:w-56"
+            role="group"
+            aria-label={t("settings.language")}
+          >
+            <button
+              type="button"
+              aria-pressed={lang === "en"}
+              onClick={() => {
+                setLang("en");
+                setLocationSavedBadge(true);
+                window.setTimeout(() => setLocationSavedBadge(false), 2000);
+              }}
+              className={`rounded-lg text-xs font-semibold transition ${
+                lang === "en"
+                  ? "bg-brand-gold text-brand-deep shadow-sm"
+                  : "text-slate-300 hover:bg-white/5 hover:text-white"
+              }`}
+            >
+              English
+            </button>
+            <button
+              type="button"
+              aria-pressed={lang === "bn"}
+              onClick={() => {
+                setLang("bn");
+                setLocationSavedBadge(true);
+                window.setTimeout(() => setLocationSavedBadge(false), 2000);
+              }}
+              className={`rounded-lg text-xs font-semibold transition ${
+                lang === "bn"
+                  ? "bg-brand-gold text-brand-deep shadow-sm"
+                  : "text-slate-300 hover:bg-white/5 hover:text-white"
+              }`}
+            >
+              বাংলা
+            </button>
           </div>
         </div>
       </section>
 
-      <section className="rounded-3xl border border-white/10 bg-white/5 p-6">
-        <h2 className="mb-4 text-sm uppercase tracking-[0.2em] text-brand-sand">
-          {lang === "bn" ? "জামাত সময় (ঐচ্ছিক)" : "Jamaat Times (Optional)"}
-        </h2>
-        <div className="grid gap-4 md:grid-cols-5">
+      {/* Jamaat Times (Optional) */}
+      <section className="flex flex-col gap-4 rounded-3xl border border-brand-gold/20 bg-brand-deep/60 p-4 shadow-xl backdrop-blur sm:p-6">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 className="text-lg font-semibold text-white">
+              {lang === "bn" ? "জামাত সময় (ঐচ্ছিক)" : "Jamaat Times (Optional)"}
+            </h2>
+            <p className="mt-0.5 text-xs text-slate-400">
+              {lang === "bn"
+                ? "আপনার মসজিদের জামাতের সময় দিলে ড্যাশবোর্ডে জামাত কাউন্টডাউন দেখাবে।"
+                : "Set your local mosque's congregation times to see Jamaat countdowns on the Dashboard."}
+            </p>
+          </div>
+          {Object.values(settings.jamaatTimes ?? {}).some(Boolean) && (
+            <button
+              type="button"
+              onClick={() => updateAndSaveLocation({ jamaatTimes: {} })}
+              className="rounded-xl border border-white/10 bg-white/5 px-3 py-1.5 text-xs text-slate-300 transition hover:border-brand-gold/30 hover:text-white"
+            >
+              {lang === "bn" ? "সব মুছুন" : "Clear all"}
+            </button>
+          )}
+        </div>
+
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-5">
           {([
             ["fajr", lang === "bn" ? "ফজর" : "Fajr"],
             ["dhuhr", lang === "bn" ? "যুহর" : "Dhuhr"],
@@ -732,33 +767,42 @@ export default function SettingsPage() {
             ["maghrib", lang === "bn" ? "মাগরিব" : "Maghrib"],
             ["isha", lang === "bn" ? "ইশা" : "Isha"]
           ] as const).map(([key, label]) => (
-            <label key={key} className="flex flex-col gap-2 text-sm text-slate-300">
-              {label}
+            <label
+              key={key}
+              className="flex flex-col gap-1.5 rounded-2xl border border-white/10 bg-white/[0.03] p-3 text-xs font-medium text-slate-300"
+            >
+              <span>{label}</span>
               <input
                 type="time"
                 value={settings.jamaatTimes?.[key] ?? ""}
-                onChange={(e) => updateJamaat(key, e.target.value)}
-                className="rounded-xl border border-white/10 bg-brand-night px-3 py-2 text-slate-200"
+                onChange={(e) => {
+                  const nextJamaat = { ...(settings.jamaatTimes ?? {}), [key]: e.target.value };
+                  updateAndSaveLocation({ jamaatTimes: nextJamaat });
+                }}
+                className="h-10 rounded-xl border border-white/10 bg-brand-deep/85 px-2.5 text-xs font-semibold tabular-nums text-white focus:border-brand-gold/50 focus:outline-none"
               />
             </label>
           ))}
         </div>
       </section>
 
-      <div className="flex flex-wrap items-center gap-3">
-        <button
-          type="button"
-          onClick={handleSave}
-          className="btn-gold w-full rounded-xl px-6 py-3 text-sm font-semibold disabled:opacity-40 sm:w-fit"
-          disabled={!dirty}
-        >
-          {lang === "bn" ? "সেটিংস সেভ করুন" : "Save Settings"}
-        </button>
-        {dirty ? (
-          <span className="text-xs uppercase tracking-[0.2em] text-brand-sand">
-            {lang === "bn" ? "আনসেভড পরিবর্তন আছে" : "Unsaved changes"}
-          </span>
-        ) : null}
+      {/* Auto-save Footer & Status */}
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-white/10 bg-brand-deep/50 px-4 py-3 text-xs text-slate-400">
+        <span className="inline-flex items-center gap-2">
+          <FiCheck className="h-4 w-4 text-brand-teal" />
+          {lang === "bn"
+            ? "সব পরিবর্তন আপনার ডিভাইসে স্বয়ংক্রিয়ভাবে সেভ হয়।"
+            : "All changes are saved automatically on this device."}
+        </span>
+        {dirty && (
+          <button
+            type="button"
+            onClick={handleSave}
+            className="btn-gold rounded-full px-4 py-1.5 text-[11px] font-bold uppercase tracking-wider"
+          >
+            {lang === "bn" ? "সেভ করুন" : "Save"}
+          </button>
+        )}
       </div>
 
       {statusKey ? <p className="text-sm text-brand-gold">{t(statusKey)}</p> : null}

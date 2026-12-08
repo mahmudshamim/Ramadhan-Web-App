@@ -1,4 +1,4 @@
-const CACHE_VERSION = "v9";
+const CACHE_VERSION = "v10";
 const CACHE_NAME = `rramadhan-static-${CACHE_VERSION}`;
 const RUNTIME_CACHE = `rramadhan-runtime-${CACHE_VERSION}`;
 
@@ -22,7 +22,7 @@ const STATIC_ASSETS = [
   "/og-image.png",
   "/icons/icon-192.png",
   "/icons/icon-512.png",
-  "/assets/ramadhan-mosque-logo.png",
+  "/assets/ramadhan-logo-v2.png",
   "/assets/bg-pattern.png",
   "/assets/moon-lantern.png",
   "/data/duas.json",

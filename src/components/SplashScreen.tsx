@@ -77,7 +77,7 @@ export default function SplashScreen() {
           <div className="absolute h-32 w-32 rounded-full border border-brand-gold/40 bg-brand-emerald/60 shadow-[0_0_50px_rgba(227,193,122,0.22)]" />
           <div className="relative flex h-24 w-24 items-center justify-center rounded-full bg-brand-deep/80 p-3 ring-1 ring-brand-gold/50">
             <Image
-              src="/assets/ramadhan-mosque-logo.png"
+              src="/assets/ramadhan-logo-v2.png"
               alt={t("home.brand")}
               width={96}
               height={96}

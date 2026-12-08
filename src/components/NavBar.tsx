@@ -115,7 +115,7 @@ export default function NavBar() {
           <Link href="/" className="flex items-center gap-2 whitespace-nowrap transition hover:opacity-80 sm:gap-3">
             <div className="flex h-8 w-8 items-center justify-center sm:h-10 sm:w-10">
               <Image
-                src="/assets/ramadhan-mosque-logo.png"
+                src="/assets/ramadhan-logo-v2.png"
                 alt=""
                 width={192}
                 height={192}
