@@ -1,102 +1,2522 @@
 [
-    {
-        "id": 1,
-        "question": "What is the first month of the Islamic Calendar?",
-        "question_bn": "ইসলামিক ক্যালেন্ডারের প্রথম মাস কোনটি?",
-        "options": [
-            "Ramadan",
-            "Muharram",
-            "Shawwal",
-            "Rabi al-Awwal"
-        ],
-        "options_bn": [
-            "রমজান",
-            "মুহাররম",
-            "শাওয়াল",
-            "রবিউল আউয়াল"
-        ],
-        "correctIndex": 1,
-        "explanation": "Muharram is the first month of the Islamic (Hijri) calendar.",
-        "explanation_bn": "মুহাররম হলো হিজরি ক্যালেন্ডারের প্রথম মাস।"
-    },
-    {
-        "id": 2,
-        "question": "Which Prophet was given the title 'Khalilullah' (Friend of Allah)?",
-        "question_bn": "কোন নবীকে 'খলিলুল্লাহ' (আল্লাহর বন্ধু) উপাধি দেওয়া হয়েছে?",
-        "options": [
-            "Prophet Musa (AS)",
-            "Prophet Isa (AS)",
-            "Prophet Ibrahim (AS)",
-            "Prophet Muhammad (PBUH)"
-        ],
-        "options_bn": [
-            "নবী মূসা (আ.)",
-            "নবী ঈসা (আ.)",
-            "নবী ইব্রাহিম (আ.)",
-            "নবী মুহাম্মদ (সা.)"
-        ],
-        "correctIndex": 2,
-        "explanation": "Prophet Ibrahim (AS) is known as Khalilullah.",
-        "explanation_bn": "নবী ইব্রাহিম (আ.) কে খলিলুল্লাহ বলা হয়।"
-    },
-    {
-        "id": 3,
-        "question": "How many gates does Jannah (Paradise) have?",
-        "question_bn": "জান্নাতের দরজা কয়টি?",
-        "options": [
-            "5",
-            "7",
-            "8",
-            "6"
-        ],
-        "options_bn": [
-            "৫",
-            "৭",
-            "৮",
-            "৬"
-        ],
-        "correctIndex": 2,
-        "explanation": "Jannah has 8 gates.",
-        "explanation_bn": "জান্নাতের ৮টি দরজা রয়েছে।"
-    },
-    {
-        "id": 4,
-        "question": "Which Surah is known as the 'Heart of the Quran'?",
-        "question_bn": "কোন সূরাকে কুরআনের হৃদয় বলা হয়?",
-        "options": [
-            "Surah Al-Fatiha",
-            "Surah Yasin",
-            "Surah Ar-Rahman",
-            "Surah Al-Baqarah"
-        ],
-        "options_bn": [
-            "সূরা ফাতিহা",
-            "সূরা ইয়াসিন",
-            "সূরা আর-রহমান",
-            "সূরা বাকারা"
-        ],
-        "correctIndex": 1,
-        "explanation": "Surah Yasin is often referred to as the Heart of the Quran.",
-        "explanation_bn": "সূরা ইয়াসিনকে কুরআনের হৃদয় বলা হয়।"
-    },
-    {
-        "id": 5,
-        "question": "In which year did the Hijrah (Migration) take place?",
-        "question_bn": "হিজরত কোন সালে হয়েছিল?",
-        "options": [
-            "610 CE",
-            "622 CE",
-            "632 CE",
-            "600 CE"
-        ],
-        "options_bn": [
-            "৬১০ খ্রিস্টাব্দ",
-            "৬২২ খ্রিস্টাব্দ",
-            "৬৩২ খ্রিস্টাব্দ",
-            "৬০০ খ্রিস্টাব্দ"
-        ],
-        "correctIndex": 1,
-        "explanation": "The Hijrah took place in 622 CE.",
-        "explanation_bn": "হিজরত ৬২২ খ্রিস্টাব্দে হয়েছিল।"
-    }
+  {
+    "id": 1,
+    "category": "ramadan",
+    "question": "What is the 9th month of the Islamic calendar?",
+    "question_bn": "ইসলামিক ক্যালেন্ডারের ৯ম মাস কোনটি?",
+    "options": [
+      "Shawwal",
+      "Ramadan",
+      "Rajab",
+      "Sha’ban"
+    ],
+    "options_bn": [
+      "শাওয়াল",
+      "রমাদান",
+      "রজব",
+      "শাবান"
+    ],
+    "correctIndex": 1,
+    "explanation": "Ramadan is the ninth month of the Hijri calendar.",
+    "explanation_bn": "রমাদান হলো হিজরি ক্যালেন্ডারের নবম মাস।"
+  },
+  {
+    "id": 2,
+    "category": "ramadan",
+    "question": "Which night in Ramadan is better than a thousand months?",
+    "question_bn": "রমাদানের কোন রাত হাজার মাসের চেয়েও উত্তম?",
+    "options": [
+      "Shab-e-Barat",
+      "Laylatul Qadr",
+      "First Night",
+      "Eid Night"
+    ],
+    "options_bn": [
+      "শবে বরাত",
+      "লাইলাতুল কদর",
+      "প্রথম রাত",
+      "ঈদের রাত"
+    ],
+    "correctIndex": 1,
+    "explanation": "Laylatul Qadr (Night of Decree) is better than 1,000 months (Surah Al-Qadr).",
+    "explanation_bn": "লাইলাতুল কদর হাজার মাসের চেয়েও উত্তম (সূরা কদর)।"
+  },
+  {
+    "id": 3,
+    "category": "ramadan",
+    "question": "What is the meal eaten before dawn during Ramadan called?",
+    "question_bn": "রমাদানে সুবহে সাদিকের আগে যে খাবার খাওয়া হয় তাকে কী বলে?",
+    "options": [
+      "Iftar",
+      "Suhoor / Sehri",
+      "Walima",
+      "Aqiqah"
+    ],
+    "options_bn": [
+      "ইফতার",
+      "সেহরি",
+      "ওয়ালিমা",
+      "আকিকা"
+    ],
+    "correctIndex": 1,
+    "explanation": "Sehri (Suhoor) is the blessed pre-dawn meal before fasting begins.",
+    "explanation_bn": "সেহরি হলো রোজা শুরুর আগে ভোররাতে খাওয়া বরকতময় খাবার।"
+  },
+  {
+    "id": 4,
+    "category": "ramadan",
+    "question": "Which gate of Jannah is reserved for those who fast?",
+    "question_bn": "জান্নাতের কোন দরজাটি শুধুমাত্র রোজাদারদের জন্য নির্ধারিত?",
+    "options": [
+      "Bab al-Salah",
+      "Bab ar-Rayyan",
+      "Bab al-Jihad",
+      "Bab as-Sadaqah"
+    ],
+    "options_bn": [
+      "বাবুস সালাহ",
+      "বাবুর রাইয়ান",
+      "বাবুল জিহাদ",
+      "বাবুস সাদাকাহ"
+    ],
+    "correctIndex": 1,
+    "explanation": "Ar-Rayyan is the gate of Paradise exclusively for fasting believers.",
+    "explanation_bn": "রাইয়ান হলো জান্নাতের সেই দরজা যা কেবল রোজাদারদের জন্য নির্ধারিত।"
+  },
+  {
+    "id": 5,
+    "category": "ramadan",
+    "question": "What is the Sunnah food to break the fast (Iftar) with?",
+    "question_bn": "কী দিয়ে ইফতার শুরু করা সুন্নাহ?",
+    "options": [
+      "Dates and water",
+      "Milk and honey",
+      "Bread and olives",
+      "Tea"
+    ],
+    "options_bn": [
+      "খেজুর ও পানি",
+      "দুধ ও মধু",
+      "রুটি ও জলপাই",
+      "চা"
+    ],
+    "correctIndex": 0,
+    "explanation": "The Prophet (PBUH) used to break his fast with fresh dates or water.",
+    "explanation_bn": "নবী (সা.) খেজুর বা পানি দিয়ে ইফতার শুরু করতেন।"
+  },
+  {
+    "id": 6,
+    "category": "ramadan",
+    "question": "What is the special night prayer performed in Ramadan called?",
+    "question_bn": "রমাদানে রাতে পড়া বিশেষ নামাজকে কী বলে?",
+    "options": [
+      "Ishraq",
+      "Taraweeh",
+      "Duha",
+      "Awwabin"
+    ],
+    "options_bn": [
+      "ইশরাক",
+      "তারাবিহ",
+      "চাশত",
+      "আওয়াবিন"
+    ],
+    "correctIndex": 1,
+    "explanation": "Taraweeh is the special congregational night prayer in Ramadan.",
+    "explanation_bn": "তারাবিহ হলো রমাদান মাসের রাতের বিশেষ নামাজ।"
+  },
+  {
+    "id": 7,
+    "category": "ramadan",
+    "question": "In which nights of Ramadan should Laylatul Qadr primarily be sought?",
+    "question_bn": "রমাদানের কোন রাতগুলোতে প্রধানত লাইলাতুল কদর অনুসন্ধান করতে বলা হয়েছে?",
+    "options": [
+      "First 10 nights",
+      "Odd nights of the last 10 days",
+      "Middle 10 nights",
+      "Every Friday"
+    ],
+    "options_bn": [
+      "প্রথম ১০ রাত",
+      "শেষ ১০ দিনের বিজোড় রাত",
+      "মাঝের ১০ রাত",
+      "প্রতি শুক্রবার"
+    ],
+    "correctIndex": 1,
+    "explanation": "The Prophet (PBUH) advised seeking Laylatul Qadr in the odd nights of the last ten days.",
+    "explanation_bn": "শেষ দশকের বিজোড় রাতগুলোতে লাইলাতুল কদর খুঁজতে বলা হয়েছে।"
+  },
+  {
+    "id": 8,
+    "category": "ramadan",
+    "question": "What charity must be paid before Eid al-Fitr prayer?",
+    "question_bn": "ঈদুল ফিতরের নামাজের আগে কোন দান আদায় করা ওয়াজিব?",
+    "options": [
+      "Zakat al-Fitr (Fitrah)",
+      "Kaffarah",
+      "Fidyah",
+      "Ushr"
+    ],
+    "options_bn": [
+      "সদকাতুল ফিতর (ফিতরা)",
+      "কাফফারা",
+      "ফিদইয়া",
+      "ওশর"
+    ],
+    "correctIndex": 0,
+    "explanation": "Zakat al-Fitr (Fitrah) purifies the fast and helps the poor before Eid.",
+    "explanation_bn": "ফিতরা রোজার ত্রুটি মোচন করে এবং ঈদের আগে গরিবদের সাহায্য করে।"
+  },
+  {
+    "id": 9,
+    "category": "ramadan",
+    "question": "What is secluding oneself in a mosque during the last 10 days of Ramadan called?",
+    "question_bn": "রমাদানের শেষ ১০ দিন মসজিদে অবস্থান করে ইবাদত করাকে কী বলে?",
+    "options": [
+      "Itikaf",
+      "Tawaf",
+      "Sayee",
+      "Qiyam"
+    ],
+    "options_bn": [
+      "ইতিকাফ",
+      "তাওয়াফ",
+      "সাঈ",
+      "কিয়াম"
+    ],
+    "correctIndex": 0,
+    "explanation": "Itikaf is spiritual retreat in the mosque during the last ten days of Ramadan.",
+    "explanation_bn": "ইতিকাফ হলো রমাদানের শেষ দশকে মসজিদে অবস্থান করে ইবাদত করা।"
+  },
+  {
+    "id": 10,
+    "category": "ramadan",
+    "question": "What is the compensatory feeding for someone permanently unable to fast?",
+    "question_bn": "স্থায়ীভাবে রোজা রাখতে অক্ষম ব্যক্তির জন্য রোজার পরিবর্তে খাদ্য দানকে কী বলে?",
+    "options": [
+      "Fidyah",
+      "Zakat",
+      "Hiba",
+      "Nazar"
+    ],
+    "options_bn": [
+      "ফিদইয়া",
+      "যাকাত",
+      "হিবা",
+      "মানত"
+    ],
+    "correctIndex": 0,
+    "explanation": "Fidyah is paid by those who cannot fast due to chronic illness or old age.",
+    "explanation_bn": "বার্ধক্য বা স্থায়ী অসুস্থতার কারণে রোজা রাখতে না পারলে ফিদইয়া দিতে হয়।"
+  },
+  {
+    "id": 11,
+    "category": "ramadan",
+    "question": "Which major battle took place on the 17th of Ramadan, 2 AH?",
+    "question_bn": "২ হিজরির ১৭ই রমাদানে কোন ঐতিহাসিক যুদ্ধ সংঘটিত হয়েছিল?",
+    "options": [
+      "Battle of Uhud",
+      "Battle of Badr",
+      "Battle of Khandaq",
+      "Battle of Tabuk"
+    ],
+    "options_bn": [
+      "উহুদের যুদ্ধ",
+      "বদরের যুদ্ধ",
+      "খন্দকের যুদ্ধ",
+      "তাবুকের যুদ্ধ"
+    ],
+    "correctIndex": 1,
+    "explanation": "The decisive Battle of Badr occurred on 17 Ramadan, 2 AH.",
+    "explanation_bn": "২ হিজরির ১৭ই রমাদান বদরের যুদ্ধ সংঘটিত হয়।"
+  },
+  {
+    "id": 12,
+    "category": "ramadan",
+    "question": "In which year of Hijrah was fasting in Ramadan made obligatory?",
+    "question_bn": "হিজরতের কোন বছর রমাদানের রোজা ফরজ করা হয়েছিল?",
+    "options": [
+      "1 AH",
+      "2 AH",
+      "3 AH",
+      "5 AH"
+    ],
+    "options_bn": [
+      "১ম হিজরি",
+      "২য় হিজরি",
+      "৩য় হিজরি",
+      "৫ম হিজরি"
+    ],
+    "correctIndex": 1,
+    "explanation": "Fasting during Ramadan was prescribed in Sha’ban of 2 AH.",
+    "explanation_bn": "২য় হিজরির শাবান মাসে রমাদানের রোজা ফরজ হয়।"
+  },
+  {
+    "id": 13,
+    "category": "ramadan",
+    "question": "What is the first Ashra (10 days) of Ramadan known for?",
+    "question_bn": "রমাদানের প্রথম ১০ দিন (প্রথম আশরা) কিসের জন্য পরিচিত?",
+    "options": [
+      "Mercy (Rahmah)",
+      "Forgiveness (Maghfirah)",
+      "Safety from Fire (Najat)",
+      "Gratitude"
+    ],
+    "options_bn": [
+      "রহমত",
+      "মাগফিরাত",
+      "নাজাত",
+      "শোকর"
+    ],
+    "correctIndex": 0,
+    "explanation": "The first 10 days of Ramadan are associated with Allah’s Mercy (Rahmah).",
+    "explanation_bn": "রমাদানের প্রথম দশক আল্লাহর রহমতের জন্য পরিচিত।"
+  },
+  {
+    "id": 14,
+    "category": "ramadan",
+    "question": "What is the second Ashra (days 11–20) of Ramadan known for?",
+    "question_bn": "রমাদানের দ্বিতীয় ১০ দিন (১১–২০) কিসের জন্য পরিচিত?",
+    "options": [
+      "Mercy",
+      "Forgiveness (Maghfirah)",
+      "Najat",
+      "Victory"
+    ],
+    "options_bn": [
+      "রহমত",
+      "মাগফিরাত",
+      "নাজাত",
+      "বিজয়"
+    ],
+    "correctIndex": 1,
+    "explanation": "The middle ten days of Ramadan focus on seeking forgiveness (Maghfirah).",
+    "explanation_bn": "রমাদানের দ্বিতীয় দশক মাগফিরাত বা ক্ষমা প্রার্থনার।"
+  },
+  {
+    "id": 15,
+    "category": "ramadan",
+    "question": "What is the third Ashra (days 21–30) of Ramadan known for?",
+    "question_bn": "রমাদানের শেষ ১০ দিন কিসের জন্য পরিচিত?",
+    "options": [
+      "Refuge from Hellfire (Najat)",
+      "Mercy",
+      "Charity",
+      "Pilgrimage"
+    ],
+    "options_bn": [
+      "জাহান্নাম থেকে মুক্তি (নাজাত)",
+      "রহমত",
+      "দান",
+      "হজ"
+    ],
+    "correctIndex": 0,
+    "explanation": "The last ten days of Ramadan are for seeking protection from Hellfire (Najat).",
+    "explanation_bn": "শেষ দশক হলো জাহান্নাম থেকে নাজাত লাভের সময়।"
+  },
+  {
+    "id": 16,
+    "category": "ramadan",
+    "question": "Which month immediately follows Ramadan?",
+    "question_bn": "রমাদানের ঠিক পরের মাস কোনটি?",
+    "options": [
+      "Dhul Qi’dah",
+      "Shawwal",
+      "Rajab",
+      "Safar"
+    ],
+    "options_bn": [
+      "জিলকদ",
+      "শাওয়াল",
+      "রজব",
+      "সফর"
+    ],
+    "correctIndex": 1,
+    "explanation": "Shawwal follows Ramadan, beginning with Eid al-Fitr on 1 Shawwal.",
+    "explanation_bn": "রমাদানের পর শাওয়াল মাস আসে এবং ১ শাওয়াল ঈদুল ফিতর।"
+  },
+  {
+    "id": 17,
+    "category": "ramadan",
+    "question": "Which month comes immediately before Ramadan?",
+    "question_bn": "রমাদানের ঠিক আগের মাস কোনটি?",
+    "options": [
+      "Rajab",
+      "Sha’ban",
+      "Muharram",
+      "Safar"
+    ],
+    "options_bn": [
+      "রজব",
+      "শাবান",
+      "মুহাররম",
+      "সফর"
+    ],
+    "correctIndex": 1,
+    "explanation": "Sha’ban is the eighth Islamic month, right before Ramadan.",
+    "explanation_bn": "শাবান হলো হিজরি অষ্টম মাস, যা রমাদানের ঠিক আগে।"
+  },
+  {
+    "id": 18,
+    "category": "ramadan",
+    "question": "Does eating or drinking purely by forgetfulness break a fast?",
+    "question_bn": "ভুলবশত কিছু খেয়ে ফেললে বা পান করলে কি রোজা ভেঙে যায়?",
+    "options": [
+      "Yes, always",
+      "No, the fast remains valid",
+      "Only in Ramadan",
+      "Only for adults"
+    ],
+    "options_bn": [
+      "হ্যাঁ, সবসময়",
+      "না, রোজা নষ্ট হয় না",
+      "শুধু রমাদানে",
+      "শুধু বড়দের জন্য"
+    ],
+    "correctIndex": 1,
+    "explanation": "According to Sahih Hadith, eating or drinking out of forgetfulness does not break the fast.",
+    "explanation_bn": "হাদিস অনুযায়ী, ভুলে খেয়ে ফেললে রোজা ভেঙে যায় না।"
+  },
+  {
+    "id": 19,
+    "category": "ramadan",
+    "question": "What does the Prophet (PBUH) say is in Sehri?",
+    "question_bn": "হাদিসে সেহরিতে কী রয়েছে বলে উল্লেখ করা হয়েছে?",
+    "options": [
+      "Blessing (Barakah)",
+      "Wealth",
+      "Strength only",
+      "Sleep"
+    ],
+    "options_bn": [
+      "বরকত",
+      "সম্পদ",
+      "শুধু শক্তি",
+      "ঘুম"
+    ],
+    "correctIndex": 0,
+    "explanation": "The Prophet (PBUH) said: Eat Suhoor, for indeed in Suhoor there is blessing.",
+    "explanation_bn": "নবী (সা.) বলেছেন: তোমরা সেহরি খাও, কেননা সেহরিতে বরকত রয়েছে।"
+  },
+  {
+    "id": 20,
+    "category": "ramadan",
+    "question": "How many days of fasting in Shawwal equal a full year of fasting when paired with Ramadan?",
+    "question_bn": "রমাদানের রোজার পর শাওয়াল মাসে কয়টি রোজা রাখলে সারা বছর রোজা রাখার সওয়াব পাওয়া যায়?",
+    "options": [
+      "3 days",
+      "6 days",
+      "10 days",
+      "15 days"
+    ],
+    "options_bn": [
+      "৩টি",
+      "৬টি",
+      "১০টি",
+      "১৫টি"
+    ],
+    "correctIndex": 1,
+    "explanation": "Fasting Ramadan plus 6 days in Shawwal equals the reward of fasting a whole year.",
+    "explanation_bn": "রমাদানের পর শাওয়ালের ৬টি রোজা রাখলে পূর্ণ বছরের রোজার সওয়াব মেলে।"
+  },
+  {
+    "id": 21,
+    "category": "ramadan",
+    "question": "What dua did the Prophet (PBUH) teach Aisha (RA) for Laylatul Qadr?",
+    "question_bn": "নবী (সা.) আয়েশা (রা.)-কে লাইলাতুল কদরের জন্য কোন দোয়া শিখিয়েছিলেন?",
+    "options": [
+      "Allahumma innaka afuwwun...",
+      "SubhanAllah wa bihamdihi",
+      "Hasbunallahu wa ni’mal wakil",
+      "Rabbana atina"
+    ],
+    "options_bn": [
+      "আল্লাহুম্মা ইন্নাকা আফুউন...",
+      "সুবহানাল্লাহি ওয়া বিহামদিহি",
+      "হাসবুনাল্লাহু ওয়া নি’মাল ওয়াকিল",
+      "রাব্বানা আতিনা"
+    ],
+    "correctIndex": 0,
+    "explanation": "Allahumma innaka afuwwun tuhibbul afwa fa’fu anni.",
+    "explanation_bn": "আল্লাহুম্মা ইন্নাকা আফুউন তুহিব্বুল আফওয়া ফা’ফু আন্নি।"
+  },
+  {
+    "id": 22,
+    "category": "ramadan",
+    "question": "What happens to the gates of Hellfire during Ramadan according to Hadith?",
+    "question_bn": "হাদিস অনুযায়ী রমাদানে জাহান্নামের দরজাগুলোর কী অবস্থা হয়?",
+    "options": [
+      "They remain open",
+      "They are closed",
+      "Half are closed",
+      "No change"
+    ],
+    "options_bn": [
+      "খোলা থাকে",
+      "বন্ধ করে দেওয়া হয়",
+      "অর্ধেক বন্ধ থাকে",
+      "কোনো পরিবর্তন হয় না"
+    ],
+    "correctIndex": 1,
+    "explanation": "In Ramadan, the gates of Paradise are opened and the gates of Hell are closed.",
+    "explanation_bn": "রমাদানে জান্নাতের দরজা খোলা হয় এবং জাহান্নামের দরজা বন্ধ করা হয়।"
+  },
+  {
+    "id": 23,
+    "category": "ramadan",
+    "question": "Is fasting on Eid al-Fitr (1 Shawwal) permitted?",
+    "question_bn": "ঈদুল ফিতরের দিন (১ শাওয়াল) রোজা রাখা কি জায়েজ?",
+    "options": [
+      "Yes, recommended",
+      "No, it is prohibited (Haram)",
+      "Optional",
+      "Only for travelers"
+    ],
+    "options_bn": [
+      "হ্যাঁ, মুস্তাহাব",
+      "না, হারাম/নিষিদ্ধ",
+      "ঐচ্ছিক",
+      "শুধু মুসাফিরের জন্য"
+    ],
+    "correctIndex": 1,
+    "explanation": "Fasting on the two Eid days is forbidden in Islam.",
+    "explanation_bn": "দুই ঈদের দিনে রোজা রাখা ইসলামে নিষিদ্ধ।"
+  },
+  {
+    "id": 24,
+    "category": "ramadan",
+    "question": "Which meal marks the breaking of the fast at sunset?",
+    "question_bn": "সূর্যাস্তের সময় রোজা ভাঙার খাবারকে কী বলে?",
+    "options": [
+      "Sehri",
+      "Iftar",
+      "Qailulah",
+      "Fitr"
+    ],
+    "options_bn": [
+      "সেহরি",
+      "ইফতার",
+      "কাইলুলা",
+      "ফিতর"
+    ],
+    "correctIndex": 1,
+    "explanation": "Iftar is the meal taken at Maghrib to break the fast.",
+    "explanation_bn": "মাগরিবের সময় ইফতারের মাধ্যমে রোজা ভঙ্গ করা হয়।"
+  },
+  {
+    "id": 25,
+    "category": "ramadan",
+    "question": "Who is exempt from fasting during Ramadan with the option to make up later?",
+    "question_bn": "রমাদানে কার জন্য পরে কাজা করার শর্তে রোজা না রাখার ছাড় রয়েছে?",
+    "options": [
+      "Travelers and sick people",
+      "Healthy residents",
+      "Everyone",
+      "Merchants"
+    ],
+    "options_bn": [
+      "মুসাফির ও অসুস্থ ব্যক্তি",
+      "সুস্থ মুকিম",
+      "সবাই",
+      "ব্যবসায়ী"
+    ],
+    "correctIndex": 0,
+    "explanation": "Travelers and the sick may make up missed fasts on other days (Surah Al-Baqarah 2:184).",
+    "explanation_bn": "অসুস্থ ও মুসাফির ব্যক্তি পরে অন্য দিনগুলোতে রোজা কাজা করতে পারেন।"
+  },
+  {
+    "id": 26,
+    "category": "quran",
+    "question": "How many Surahs (chapters) are in the Holy Quran?",
+    "question_bn": "পবিত্র কুরআনে মোট কয়টি সূরা আছে?",
+    "options": [
+      "110",
+      "112",
+      "114",
+      "120"
+    ],
+    "options_bn": [
+      "১১০",
+      "১১২",
+      "১১৪",
+      "১২০"
+    ],
+    "correctIndex": 2,
+    "explanation": "The Holy Quran consists of 114 Surahs.",
+    "explanation_bn": "পবিত্র কুরআনে মোট ১১৪টি সূরা রয়েছে।"
+  },
+  {
+    "id": 27,
+    "category": "quran",
+    "question": "How many Juz (Para) is the Quran divided into?",
+    "question_bn": "কুরআন মাজিদ কতটি পারায় (জুজ) বিভক্ত?",
+    "options": [
+      "20",
+      "25",
+      "30",
+      "40"
+    ],
+    "options_bn": [
+      "২০",
+      "২৫",
+      "৩০",
+      "৪০"
+    ],
+    "correctIndex": 2,
+    "explanation": "The Quran is divided into 30 Juz for convenient recitation, especially in Ramadan.",
+    "explanation_bn": "সহজে তিলাওয়াতের জন্য কুরআন ৩০ পারায় বিভক্ত।"
+  },
+  {
+    "id": 28,
+    "category": "quran",
+    "question": "Which is the longest Surah in the Quran?",
+    "question_bn": "কুরআনের সবচেয়ে বড় সূরা কোনটি?",
+    "options": [
+      "Surah Al-Fatiha",
+      "Surah Al-Baqarah",
+      "Surah Aal-Imran",
+      "Surah An-Nisa"
+    ],
+    "options_bn": [
+      "সূরা ফাতিহা",
+      "সূরা বাকারা",
+      "সূরা আলে ইমরান",
+      "সূরা নিসা"
+    ],
+    "correctIndex": 1,
+    "explanation": "Surah Al-Baqarah is the longest Surah with 286 Ayahs.",
+    "explanation_bn": "সূরা আল-বাকারা ২৮৬ আয়াতবিশিষ্ট সবচেয়ে বড় সূরা।"
+  },
+  {
+    "id": 29,
+    "category": "quran",
+    "question": "Which is the shortest Surah in the Quran?",
+    "question_bn": "কুরআনের সবচেয়ে ছোট সূরা কোনটি?",
+    "options": [
+      "Surah Al-Ikhlas",
+      "Surah Al-Kawthar",
+      "Surah An-Nas",
+      "Surah Al-Asr"
+    ],
+    "options_bn": [
+      "সূরা ইখলাস",
+      "সূরা কাউসার",
+      "সূরা নাস",
+      "সূরা আসর"
+    ],
+    "correctIndex": 1,
+    "explanation": "Surah Al-Kawthar is the shortest Surah with 3 short verses.",
+    "explanation_bn": "সূরা আল-কাউসার মাত্র ৩ আয়াতবিশিষ্ট সবচেয়ে ছোট সূরা।"
+  },
+  {
+    "id": 30,
+    "category": "quran",
+    "question": "Which Surah is known as the Heart of the Quran?",
+    "question_bn": "কোন সূরাকে কুরআনের হৃদয় বলা হয়?",
+    "options": [
+      "Surah Al-Fatiha",
+      "Surah Yasin",
+      "Surah Ar-Rahman",
+      "Surah Al-Baqarah"
+    ],
+    "options_bn": [
+      "সূরা ফাতিহা",
+      "সূরা ইয়াসিন",
+      "সূরা আর-রহমান",
+      "সূরা বাকারা"
+    ],
+    "correctIndex": 1,
+    "explanation": "Surah Yasin is famously called the Heart of the Quran.",
+    "explanation_bn": "সূরা ইয়াসিনকে কুরআনের হৃদয় বলা হয়।"
+  },
+  {
+    "id": 31,
+    "category": "quran",
+    "question": "Which Surah does NOT begin with Bismillah?",
+    "question_bn": "কোন সূরার শুরুতে বিসমিল্লাহ নেই?",
+    "options": [
+      "Surah Al-Anfal",
+      "Surah At-Tawbah",
+      "Surah Al-Kahf",
+      "Surah Al-Mulk"
+    ],
+    "options_bn": [
+      "সূরা আনফাল",
+      "সূরা তাওবা",
+      "সূরা কাহফ",
+      "সূরা মুলক"
+    ],
+    "correctIndex": 1,
+    "explanation": "Surah At-Tawbah (Chapter 9) is the only Surah without Bismillah at its start.",
+    "explanation_bn": "সূরা তাওবার শুরুতে বিসমিল্লাহির রাহমানির রাহিম নেই।"
+  },
+  {
+    "id": 32,
+    "category": "quran",
+    "question": "Which Surah contains Bismillah twice?",
+    "question_bn": "কোন সূরায় দুইবার বিসমিল্লাহ রয়েছে?",
+    "options": [
+      "Surah An-Naml",
+      "Surah Al-Kahf",
+      "Surah Maryam",
+      "Surah Yusuf"
+    ],
+    "options_bn": [
+      "সূরা নামল",
+      "সূরা কাহফ",
+      "সূরা মারইয়াম",
+      "সূরা ইউসুফ"
+    ],
+    "correctIndex": 0,
+    "explanation": "Surah An-Naml begins with Bismillah and also includes it in verse 30.",
+    "explanation_bn": "সূরা নামলের শুরুতে এবং ৩০ নম্বর আয়াতে দুইবার বিসমিল্লাহ আছে।"
+  },
+  {
+    "id": 33,
+    "category": "quran",
+    "question": "Which is the very first word revealed in the Quran?",
+    "question_bn": "কুরআনের সর্বপ্রথম নাযিলকৃত শব্দ কোনটি?",
+    "options": [
+      "Alhamdulillah",
+      "Iqra (Read)",
+      "Qul",
+      "Bismillah"
+    ],
+    "options_bn": [
+      "আলহামদুলিল্লাহ",
+      "ইকরা (পড়ো)",
+      "কুল",
+      "বিসমিল্লাহ"
+    ],
+    "correctIndex": 1,
+    "explanation": "The first revelation began with Iqra (Read!) in Surah Al-Alaq.",
+    "explanation_bn": "প্রথম ওহী শুরু হয়েছিল সূরা আলাকের ইকরা (পড়ো) শব্দ দিয়ে।"
+  },
+  {
+    "id": 34,
+    "category": "quran",
+    "question": "Which verse is known as the greatest verse in the Quran?",
+    "question_bn": "কুরআনের সর্বশ্রেষ্ঠ আয়াত কোনটি?",
+    "options": [
+      "Ayat al-Kursi",
+      "Last two verses of Al-Baqarah",
+      "Surah Al-Ikhlas",
+      "Ayat an-Nur"
+    ],
+    "options_bn": [
+      "আয়াতুল কুরসি",
+      "বাকারার শেষ দুই আয়াত",
+      "সূরা ইখলাস",
+      "আয়াতুন নূর"
+    ],
+    "correctIndex": 0,
+    "explanation": "Ayat al-Kursi (Surah Al-Baqarah 2:255) is the greatest verse of the Quran.",
+    "explanation_bn": "আয়াতুল কুরসি (সূরা বাকারা ২:২৫৫) কুরআনের সর্বশ্রেষ্ঠ আয়াত।"
+  },
+  {
+    "id": 35,
+    "category": "quran",
+    "question": "Which Surah is equal to one-third of the Quran in reward?",
+    "question_bn": "কোন সূরা তিলাওয়াত করলে কুরআনের এক-তৃতীয়াংশের সওয়াব পাওয়া যায়?",
+    "options": [
+      "Surah Al-Fatiha",
+      "Surah Al-Ikhlas",
+      "Surah Al-Falaq",
+      "Surah Al-Kafirun"
+    ],
+    "options_bn": [
+      "সূরা ফাতিহা",
+      "সূরা ইখলাস",
+      "সূরা ফালাক",
+      "সূরা কাফিরুন"
+    ],
+    "correctIndex": 1,
+    "explanation": "Surah Al-Ikhlas is equivalent in reward to one-third of the Quran.",
+    "explanation_bn": "সূরা ইখলাস পাঠ করলে কুরআনের এক-তৃতীয়াংশের সমান সওয়াব মেলে।"
+  },
+  {
+    "id": 36,
+    "category": "quran",
+    "question": "Which Surah protects from the trials of the grave according to Hadith?",
+    "question_bn": "হাদিস অনুযায়ী কোন সূরা কবরের আজাব থেকে রক্ষা করে?",
+    "options": [
+      "Surah Al-Mulk",
+      "Surah Al-Waqiah",
+      "Surah Al-Qadr",
+      "Surah Ad-Duha"
+    ],
+    "options_bn": [
+      "সূরা মুলক",
+      "সূরা ওয়াকিয়াহ",
+      "সূরা কদর",
+      "সূরা দুহা"
+    ],
+    "correctIndex": 0,
+    "explanation": "Surah Al-Mulk (Chapter 67) intercedes for its reciter against punishment of the grave.",
+    "explanation_bn": "সূরা মুলক তিলাওয়াতকারীকে কবরের আজাব থেকে রক্ষা করে।"
+  },
+  {
+    "id": 37,
+    "category": "quran",
+    "question": "Which Surah is recommended to read every Friday?",
+    "question_bn": "প্রতি শুক্রবার কোন সূরা তিলাওয়াত করার ফজিলত রয়েছে?",
+    "options": [
+      "Surah Al-Kahf",
+      "Surah Al-Mulk",
+      "Surah Al-Fajr",
+      "Surah Nuh"
+    ],
+    "options_bn": [
+      "সূরা কাহফ",
+      "সূরা মুলক",
+      "সূরা ফজর",
+      "সূরা নূহ"
+    ],
+    "correctIndex": 0,
+    "explanation": "Reading Surah Al-Kahf on Friday illuminates the believer until the next Friday.",
+    "explanation_bn": "শুক্রবার সূরা কাহফ পাঠ করলে দুই জুমার মধ্যবর্তী সময় আলোকিত থাকে।"
+  },
+  {
+    "id": 38,
+    "category": "quran",
+    "question": "Which Surah is called Umm al-Kitab (Mother of the Book)?",
+    "question_bn": "কোন সূরাকে উম্মুল কিতাব বলা হয়?",
+    "options": [
+      "Surah Al-Baqarah",
+      "Surah Al-Fatiha",
+      "Surah Yasin",
+      "Surah Al-Ikhlas"
+    ],
+    "options_bn": [
+      "সূরা বাকারা",
+      "সূরা ফাতিহা",
+      "সূরা ইয়াসিন",
+      "সূরা ইখলাস"
+    ],
+    "correctIndex": 1,
+    "explanation": "Surah Al-Fatiha is called Umm al-Kitab and As-Sab al-Mathani.",
+    "explanation_bn": "সূরা ফাতিহাকে উম্মুল কিতাব বলা হয়।"
+  },
+  {
+    "id": 39,
+    "category": "quran",
+    "question": "Over how many years was the Quran revealed?",
+    "question_bn": "পবিত্র কুরআন মোট কত বছরে নাযিল হয়েছিল?",
+    "options": [
+      "10 years",
+      "15 years",
+      "23 years",
+      "30 years"
+    ],
+    "options_bn": [
+      "১০ বছর",
+      "১৫ বছর",
+      "২৩ বছর",
+      "৩০ বছর"
+    ],
+    "correctIndex": 2,
+    "explanation": "The Quran was revealed gradually over approximately 23 years.",
+    "explanation_bn": "প্রায় ২৩ বছর ধরে পবিত্র কুরআন ক্রমান্বয়ে নাযিল হয়েছে।"
+  },
+  {
+    "id": 40,
+    "category": "quran",
+    "question": "Which angel brought the revelation of the Quran to Prophet Muhammad (PBUH)?",
+    "question_bn": "কোন ফেরেশতা নবী (সা.)-এর কাছে কুরআনের ওহী নিয়ে আসতেন?",
+    "options": [
+      "Mika'il",
+      "Jibril (AS)",
+      "Israfil",
+      "Azrail"
+    ],
+    "options_bn": [
+      "মিকাইল",
+      "জিবরীল (আ.)",
+      "ইসরাফিল",
+      "আজরাইল"
+    ],
+    "correctIndex": 1,
+    "explanation": "Angel Jibril (Gabriel) delivered Allah’s revelation to the Prophet (PBUH).",
+    "explanation_bn": "ফেরেশতা জিবরীল (আ.) আল্লাহর পক্ষ থেকে ওহী নিয়ে আসতেন।"
+  },
+  {
+    "id": 41,
+    "category": "quran",
+    "question": "In which cave did the first revelation of the Quran occur?",
+    "question_bn": "কোন গুহায় কুরআনের প্রথম ওহী নাযিল হয়েছিল?",
+    "options": [
+      "Cave of Thawr",
+      "Cave of Hira",
+      "Cave of Uhud",
+      "Cave of Ashab al-Kahf"
+    ],
+    "options_bn": [
+      "সাওর গুহা",
+      "হেরা গুহা",
+      "উহুদ গুহা",
+      "আসহাবে কাহফের গুহা"
+    ],
+    "correctIndex": 1,
+    "explanation": "The first revelation occurred in the Cave of Hira on Jabal al-Nour.",
+    "explanation_bn": "জাবালে নূরের হেরা গুহায় প্রথম ওহী নাযিল হয়।"
+  },
+  {
+    "id": 42,
+    "category": "quran",
+    "question": "Which Surah is named after a woman?",
+    "question_bn": "কোন সূরাটি একজন নারীর নামে নামকরণ করা হয়েছে?",
+    "options": [
+      "Surah Maryam",
+      "Surah Aisha",
+      "Surah Khadija",
+      "Surah Fatimah"
+    ],
+    "options_bn": [
+      "সূরা মারইয়াম",
+      "সূরা আয়েশা",
+      "সূরা খাদিজা",
+      "সূরা ফাতিমা"
+    ],
+    "correctIndex": 0,
+    "explanation": "Surah Maryam (Chapter 19) is named after Maryam (Mary), mother of Prophet Isa (AS).",
+    "explanation_bn": "সূরা মারইয়াম হযরত ঈসা (আ.)-এর মাতা মারইয়াম (আ.)-এর নামে।"
+  },
+  {
+    "id": 43,
+    "category": "quran",
+    "question": "Which Surah repeats the verse Fabi-ayyi ala-i Rabbikuma tukadhdhiban?",
+    "question_bn": "কোন সূরায় ফাবিআইয়ি আলাই রাব্বিকুমা তুকাজ্জিবান আয়াতটি বারবার এসেছে?",
+    "options": [
+      "Surah Al-Waqiah",
+      "Surah Ar-Rahman",
+      "Surah Al-Hadid",
+      "Surah Al-Mursalat"
+    ],
+    "options_bn": [
+      "সূরা ওয়াকিয়াহ",
+      "সূরা আর-রহমান",
+      "সূরা হাদিদ",
+      "সূরা মুরসালাত"
+    ],
+    "correctIndex": 1,
+    "explanation": "This verse is repeated 31 times in Surah Ar-Rahman.",
+    "explanation_bn": "সূরা আর-রহমানে এই আয়াতটি ৩১ বার এসেছে।"
+  },
+  {
+    "id": 44,
+    "category": "quran",
+    "question": "Which two Surahs are together called Al-Mu'awwidhatayn (The Two Protectors)?",
+    "question_bn": "কোন দুটি সূরাকে একত্রে মুআওউইযাতাইন বলা হয়?",
+    "options": [
+      "Al-Fatiha & Al-Ikhlas",
+      "Al-Falaq & An-Nas",
+      "Al-Asr & Al-Kawthar",
+      "Al-Fil & Quraysh"
+    ],
+    "options_bn": [
+      "ফাতিহা ও ইখলাস",
+      "ফালাক ও নাস",
+      "আসর ও কাউসার",
+      "ফীল ও কুরাইশ"
+    ],
+    "correctIndex": 1,
+    "explanation": "Surah Al-Falaq (113) and Surah An-Nas (114) are known as Al-Mu'awwidhatayn.",
+    "explanation_bn": "সূরা ফালাক ও সূরা নাসকে একত্রে মুআওউইযাতাইন বলে।"
+  },
+  {
+    "id": 45,
+    "category": "quran",
+    "question": "In which language was the Holy Quran revealed?",
+    "question_bn": "পবিত্র কুরআন কোন ভাষায় নাযিল হয়েছে?",
+    "options": [
+      "Hebrew",
+      "Syriac",
+      "Arabic",
+      "Persian"
+    ],
+    "options_bn": [
+      "হিব্রু",
+      "সিরিয়াক",
+      "আরবি",
+      "ফারসি"
+    ],
+    "correctIndex": 2,
+    "explanation": "The Quran was revealed in clear Arabic (Surah Yusuf 12:2).",
+    "explanation_bn": "পবিত্র কুরআন সুস্পষ্ট আরবি ভাষায় নাযিল হয়েছে।"
+  },
+  {
+    "id": 46,
+    "category": "quran",
+    "question": "Which Caliph compiled and distributed the standardized written Mushaf of the Quran?",
+    "question_bn": "কোন খলিফার আমলে কুরআনের প্রমিত লিখিত কপি (মুসহাফ) সংকলিত ও প্রচারিত হয়?",
+    "options": [
+      "Abu Bakr (RA)",
+      "Umar (RA)",
+      "Uthman (RA)",
+      "Ali (RA)"
+    ],
+    "options_bn": [
+      "আবু বকর (রা.)",
+      "উমর (রা.)",
+      "উসমান (রা.)",
+      "আলী (রা.)"
+    ],
+    "correctIndex": 2,
+    "explanation": "Caliph Uthman ibn Affan (RA) standardized and distributed the Mushaf across Muslim lands.",
+    "explanation_bn": "হযরত উসমান (রা.)-এর আমলে কুরআনের প্রমিত কপি সারা বিশ্বে ছড়িয়ে দেওয়া হয়।"
+  },
+  {
+    "id": 47,
+    "category": "quran",
+    "question": "Which Surah has the name of Allah in every single verse?",
+    "question_bn": "কোন সূরার প্রতিটি আয়াতেই আল্লাহ শব্দটি রয়েছে?",
+    "options": [
+      "Surah Al-Mujadila",
+      "Surah Al-Ikhlas",
+      "Surah Al-Hashr",
+      "Surah Al-Munafiqun"
+    ],
+    "options_bn": [
+      "সূরা মুজাদালাহ",
+      "সূরা ইখলাস",
+      "সূরা হাশর",
+      "সূরা মুনাফিকুন"
+    ],
+    "correctIndex": 0,
+    "explanation": "Surah Al-Mujadila (Chapter 58) mentions Allah in every one of its 22 verses.",
+    "explanation_bn": "সূরা আল-মুজাদালাহর ২২টি আয়াতের প্রতিটিতে আল্লাহ নামটি রয়েছে।"
+  },
+  {
+    "id": 48,
+    "category": "quran",
+    "question": "Which Surah is named after an insect?",
+    "question_bn": "কোন সূরার নাম একটি পতঙ্গের নামে রাখা হয়েছে?",
+    "options": [
+      "Surah An-Nahl (The Bee)",
+      "Surah Al-Fil",
+      "Surah Al-Baqarah",
+      "Surah Al-Qalam"
+    ],
+    "options_bn": [
+      "সূরা আন-নাহল (মৌমাছি)",
+      "সূরা ফীল",
+      "সূরা বাকারা",
+      "সূরা কলম"
+    ],
+    "correctIndex": 0,
+    "explanation": "Surah An-Nahl (The Bee) is named after the honeybee.",
+    "explanation_bn": "সূরা আন-নাহল মৌমাছির নামে নামকরণ করা হয়েছে।"
+  },
+  {
+    "id": 49,
+    "category": "quran",
+    "question": "What does the word Quran literally mean?",
+    "question_bn": "কুরআন শব্দের আভিধানিক অর্থ কী?",
+    "options": [
+      "The Book",
+      "That which is recited",
+      "The Law",
+      "The Light"
+    ],
+    "options_bn": [
+      "বই",
+      "যা পাঠ করা হয়",
+      "আইন",
+      "আলো"
+    ],
+    "correctIndex": 1,
+    "explanation": "Al-Quran comes from the root q-r-' meaning that which is recited or read.",
+    "explanation_bn": "কুরআন শব্দের অর্থ যা পাঠ বা তিলাওয়াত করা হয়।"
+  },
+  {
+    "id": 50,
+    "category": "quran",
+    "question": "Which Surah is known as the Bride of the Quran?",
+    "question_bn": "কোন সূরাকে কুরআনের বধূ বলা হয়?",
+    "options": [
+      "Surah Ar-Rahman",
+      "Surah Yasin",
+      "Surah Al-Waqiah",
+      "Surah Al-Mulk"
+    ],
+    "options_bn": [
+      "সূরা আর-রহমান",
+      "সূরা ইয়াসিন",
+      "সূরা ওয়াকিয়াহ",
+      "সূরা মুলক"
+    ],
+    "correctIndex": 0,
+    "explanation": "A narration refers to Surah Ar-Rahman as the adornment/bride of the Quran.",
+    "explanation_bn": "হাদিসে সূরা আর-রহমানকে কুরআনের সৌন্দর্য বা বধূ বলা হয়েছে।"
+  },
+  {
+    "id": 51,
+    "category": "quran",
+    "question": "Which prophet is mentioned the most times by name in the Quran?",
+    "question_bn": "কুরআনে কোন নবীর নাম সবচেয়ে বেশিবার উল্লেখিত হয়েছে?",
+    "options": [
+      "Prophet Ibrahim (AS)",
+      "Prophet Musa (AS)",
+      "Prophet Isa (AS)",
+      "Prophet Nuh (AS)"
+    ],
+    "options_bn": [
+      "হযরত ইব্রাহিম (আ.)",
+      "হযরত মূসা (আ.)",
+      "হযরত ঈসা (আ.)",
+      "হযরত নূহ (আ.)"
+    ],
+    "correctIndex": 1,
+    "explanation": "Prophet Musa (AS) is mentioned over 130 times in the Quran.",
+    "explanation_bn": "কুরআনে হযরত মূসা (আ.)-এর নাম সবচেয়ে বেশি (১৩০+ বার) এসেছে।"
+  },
+  {
+    "id": 52,
+    "category": "quran",
+    "question": "How many Surahs are named after Prophets?",
+    "question_bn": "কয়টি সূরার নাম নবীদের নামে রাখা হয়েছে?",
+    "options": [
+      "4",
+      "6",
+      "8",
+      "10"
+    ],
+    "options_bn": [
+      "৪টি",
+      "৬টি",
+      "৮টি",
+      "১০টি"
+    ],
+    "correctIndex": 1,
+    "explanation": "Six Surahs are named after Prophets: Yunus, Hud, Yusuf, Ibrahim, Muhammad, and Nuh.",
+    "explanation_bn": "৬টি সূরা নবীদের নামে: ইউনুস, হুদ, ইউসুফ, ইব্রাহিম, মুহাম্মদ ও নূহ।"
+  },
+  {
+    "id": 53,
+    "category": "quran",
+    "question": "Which Surah tells the complete story of Prophet Yusuf (AS) in one chapter?",
+    "question_bn": "কোন সূরায় হযরত ইউসুফ (আ.)-এর পূর্ণ কাহিনী বর্ণিত হয়েছে?",
+    "options": [
+      "Surah Hud",
+      "Surah Yusuf",
+      "Surah Ibrahim",
+      "Surah Taha"
+    ],
+    "options_bn": [
+      "সূরা হুদ",
+      "সূরা ইউসুফ",
+      "সূরা ইব্রাহিম",
+      "সূরা ত্বহা"
+    ],
+    "correctIndex": 1,
+    "explanation": "Surah Yusuf (Chapter 12) narrates the story of Prophet Yusuf (AS).",
+    "explanation_bn": "সূরা ইউসুফে হযরত ইউসুফ (আ.)-এর সম্পূর্ণ কাহিনী বর্ণিত হয়েছে।"
+  },
+  {
+    "id": 54,
+    "category": "quran",
+    "question": "What is the longest verse in the Quran?",
+    "question_bn": "কুরআনের সবচেয়ে দীর্ঘ আয়াত কোনটি?",
+    "options": [
+      "Ayat al-Kursi",
+      "Ayat al-Dayn (Verse of Debt, 2:282)",
+      "Surah Al-Muzzammil 20",
+      "Surah An-Nisa 11"
+    ],
+    "options_bn": [
+      "আয়াতুল কুরসি",
+      "আয়াতুদ দাইন (সূরা বাকারা ২:২৮২)",
+      "মুযযাম্মিল ২০",
+      "নিসা ১১"
+    ],
+    "correctIndex": 1,
+    "explanation": "Surah Al-Baqarah 2:282 (the verse on recording debts) is the longest verse in the Quran.",
+    "explanation_bn": "সূরা বাকারার ২৮২ নম্বর আয়াত (ঋণ লিপিবদ্ধ করার আয়াত) সবচেয়ে দীর্ঘ।"
+  },
+  {
+    "id": 55,
+    "category": "quran",
+    "question": "Which Surah mentions the Companions of the Cave?",
+    "question_bn": "কোন সূরায় আসহাবে কাহফ (গুহাবাসী)-এর ঘটনা বর্ণিত হয়েছে?",
+    "options": [
+      "Surah Al-Kahf",
+      "Surah Al-Anbiya",
+      "Surah Al-Qasas",
+      "Surah Luqman"
+    ],
+    "options_bn": [
+      "সূরা কাহফ",
+      "সূরা আম্বিয়া",
+      "সূরা কাসাস",
+      "সূরা লুকমান"
+    ],
+    "correctIndex": 0,
+    "explanation": "Surah Al-Kahf (Chapter 18) narrates the story of the youths of the Cave.",
+    "explanation_bn": "সূরা আল-কাহফে গুহাবাসীদের ঘটনা বর্ণিত হয়েছে।"
+  },
+  {
+    "id": 56,
+    "category": "seerah",
+    "question": "Who was the first Prophet in Islam?",
+    "question_bn": "ইসলামের প্রথম নবী কে ছিলেন?",
+    "options": [
+      "Prophet Nuh (AS)",
+      "Prophet Adam (AS)",
+      "Prophet Idris (AS)",
+      "Prophet Ibrahim (AS)"
+    ],
+    "options_bn": [
+      "হযরত নূহ (আ.)",
+      "হযরত আদম (আ.)",
+      "হযরত ইদ্রিস (আ.)",
+      "হযরত ইব্রাহিম (আ.)"
+    ],
+    "correctIndex": 1,
+    "explanation": "Prophet Adam (AS) was the first human and the first Prophet.",
+    "explanation_bn": "হযরত আদম (আ.) ছিলেন প্রথম মানুষ ও প্রথম নবী।"
+  },
+  {
+    "id": 57,
+    "category": "seerah",
+    "question": "Which Prophet was given the title Khalilullah (Friend of Allah)?",
+    "question_bn": "কোন নবীকে খলিলুল্লাহ (আল্লাহর বন্ধু) উপাধি দেওয়া হয়েছে?",
+    "options": [
+      "Prophet Musa (AS)",
+      "Prophet Isa (AS)",
+      "Prophet Ibrahim (AS)",
+      "Prophet Muhammad (PBUH)"
+    ],
+    "options_bn": [
+      "হযরত মূসা (আ.)",
+      "হযরত ঈসা (আ.)",
+      "হযরত ইব্রাহিম (আ.)",
+      "হযরত মুহাম্মদ (সা.)"
+    ],
+    "correctIndex": 2,
+    "explanation": "Prophet Ibrahim (AS) is known as Khalilullah.",
+    "explanation_bn": "হযরত ইব্রাহিম (আ.)-কে খলিলুল্লাহ বলা হয়।"
+  },
+  {
+    "id": 58,
+    "category": "seerah",
+    "question": "In which year did the Hijrah (Migration to Madinah) take place?",
+    "question_bn": "হিজরত কোন সালে হয়েছিল?",
+    "options": [
+      "610 CE",
+      "622 CE",
+      "632 CE",
+      "600 CE"
+    ],
+    "options_bn": [
+      "৬১০ খ্রিস্টাব্দ",
+      "৬২২ খ্রিস্টাব্দ",
+      "৬৩২ খ্রিস্টাব্দ",
+      "৬০০ খ্রিস্টাব্দ"
+    ],
+    "correctIndex": 1,
+    "explanation": "The Hijrah from Makkah to Madinah took place in 622 CE, marking Year 1 of the Hijri calendar.",
+    "explanation_bn": "৬২২ খ্রিস্টাব্দে মক্কা থেকে মদিনায় হিজরত হয়, যা হিজরি সনের সূচনা।"
+  },
+  {
+    "id": 59,
+    "category": "seerah",
+    "question": "Who was the mother of Prophet Muhammad (PBUH)?",
+    "question_bn": "মহানবী (সা.)-এর মাতার নাম কী?",
+    "options": [
+      "Halima Sa'diyah",
+      "Aminah bint Wahb",
+      "Khadijah bint Khuwaylid",
+      "Fatimah bint Asad"
+    ],
+    "options_bn": [
+      "হালিমা সাদিয়া",
+      "আমিনা বিনতে ওয়াহব",
+      "খাদিজা বিনতে খুওয়াইলিদ",
+      "ফাতিমা বিনতে আসাদ"
+    ],
+    "correctIndex": 1,
+    "explanation": "Aminah bint Wahb was the mother of Prophet Muhammad (PBUH).",
+    "explanation_bn": "আমিনা বিনতে ওয়াহব ছিলেন মহানবী (সা.)-এর মাতা।"
+  },
+  {
+    "id": 60,
+    "category": "seerah",
+    "question": "Who was the first woman to accept Islam?",
+    "question_bn": "নারীদের মধ্যে সর্বপ্রথম ইসলাম গ্রহণ করেন কে?",
+    "options": [
+      "Aisha (RA)",
+      "Khadijah (RA)",
+      "Fatimah (RA)",
+      "Sumayyah (RA)"
+    ],
+    "options_bn": [
+      "আয়েশা (রা.)",
+      "খাদিজা (রা.)",
+      "ফাতিমা (রা.)",
+      "সুমাইয়া (রা.)"
+    ],
+    "correctIndex": 1,
+    "explanation": "Khadijah bint Khuwaylid (RA) was the very first person to believe in the Prophet’s message.",
+    "explanation_bn": "হযরত খাদিজা (রা.) সর্বপ্রথম ইসলাম গ্রহণ করেন।"
+  },
+  {
+    "id": 61,
+    "category": "seerah",
+    "question": "Who was the first adult male to accept Islam?",
+    "question_bn": "বয়স্ক পুরুষদের মধ্যে সর্বপ্রথম ইসলাম গ্রহণ করেন কে?",
+    "options": [
+      "Umar (RA)",
+      "Abu Bakr (RA)",
+      "Uthman (RA)",
+      "Hamzah (RA)"
+    ],
+    "options_bn": [
+      "উমর (রা.)",
+      "আবু বকর (রা.)",
+      "উসমান (রা.)",
+      "হামযা (রা.)"
+    ],
+    "correctIndex": 1,
+    "explanation": "Abu Bakr as-Siddiq (RA) was the first adult male to accept Islam.",
+    "explanation_bn": "হযরত আবু বকর (রা.) পুরুষদের মধ্যে প্রথম ইসলাম গ্রহণ করেন।"
+  },
+  {
+    "id": 62,
+    "category": "seerah",
+    "question": "Who accompanied Prophet Muhammad (PBUH) during the Hijrah in the Cave of Thawr?",
+    "question_bn": "হিজরতের সময় সাওর গুহায় নবী (সা.)-এর সঙ্গী কে ছিলেন?",
+    "options": [
+      "Ali (RA)",
+      "Abu Bakr (RA)",
+      "Umar (RA)",
+      "Bilal (RA)"
+    ],
+    "options_bn": [
+      "আলী (রা.)",
+      "আবু বকর (রা.)",
+      "উমর (রা.)",
+      "বিলাল (রা.)"
+    ],
+    "correctIndex": 1,
+    "explanation": "Abu Bakr (RA) accompanied the Prophet (PBUH) in the Cave of Thawr.",
+    "explanation_bn": "হযরত আবু বকর (রা.) সাওর গুহায় নবী (সা.)-এর সাথী ছিলেন।"
+  },
+  {
+    "id": 63,
+    "category": "seerah",
+    "question": "What was the Prophet Muhammad's (PBUH) title in Makkah before Prophethood?",
+    "question_bn": "নবুয়তের আগে মক্কাবাসীরা নবী (সা.)-কে কী উপাধিতে ডাকত?",
+    "options": [
+      "Al-Faruq",
+      "Al-Amin (The Trustworthy)",
+      "As-Siddiq",
+      "Saifullah"
+    ],
+    "options_bn": [
+      "আল-ফারুক",
+      "আল-আমিন (বিশ্বস্ত)",
+      "আস-সিদ্দিক",
+      "সাইফুল্লাহ"
+    ],
+    "correctIndex": 1,
+    "explanation": "He was universally known as As-Sadiq Al-Amin (The Truthful, The Trustworthy).",
+    "explanation_bn": "তিনি সবার কাছে আল-আমিন বা পরম বিশ্বস্ত হিসেবে পরিচিত ছিলেন।"
+  },
+  {
+    "id": 64,
+    "category": "seerah",
+    "question": "Which Prophet built the Kaaba along with his son Ismail (AS)?",
+    "question_bn": "কোন নবী তাঁর পুত্র ইসমাইল (আ.)-কে সাথে নিয়ে কাবা ঘর নির্মাণ করেন?",
+    "options": [
+      "Prophet Nuh (AS)",
+      "Prophet Ibrahim (AS)",
+      "Prophet Sulaiman (AS)",
+      "Prophet Dawud (AS)"
+    ],
+    "options_bn": [
+      "হযরত নূহ (আ.)",
+      "হযরত ইব্রাহিম (আ.)",
+      "হযরত সুলাইমান (আ.)",
+      "হযরত দাউদ (আ.)"
+    ],
+    "correctIndex": 1,
+    "explanation": "Prophet Ibrahim (AS) and Prophet Ismail (AS) raised the foundations of the Kaaba.",
+    "explanation_bn": "হযরত ইব্রাহিম (আ.) ও ইসমাইল (আ.) কাবা ঘরের ভিত্তি স্থাপন করেন।"
+  },
+  {
+    "id": 65,
+    "category": "seerah",
+    "question": "Which Prophet was swallowed by a great fish/whale?",
+    "question_bn": "কোন নবীকে একটি বিশাল মাছ গিলে ফেলেছিল?",
+    "options": [
+      "Prophet Yunus (AS)",
+      "Prophet Musa (AS)",
+      "Prophet Ayyub (AS)",
+      "Prophet Ilyas (AS)"
+    ],
+    "options_bn": [
+      "হযরত ইউনুস (আ.)",
+      "হযরত মূসা (আ.)",
+      "হযরত আইয়ুব (আ.)",
+      "হযরত ইলিয়াস (আ.)"
+    ],
+    "correctIndex": 0,
+    "explanation": "Prophet Yunus (AS) was swallowed by a whale and prayed inside its belly.",
+    "explanation_bn": "হযরত ইউনুস (আ.) মাছের পেটে দোয়া করেছিলেন।"
+  },
+  {
+    "id": 66,
+    "category": "seerah",
+    "question": "Which Prophet could speak to animals and control the wind?",
+    "question_bn": "কোন নবী পশুপাখির ভাষা বুঝতেন এবং বাতাসের উপর নিয়ন্ত্রণ রাখতেন?",
+    "options": [
+      "Prophet Dawud (AS)",
+      "Prophet Sulaiman (AS)",
+      "Prophet Yahya (AS)",
+      "Prophet Zakariya (AS)"
+    ],
+    "options_bn": [
+      "হযরত দাউদ (আ.)",
+      "হযরত সুলাইমান (আ.)",
+      "হযরত ইয়াহইয়া (আ.)",
+      "হযরত জাকারিয়া (আ.)"
+    ],
+    "correctIndex": 1,
+    "explanation": "Allah granted Prophet Sulaiman (AS) knowledge of bird and ant speech and control of the wind.",
+    "explanation_bn": "হযরত সুলাইমান (আ.)-কে পশুপাখির ভাষা ও বাতাসের নিয়ন্ত্রণ দেওয়া হয়েছিল।"
+  },
+  {
+    "id": 67,
+    "category": "seerah",
+    "question": "Which Prophet was known for extraordinary patience during severe illness?",
+    "question_bn": "কোন নবী কঠিন অসুস্থতায় অপরিসীম ধৈর্যের জন্য পরিচিত ছিলেন?",
+    "options": [
+      "Prophet Ayyub (AS)",
+      "Prophet Harun (AS)",
+      "Prophet Lut (AS)",
+      "Prophet Hud (AS)"
+    ],
+    "options_bn": [
+      "হযরত আইয়ুব (আ.)",
+      "হযরত হারুন (আ.)",
+      "হযরত লুত (আ.)",
+      "হযরত হুদ (আ.)"
+    ],
+    "correctIndex": 0,
+    "explanation": "Prophet Ayyub (AS) is the ultimate example of patience (Sabr) in trial.",
+    "explanation_bn": "হযরত আইয়ুব (আ.) ধৈর্যের এক অনন্য দৃষ্টান্ত।"
+  },
+  {
+    "id": 68,
+    "category": "seerah",
+    "question": "Which Prophet was given the Zabur (Psalms)?",
+    "question_bn": "কোন নবীকে যাবুর কিতাব প্রদান করা হয়েছিল?",
+    "options": [
+      "Prophet Musa (AS)",
+      "Prophet Dawud (AS)",
+      "Prophet Isa (AS)",
+      "Prophet Ibrahim (AS)"
+    ],
+    "options_bn": [
+      "হযরত মূসা (আ.)",
+      "হযরত দাউদ (আ.)",
+      "হযরত ঈসা (আ.)",
+      "হযরত ইব্রাহিম (আ.)"
+    ],
+    "correctIndex": 1,
+    "explanation": "The Zabur was revealed to Prophet Dawud (AS).",
+    "explanation_bn": "হযরত দাউদ (আ.)-এর উপর যাবুর কিতাব নাযিল হয়।"
+  },
+  {
+    "id": 69,
+    "category": "seerah",
+    "question": "Which Prophet was given the Tawrat (Torah)?",
+    "question_bn": "কোন নবীকে তাওরাত কিতাব প্রদান করা হয়েছিল?",
+    "options": [
+      "Prophet Musa (AS)",
+      "Prophet Isa (AS)",
+      "Prophet Dawud (AS)",
+      "Prophet Nuh (AS)"
+    ],
+    "options_bn": [
+      "হযরত মূসা (আ.)",
+      "হযরত ঈসা (আ.)",
+      "হযরত দাউদ (আ.)",
+      "হযরত নূহ (আ.)"
+    ],
+    "correctIndex": 0,
+    "explanation": "The Tawrat was revealed to Prophet Musa (AS).",
+    "explanation_bn": "হযরত মূসা (আ.)-এর উপর তাওরাত নাযিল হয়েছিল।"
+  },
+  {
+    "id": 70,
+    "category": "seerah",
+    "question": "Which Prophet was given the Injil (Gospel)?",
+    "question_bn": "কোন নবীকে ইঞ্জিল কিতাব প্রদান করা হয়েছিল?",
+    "options": [
+      "Prophet Yahya (AS)",
+      "Prophet Isa (AS)",
+      "Prophet Musa (AS)",
+      "Prophet Sulaiman (AS)"
+    ],
+    "options_bn": [
+      "হযরত ইয়াহইয়া (আ.)",
+      "হযরত ঈসা (আ.)",
+      "হযরত মূসা (আ.)",
+      "হযরত সুলাইমান (আ.)"
+    ],
+    "correctIndex": 1,
+    "explanation": "The Injil was revealed to Prophet Isa (AS).",
+    "explanation_bn": "হযরত ঈসা (আ.)-এর উপর ইঞ্জিল নাযিল হয়েছিল।"
+  },
+  {
+    "id": 71,
+    "category": "seerah",
+    "question": "What was the name of Prophet Muhammad's (PBUH) grandfather who raised him?",
+    "question_bn": "মহানবী (সা.)-এর দাদার নাম কী ছিল যিনি তাঁকে লালন-পালন করেন?",
+    "options": [
+      "Abu Talib",
+      "Abdul Muttalib",
+      "Hashim",
+      "Abbas"
+    ],
+    "options_bn": [
+      "আবু তালিব",
+      "আব্দুল মুত্তালিব",
+      "হাশিম",
+      "আব্বাস"
+    ],
+    "correctIndex": 1,
+    "explanation": "Abdul Muttalib cared for the Prophet (PBUH) after his mother passed away.",
+    "explanation_bn": "মায়ের ইন্তেকালের পর দাদা আব্দুল মুত্তালিব তাঁকে লালন-পালন করেন।"
+  },
+  {
+    "id": 72,
+    "category": "seerah",
+    "question": "Who was the first Muezzin (caller to prayer) in Islam?",
+    "question_bn": "ইসলামের প্রথম মুয়াজ্জিন কে ছিলেন?",
+    "options": [
+      "Abu Hurairah (RA)",
+      "Bilal ibn Rabah (RA)",
+      "Salman al-Farsi (RA)",
+      "Zaid ibn Harithah (RA)"
+    ],
+    "options_bn": [
+      "আবু হুরাইরা (রা.)",
+      "বিলাল ইবনে রাবাহ (রা.)",
+      "সালমান ফারসি (রা.)",
+      "জায়েদ ইবনে হারিসা (রা.)"
+    ],
+    "correctIndex": 1,
+    "explanation": "Bilal ibn Rabah (RA) was appointed by the Prophet (PBUH) as the first Muezzin.",
+    "explanation_bn": "হযরত বিলাল (রা.) ছিলেন ইসলামের প্রথম মুয়াজ্জিন।"
+  },
+  {
+    "id": 73,
+    "category": "seerah",
+    "question": "What was the event of the Prophet's night journey from Makkah to Jerusalem and the heavens called?",
+    "question_bn": "মক্কা থেকে বায়তুল মুকাদ্দাস ও আসমানে ভ্রমণের ঘটনাকে কী বলে?",
+    "options": [
+      "Hijrah",
+      "Isra and Mi'raj",
+      "Fath Makkah",
+      "Ghazwa"
+    ],
+    "options_bn": [
+      "হিজরত",
+      "ইসরা ও মিরাজ",
+      "ফাতহে মক্কা",
+      "গাযওয়া"
+    ],
+    "correctIndex": 1,
+    "explanation": "Al-Isra (night journey to Al-Aqsa) and Al-Mi'raj (ascension to the heavens).",
+    "explanation_bn": "ইসরা হলো বায়তুল মুকাদ্দাস যাত্রা এবং মিরাজ হলো আসমানে আরোহণ।"
+  },
+  {
+    "id": 74,
+    "category": "seerah",
+    "question": "In which city is the Prophet's Mosque (Al-Masjid an-Nabawi) located?",
+    "question_bn": "মসজিদে নববী কোন শহরে অবস্থিত?",
+    "options": [
+      "Makkah",
+      "Madinah",
+      "Jerusalem",
+      "Taif"
+    ],
+    "options_bn": [
+      "মক্কা",
+      "মদিনা",
+      "জেরুজালেম",
+      "তায়েফ"
+    ],
+    "correctIndex": 1,
+    "explanation": "Al-Masjid an-Nabawi is located in Madinah al-Munawwarah.",
+    "explanation_bn": "মসজিদে নববী মদিনা মুনাওয়ারায় অবস্থিত।"
+  },
+  {
+    "id": 75,
+    "category": "seerah",
+    "question": "Which Prophet's people were saved on an Ark during a great flood?",
+    "question_bn": "কোন নবীর অনুসারীরা মহাপ্লাবনের সময় নৌকায় (কিশতি) করে রক্ষা পেয়েছিলেন?",
+    "options": [
+      "Prophet Nuh (AS)",
+      "Prophet Hud (AS)",
+      "Prophet Salih (AS)",
+      "Prophet Shu'ayb (AS)"
+    ],
+    "options_bn": [
+      "হযরত নূহ (আ.)",
+      "হযরত হুদ (আ.)",
+      "হযরত সালেহ (আ.)",
+      "হযরত শুয়াইব (আ.)"
+    ],
+    "correctIndex": 0,
+    "explanation": "Prophet Nuh (AS) built the Ark by Allah’s command.",
+    "explanation_bn": "হযরত নূহ (আ.) আল্লাহর নির্দেশে বিশাল নৌকা তৈরি করেছিলেন।"
+  },
+  {
+    "id": 76,
+    "category": "seerah",
+    "question": "Who was the foster mother of Prophet Muhammad (PBUH) from Banu Sa'd?",
+    "question_bn": "বনু সাদ গোত্রের কোন মহীয়সী নারী মহানবী (সা.)-এর দুধমাতা ছিলেন?",
+    "options": [
+      "Halima as-Sa'diyah",
+      "Umm Ayman",
+      "Thuwaybah",
+      "Safiyyah"
+    ],
+    "options_bn": [
+      "হালিমা সাদিয়া (রা.)",
+      "উম্মে আইমান",
+      "সুওয়াইবা",
+      "সাফিয়্যা"
+    ],
+    "correctIndex": 0,
+    "explanation": "Halima as-Sa'diyah (RA) nursed the Prophet (PBUH) in the desert.",
+    "explanation_bn": "হযরত হালিমা সাদিয়া (রা.) মহানবী (সা.)-কে দুগ্ধপান করান।"
+  },
+  {
+    "id": 77,
+    "category": "seerah",
+    "question": "At what age did Prophet Muhammad (PBUH) receive his first revelation?",
+    "question_bn": "কত বছর বয়সে মহানবী (সা.) প্রথম ওহী লাভ করেন?",
+    "options": [
+      "25",
+      "35",
+      "40",
+      "45"
+    ],
+    "options_bn": [
+      "২৫ বছর",
+      "৩৫ বছর",
+      "৪০ বছর",
+      "৪৫ বছর"
+    ],
+    "correctIndex": 2,
+    "explanation": "Prophethood began when he was 40 years old in the Cave of Hira.",
+    "explanation_bn": "৪০ বছর বয়সে হেরা গুহায় তিনি প্রথম ওহী লাভ করেন।"
+  },
+  {
+    "id": 78,
+    "category": "seerah",
+    "question": "Which Treaty in 6 AH opened the path to the peaceful conquest of Makkah?",
+    "question_bn": "৬ষ্ঠ হিজরির কোন সন্ধি মক্কা বিজয়ের পথ সুগম করেছিল?",
+    "options": [
+      "Treaty of Hudaybiyyah",
+      "Pledge of Aqabah",
+      "Charter of Madinah",
+      "Treaty of Tabuk"
+    ],
+    "options_bn": [
+      "হুদায়বিয়ার সন্ধি",
+      "আকাবার শপথ",
+      "মদিনা সনদ",
+      "তাবুক সন্ধি"
+    ],
+    "correctIndex": 0,
+    "explanation": "The Treaty of Hudaybiyyah was described by the Quran as a clear victory.",
+    "explanation_bn": "হুদায়বিয়ার সন্ধিকে কুরআনে সুস্পষ্ট বিজয় বলা হয়েছে।"
+  },
+  {
+    "id": 79,
+    "category": "seerah",
+    "question": "Who was the youngest daughter of Prophet Muhammad (PBUH)?",
+    "question_bn": "মহানবী (সা.)-এর কনিষ্ঠ কন্যার নাম কী?",
+    "options": [
+      "Zaynab (RA)",
+      "Ruqayyah (RA)",
+      "Umm Kulthum (RA)",
+      "Fatimah (RA)"
+    ],
+    "options_bn": [
+      "জয়নব (রা.)",
+      "রুকাইয়া (রা.)",
+      "উম্মে কুলসুম (রা.)",
+      "ফাতিমা (রা.)"
+    ],
+    "correctIndex": 3,
+    "explanation": "Fatimah az-Zahra (RA) was his youngest daughter.",
+    "explanation_bn": "হযরত ফাতিমা (রা.) ছিলেন নবী (সা.)-এর কনিষ্ঠ কন্যা।"
+  },
+  {
+    "id": 80,
+    "category": "seerah",
+    "question": "Which mountain in Makkah did the Prophet (PBUH) climb to call his tribe to Islam?",
+    "question_bn": "কোন পাহাড়ে উঠে নবী (সা.) মক্কাবাসীকে প্রকাশ্যে ইসলামের দাওয়াত দেন?",
+    "options": [
+      "Mount Uhud",
+      "Mount Safa",
+      "Mount Arafat",
+      "Mount Tur"
+    ],
+    "options_bn": [
+      "উহুদ পাহাড়",
+      "সাফা পাহাড়",
+      "আরাফাত পাহাড়",
+      "তূর পাহাড়"
+    ],
+    "correctIndex": 1,
+    "explanation": "He stood on Mount Safa to publicly invite Quraysh to Tawhid.",
+    "explanation_bn": "তিনি সাফা পাহাড়ে উঠে প্রকাশ্যে তাওহীদের দাওয়াত দেন।"
+  },
+  {
+    "id": 81,
+    "category": "pillars",
+    "question": "How many Pillars of Islam (Arkan al-Islam) are there?",
+    "question_bn": "ইসলামের মূল স্তম্ভ (রুকন) কয়টি?",
+    "options": [
+      "4",
+      "5",
+      "6",
+      "7"
+    ],
+    "options_bn": [
+      "৪টি",
+      "৫টি",
+      "৬টি",
+      "৭টি"
+    ],
+    "correctIndex": 1,
+    "explanation": "The 5 pillars are Shahadah, Salah, Zakat, Sawm (Fasting), and Hajj.",
+    "explanation_bn": "ইসলামের ৫টি স্তম্ভ: কালিমা, নামাজ, যাকাত, রোজা ও হজ।"
+  },
+  {
+    "id": 82,
+    "category": "pillars",
+    "question": "How many Articles of Faith (Iman) are there?",
+    "question_bn": "ঈমানের মৌলিক বিষয় কয়টি?",
+    "options": [
+      "5",
+      "6",
+      "7",
+      "8"
+    ],
+    "options_bn": [
+      "৫টি",
+      "৬টি",
+      "৭টি",
+      "৮টি"
+    ],
+    "correctIndex": 1,
+    "explanation": "Belief in Allah, Angels, Books, Messengers, Last Day, and Qadr.",
+    "explanation_bn": "ঈমানের ৬টি স্তম্ভ রয়েছে।"
+  },
+  {
+    "id": 83,
+    "category": "pillars",
+    "question": "How many daily obligatory (Fard) prayers are there?",
+    "question_bn": "প্রতিদিন কয় ওয়াক্ত ফরজ নামাজ পড়তে হয়?",
+    "options": [
+      "3",
+      "5",
+      "6",
+      "7"
+    ],
+    "options_bn": [
+      "৩ ওয়াক্ত",
+      "৫ ওয়াক্ত",
+      "৬ ওয়াক্ত",
+      "৭ ওয়াক্ত"
+    ],
+    "correctIndex": 1,
+    "explanation": "Muslims pray 5 daily Fard prayers: Fajr, Dhuhr, Asr, Maghrib, and Isha.",
+    "explanation_bn": "ফজর, যুহর, আসর, মাগরিব ও ইশা—মোট ৫ ওয়াক্ত ফরজ নামাজ।"
+  },
+  {
+    "id": 84,
+    "category": "pillars",
+    "question": "What is the standard rate of Zakat on eligible annual savings?",
+    "question_bn": "নিসাব পরিমাণ সম্পদের উপর বাৎসরিক যাকাতের হার কত?",
+    "options": [
+      "1.5%",
+      "2.5%",
+      "5%",
+      "10%"
+    ],
+    "options_bn": [
+      "১.৫%",
+      "২.৫%",
+      "৫%",
+      "১০%"
+    ],
+    "correctIndex": 1,
+    "explanation": "Zakat on cash, gold, silver, and trade goods is 2.5% (1/40th).",
+    "explanation_bn": "যাকাতের নির্ধারিত হার হলো ২.৫%।"
+  },
+  {
+    "id": 85,
+    "category": "pillars",
+    "question": "What is the Nisab threshold for Gold?",
+    "question_bn": "স্বর্ণের ক্ষেত্রে যাকাতের নিসাব পরিমাণ কত?",
+    "options": [
+      "50 grams",
+      "87.48 grams (7.5 Tola)",
+      "100 grams",
+      "200 grams"
+    ],
+    "options_bn": [
+      "৫০ গ্রাম",
+      "৮৭.৪৮ গ্রাম (৭.৫ ভরি)",
+      "১০০ গ্রাম",
+      "২০০ গ্রাম"
+    ],
+    "correctIndex": 1,
+    "explanation": "The Gold Nisab is 87.48 grams (approx. 7.5 tola).",
+    "explanation_bn": "স্বর্ণের নিসাব হলো ৮৭.৪৮ গ্রাম বা সাড়ে সাত ভরি।"
+  },
+  {
+    "id": 86,
+    "category": "pillars",
+    "question": "What is the Nisab threshold for Silver?",
+    "question_bn": "রৌপ্যের ক্ষেত্রে যাকাতের নিসাব পরিমাণ কত?",
+    "options": [
+      "300 grams",
+      "500 grams",
+      "612.36 grams (52.5 Tola)",
+      "1000 grams"
+    ],
+    "options_bn": [
+      "৩০০ গ্রাম",
+      "৫০০ গ্রাম",
+      "৬১২.৩৬ গ্রাম (৫২.৫ ভরি)",
+      "১০০০ গ্রাম"
+    ],
+    "correctIndex": 2,
+    "explanation": "The Silver Nisab is 612.36 grams (52.5 tola).",
+    "explanation_bn": "রৌপ্যের নিসাব হলো ৬১২.৩৬ গ্রাম বা সাড়ে বায়ান্ন ভরি।"
+  },
+  {
+    "id": 87,
+    "category": "pillars",
+    "question": "In which direction do Muslims face while praying?",
+    "question_bn": "মুসলমানরা কোন দিকে মুখ করে নামাজ পড়েন?",
+    "options": [
+      "East",
+      "Qibla (Kaaba in Makkah)",
+      "Jerusalem",
+      "North"
+    ],
+    "options_bn": [
+      "পূর্ব দিকে",
+      "কিবলা (কাবা শরীফ)",
+      "জেরুজালেম",
+      "উত্তর দিকে"
+    ],
+    "correctIndex": 1,
+    "explanation": "Muslims face the Kaaba (Qibla) in Masjid al-Haram, Makkah.",
+    "explanation_bn": "মক্কার কাবা শরীফ বা কিবলার দিকে মুখ করে নামাজ পড়তে হয়।"
+  },
+  {
+    "id": 88,
+    "category": "pillars",
+    "question": "How many gates does Jannah (Paradise) have?",
+    "question_bn": "জান্নাতের দরজা কয়টি?",
+    "options": [
+      "5",
+      "7",
+      "8",
+      "6"
+    ],
+    "options_bn": [
+      "৫টি",
+      "৭টি",
+      "৮টি",
+      "৬টি"
+    ],
+    "correctIndex": 2,
+    "explanation": "According to Sahih Hadith, Jannah has 8 gates.",
+    "explanation_bn": "হাদিস অনুযায়ী জান্নাতের ৮টি দরজা রয়েছে।"
+  },
+  {
+    "id": 89,
+    "category": "pillars",
+    "question": "What is the first month of the Islamic Calendar?",
+    "question_bn": "ইসলামিক ক্যালেন্ডারের প্রথম মাস কোনটি?",
+    "options": [
+      "Ramadan",
+      "Muharram",
+      "Shawwal",
+      "Rabi al-Awwal"
+    ],
+    "options_bn": [
+      "রমজান",
+      "মুহাররম",
+      "শাওয়াল",
+      "রবিউল আউয়াল"
+    ],
+    "correctIndex": 1,
+    "explanation": "Muharram is the first month of the Islamic (Hijri) calendar.",
+    "explanation_bn": "মুহাররম হলো হিজরি ক্যালেন্ডারের প্রথম মাস।"
+  },
+  {
+    "id": 90,
+    "category": "pillars",
+    "question": "Which prayer is performed immediately after sunset?",
+    "question_bn": "সূর্যাস্তের ঠিক পর কোন নামাজ পড়া হয়?",
+    "options": [
+      "Asr",
+      "Maghrib",
+      "Isha",
+      "Fajr"
+    ],
+    "options_bn": [
+      "আসর",
+      "মাগরিব",
+      "ইশা",
+      "ফজর"
+    ],
+    "correctIndex": 1,
+    "explanation": "Maghrib prayer begins right after sunset.",
+    "explanation_bn": "সূর্যাস্তের পরপরই মাগরিবের ওয়াক্ত শুরু হয়।"
+  },
+  {
+    "id": 91,
+    "category": "pillars",
+    "question": "How many Fard Rakaats are in Fajr prayer?",
+    "question_bn": "ফজরের ফরজ নামাজ কত রাকাত?",
+    "options": [
+      "2",
+      "3",
+      "4",
+      "6"
+    ],
+    "options_bn": [
+      "২ রাকাত",
+      "৩ রাকাত",
+      "৪ রাকাত",
+      "৬ রাকাত"
+    ],
+    "correctIndex": 0,
+    "explanation": "Fajr consists of 2 Sunnah followed by 2 Fard Rakaats.",
+    "explanation_bn": "ফজরের ফরজ নামাজ ২ রাকাত।"
+  },
+  {
+    "id": 92,
+    "category": "pillars",
+    "question": "How many Fard Rakaats are in Maghrib prayer?",
+    "question_bn": "মাগরিবের ফরজ নামাজ কত রাকাত?",
+    "options": [
+      "2",
+      "3",
+      "4",
+      "5"
+    ],
+    "options_bn": [
+      "২ রাকাত",
+      "৩ রাকাত",
+      "৪ রাকাত",
+      "৫ রাকাত"
+    ],
+    "correctIndex": 1,
+    "explanation": "Maghrib Fard prayer has 3 Rakaats.",
+    "explanation_bn": "মাগরিবের ফরজ নামাজ ৩ রাকাত।"
+  },
+  {
+    "id": 93,
+    "category": "pillars",
+    "question": "What is the Friday congregational prayer called?",
+    "question_bn": "শুক্রবারের জুমার নামাজকে কী বলে?",
+    "options": [
+      "Eid Salah",
+      "Jumu'ah",
+      "Janazah",
+      "Istisqa"
+    ],
+    "options_bn": [
+      "ঈদের নামাজ",
+      "জুমুআ",
+      "জানাজা",
+      "ইসতিসকা"
+    ],
+    "correctIndex": 1,
+    "explanation": "Salat al-Jumu'ah replaces Dhuhr on Fridays.",
+    "explanation_bn": "শুক্রবার যুহরের পরিবর্তে জুমুআর নামাজ আদায় করা হয়।"
+  },
+  {
+    "id": 94,
+    "category": "pillars",
+    "question": "What is the dry ablution performed when water is unavailable or harmful?",
+    "question_bn": "পানি না থাকলে বা ব্যবহার ক্ষতিকর হলে মাটির মাধ্যমে পবিত্রতা অর্জনকে কী বলে?",
+    "options": [
+      "Ghusl",
+      "Wudu",
+      "Tayammum",
+      "Istinja"
+    ],
+    "options_bn": [
+      "গোসল",
+      "অজু",
+      "তায়াম্মুম",
+      "ইসতিনজা"
+    ],
+    "correctIndex": 2,
+    "explanation": "Tayammum is dry purification using clean earth/dust.",
+    "explanation_bn": "পানির অভাবে পবিত্র মাটি দিয়ে তায়াম্মুম করা হয়।"
+  },
+  {
+    "id": 95,
+    "category": "pillars",
+    "question": "During Hajj, circling the Kaaba seven times is called what?",
+    "question_bn": "হজের সময় কাবা শরীফ সাতবার প্রদক্ষিণ করাকে কী বলে?",
+    "options": [
+      "Sayee",
+      "Tawaf",
+      "Wuquf",
+      "Rami"
+    ],
+    "options_bn": [
+      "সাঈ",
+      "তাওয়াফ",
+      "ওকুফ",
+      "রমী"
+    ],
+    "correctIndex": 1,
+    "explanation": "Tawaf is circumambulating the Kaaba 7 times counter-clockwise.",
+    "explanation_bn": "কাবা ঘরের চারপাশে সাতবার চক্কর দেওয়াকে তাওয়াফ বলে।"
+  },
+  {
+    "id": 96,
+    "category": "pillars",
+    "question": "Walking seven times between Safa and Marwah hills is called what?",
+    "question_bn": "সাফা ও মারওয়া পাহাড়ের মাঝে সাতবার চলাচল করাকে কী বলে?",
+    "options": [
+      "Tawaf",
+      "Sayee",
+      "Halq",
+      "Ihram"
+    ],
+    "options_bn": [
+      "তাওয়াফ",
+      "সাঈ",
+      "হলক",
+      "ইহরাম"
+    ],
+    "correctIndex": 1,
+    "explanation": "Sayee commemorates Hajar's (AS) search for water for Ismail (AS).",
+    "explanation_bn": "হাজেরা (আ.)-এর স্মরণে সাফা-মারওয়ার মাঝে সাঈ করা হয়।"
+  },
+  {
+    "id": 97,
+    "category": "pillars",
+    "question": "On which day of Dhul Hijjah is the Day of Arafah?",
+    "question_bn": "জিলহজ মাসের কোন তারিখে আরাফাতের দিন?",
+    "options": [
+      "8 Dhul Hijjah",
+      "9 Dhul Hijjah",
+      "10 Dhul Hijjah",
+      "12 Dhul Hijjah"
+    ],
+    "options_bn": [
+      "৮ জিলহজ",
+      "৯ জিলহজ",
+      "১০ জিলহজ",
+      "১২ জিলহজ"
+    ],
+    "correctIndex": 1,
+    "explanation": "The 9th of Dhul Hijjah is the Day of Arafah, the pinnacle of Hajj.",
+    "explanation_bn": "৯ জিলহজ হলো আরাফাতের দিন।"
+  },
+  {
+    "id": 98,
+    "category": "pillars",
+    "question": "How many categories of people are eligible to receive Zakat in Surah At-Tawbah 9:60?",
+    "question_bn": "সূরা তাওবার ৬০ নম্বর আয়াত অনুযায়ী কত শ্রেণির মানুষ যাকাত পাওয়ার যোগ্য?",
+    "options": [
+      "4",
+      "6",
+      "8",
+      "10"
+    ],
+    "options_bn": [
+      "৪ শ্রেণি",
+      "৬ শ্রেণি",
+      "৮ শ্রেণি",
+      "১০ শ্রেণি"
+    ],
+    "correctIndex": 2,
+    "explanation": "Allah specified 8 categories (Asnaf) of Zakat recipients in Surah At-Tawbah 9:60.",
+    "explanation_bn": "কুরআনে যাকাত বণ্টনের ৮টি খাত নির্ধারণ করা হয়েছে।"
+  },
+  {
+    "id": 99,
+    "category": "pillars",
+    "question": "What is the funeral prayer in Islam called?",
+    "question_bn": "ইসলামে মৃত ব্যক্তির জন্য আদায়কৃত নামাজকে কী বলে?",
+    "options": [
+      "Tahajjud",
+      "Salat al-Janazah",
+      "Salat al-Khusuf",
+      "Istikharah"
+    ],
+    "options_bn": [
+      "তাহাজ্জুদ",
+      "সালাতুল জানাজা",
+      "সালাতুল খুসূফ",
+      "ইসতিখারা"
+    ],
+    "correctIndex": 1,
+    "explanation": "Salat al-Janazah is a collective obligation (Fard Kifayah).",
+    "explanation_bn": "জানাজার নামাজ ফরজে কিফায়া।"
+  },
+  {
+    "id": 100,
+    "category": "pillars",
+    "question": "Which prayer is performed seeking Allah's guidance on an important decision?",
+    "question_bn": "গুরুত্বপূর্ণ সিদ্ধান্তে আল্লাহর সাহায্য চাইতে কোন নামাজ পড়া হয়?",
+    "options": [
+      "Istikharah",
+      "Tasbih",
+      "Ishraq",
+      "Awabin"
+    ],
+    "options_bn": [
+      "ইসতিখারা",
+      "তাসবিহ",
+      "ইশরাক",
+      "আওয়াবিন"
+    ],
+    "correctIndex": 0,
+    "explanation": "Salat al-Istikharah is a 2-Rakaat prayer with the Istikharah dua.",
+    "explanation_bn": "সঠিক সিদ্ধান্তের জন্য ২ রাকাত সালাতুল ইসতিখারা পড়া হয়।"
+  },
+  {
+    "id": 101,
+    "category": "pillars",
+    "question": "What is the call to prayer from the mosque called?",
+    "question_bn": "মসজিদ থেকে নামাজের জন্য আহ্বানকে কী বলে?",
+    "options": [
+      "Iqamah",
+      "Adhan",
+      "Khutbah",
+      "Takbir"
+    ],
+    "options_bn": [
+      "ইকামত",
+      "আজান",
+      "খুতবা",
+      "তাকবীর"
+    ],
+    "correctIndex": 1,
+    "explanation": "The Adhan announces the entry of each prayer time.",
+    "explanation_bn": "আজানের মাধ্যমে নামাজের ওয়াক্তের ঘোষণা দেওয়া হয়।"
+  },
+  {
+    "id": 102,
+    "category": "pillars",
+    "question": "What is the second call signaling the immediate start of congregational prayer?",
+    "question_bn": "জামাতে নামাজ শুরু হওয়ার ঠিক আগের ডাককে কী বলে?",
+    "options": [
+      "Adhan",
+      "Iqamah",
+      "Taslim",
+      "Tashahhud"
+    ],
+    "options_bn": [
+      "আজান",
+      "ইকামত",
+      "তাসলিম",
+      "তাশাহহুদ"
+    ],
+    "correctIndex": 1,
+    "explanation": "The Iqamah is called just before the Imam begins the Salah.",
+    "explanation_bn": "জামাত দাঁড়ানোর ঠিক আগে ইকামত দেওয়া হয়।"
+  },
+  {
+    "id": 103,
+    "category": "pillars",
+    "question": "What does Sadaqah Jariyah mean?",
+    "question_bn": "সদকায়ে জারিয়া অর্থ কী?",
+    "options": [
+      "One-time gift",
+      "Continuous / ongoing charity",
+      "Mandatory tax",
+      "Eid gift"
+    ],
+    "options_bn": [
+      "এককালীন দান",
+      "চলমান দান (যার সওয়াব অব্যাহত থাকে)",
+      "বাধ্যতামূলক কর",
+      "ঈদের উপহার"
+    ],
+    "correctIndex": 1,
+    "explanation": "Charity whose benefit and reward continue even after death.",
+    "explanation_bn": "যে দানের সওয়াব মৃত্যুর পরও চলমান থাকে তাকে সদকায়ে জারিয়া বলে।"
+  },
+  {
+    "id": 104,
+    "category": "pillars",
+    "question": "What is the voluntary night prayer performed in the last third of the night?",
+    "question_bn": "রাতের শেষ তৃতীয়াংশে আদায়কৃত নফল নামাজকে কী বলে?",
+    "options": [
+      "Tahajjud",
+      "Duha",
+      "Maghrib",
+      "Asr"
+    ],
+    "options_bn": [
+      "তাহাজ্জুদ",
+      "চাশত",
+      "মাগরিব",
+      "আসর"
+    ],
+    "correctIndex": 0,
+    "explanation": "Tahajjud is one of the most virtuous voluntary prayers.",
+    "explanation_bn": "তাহাজ্জুদ রাতের শেষ ভাগের অত্যন্ত ফজিলতপূর্ণ নফল নামাজ।"
+  },
+  {
+    "id": 105,
+    "category": "pillars",
+    "question": "What is the state of ritual consecration required before entering Hajj or Umrah?",
+    "question_bn": "হজ বা উমরাহ পালনের জন্য প্রবেশের বিশেষ নিয়ত ও অবস্থাকে কী বলে?",
+    "options": [
+      "Tawaf",
+      "Ihram",
+      "Wudu",
+      "Qibla"
+    ],
+    "options_bn": [
+      "তাওয়াফ",
+      "ইহরাম",
+      "অজু",
+      "কিবলা"
+    ],
+    "correctIndex": 1,
+    "explanation": "Pilgrims enter the state of Ihram at the designated Miqat.",
+    "explanation_bn": "মীকাত থেকে হজ বা উমরাহর জন্য ইহরাম বাঁধতে হয়।"
+  },
+  {
+    "id": 106,
+    "category": "pillars",
+    "question": "Which angel is responsible for blowing the Trumpet on the Day of Judgment?",
+    "question_bn": "কিয়ামতের দিন শিঙ্গায় ফুঁ দেওয়ার দায়িত্বে কোন ফেরেশতা আছেন?",
+    "options": [
+      "Jibril",
+      "Mika'il",
+      "Israfil",
+      "Malik"
+    ],
+    "options_bn": [
+      "জিবরীল",
+      "মিকাইল",
+      "ইসরাফিল",
+      "মালিক"
+    ],
+    "correctIndex": 2,
+    "explanation": "Angel Israfil (AS) will blow the Trumpet (As-Sur).",
+    "explanation_bn": "ফেরেশতা ইসরাফিল (আ.) শিঙ্গায় ফুঁ দেবেন।"
+  },
+  {
+    "id": 107,
+    "category": "pillars",
+    "question": "Which angel is the guardian of Hellfire?",
+    "question_bn": "জাহান্নামের রক্ষক ফেরেশতার নাম কী?",
+    "options": [
+      "Ridwan",
+      "Malik",
+      "Munkar",
+      "Nakir"
+    ],
+    "options_bn": [
+      "রিদওয়ান",
+      "মালিক",
+      "মুনকার",
+      "নাকির"
+    ],
+    "correctIndex": 1,
+    "explanation": "Malik is the chief guardian angel of Hellfire (Surah Az-Zukhruf 43:77).",
+    "explanation_bn": "জাহান্নামের প্রধান রক্ষক ফেরেশতার নাম মালিক।"
+  },
+  {
+    "id": 108,
+    "category": "pillars",
+    "question": "Which angel is the guardian of Paradise?",
+    "question_bn": "জান্নাতের রক্ষক ফেরেশতার নাম কী?",
+    "options": [
+      "Ridwan",
+      "Malik",
+      "Mika'il",
+      "Israfil"
+    ],
+    "options_bn": [
+      "রিদওয়ান",
+      "মালিক",
+      "মিকাইল",
+      "ইসরাফিল"
+    ],
+    "correctIndex": 0,
+    "explanation": "Angel Ridwan is the keeper of Paradise.",
+    "explanation_bn": "জান্নাতের রক্ষক ফেরেশতার নাম রিদওয়ান।"
+  },
+  {
+    "id": 109,
+    "category": "pillars",
+    "question": "How many days of Eid are celebrated in a year in Islam?",
+    "question_bn": "ইসলামে বছরে কয়টি প্রধান ঈদ উদযাপিত হয়?",
+    "options": [
+      "1",
+      "2",
+      "3",
+      "4"
+    ],
+    "options_bn": [
+      "১টি",
+      "২টি",
+      "৩টি",
+      "৪টি"
+    ],
+    "correctIndex": 1,
+    "explanation": "Eid al-Fitr and Eid al-Adha are the two annual Islamic festivals.",
+    "explanation_bn": "ঈদুল ফিতর ও ঈদুল আজহা—মোট ২টি প্রধান ঈদ।"
+  },
+  {
+    "id": 110,
+    "category": "pillars",
+    "question": "What is the Islamic greeting of peace?",
+    "question_bn": "ইসলামিক অভিবাদন কী?",
+    "options": [
+      "Marhaban",
+      "Assalamu Alaikum",
+      "Ahlan",
+      "Shukran"
+    ],
+    "options_bn": [
+      "মারহাবান",
+      "আসসালামু আলাইকুম",
+      "আহলান",
+      "শুকরান"
+    ],
+    "correctIndex": 1,
+    "explanation": "Assalamu Alaikum means Peace be upon you.",
+    "explanation_bn": "আসসালামু আলাইকুম অর্থ আপনার উপর শান্তি বর্ষিত হোক।"
+  },
+  {
+    "id": 111,
+    "category": "history",
+    "question": "Who was the first Caliph of Islam after Prophet Muhammad (PBUH)?",
+    "question_bn": "মহানবী (সা.)-এর ইন্তেকালের পর ইসলামের প্রথম খলিফা কে ছিলেন?",
+    "options": [
+      "Umar ibn al-Khattab (RA)",
+      "Abu Bakr as-Siddiq (RA)",
+      "Uthman ibn Affan (RA)",
+      "Ali ibn Abi Talib (RA)"
+    ],
+    "options_bn": [
+      "উমর (রা.)",
+      "আবু বকর (রা.)",
+      "উসমান (রা.)",
+      "আলী (রা.)"
+    ],
+    "correctIndex": 1,
+    "explanation": "Abu Bakr as-Siddiq (RA) served as the first Rashidun Caliph (632–634 CE).",
+    "explanation_bn": "হযরত আবু বকর সিদ্দিক (রা.) ছিলেন ইসলামের প্রথম খলিফা।"
+  },
+  {
+    "id": 112,
+    "category": "history",
+    "question": "Which Companion was given the title Al-Faruq (Distinguisher between Truth and Falsehood)?",
+    "question_bn": "কোন সাহাবীকে আল-ফারুক (সত্য ও মিথ্যার পার্থক্যকারী) উপাধি দেওয়া হয়েছিল?",
+    "options": [
+      "Uthman (RA)",
+      "Umar ibn al-Khattab (RA)",
+      "Ali (RA)",
+      "Khalid ibn al-Walid (RA)"
+    ],
+    "options_bn": [
+      "উসমান (রা.)",
+      "উমর ইবনুল খাত্তাব (রা.)",
+      "আলী (রা.)",
+      "খালিদ ইবনুল ওয়ালিদ (রা.)"
+    ],
+    "correctIndex": 1,
+    "explanation": "Umar ibn al-Khattab (RA), the second Caliph, was titled Al-Faruq.",
+    "explanation_bn": "দ্বিতীয় খলিফা হযরত উমর (রা.)-কে আল-ফারুক উপাধি দেওয়া হয়।"
+  },
+  {
+    "id": 113,
+    "category": "history",
+    "question": "Which Companion was known as Saifullah (The Sword of Allah)?",
+    "question_bn": "কোন সাহাবী সাইফুল্লাহ (আল্লাহর তলোয়ার) নামে পরিচিত ছিলেন?",
+    "options": [
+      "Hamzah (RA)",
+      "Khalid ibn al-Walid (RA)",
+      "Sa'd ibn Abi Waqqas (RA)",
+      "Zubayr (RA)"
+    ],
+    "options_bn": [
+      "হামযা (রা.)",
+      "খালিদ ইবনুল ওয়ালিদ (রা.)",
+      "সাদ ইবনে আবি ওয়াক্কাস (রা.)",
+      "জুবাইর (রা.)"
+    ],
+    "correctIndex": 1,
+    "explanation": "Prophet Muhammad (PBUH) titled Khalid ibn al-Walid (RA) as Saifullah.",
+    "explanation_bn": "নবী (সা.) খালিদ ইবনুল ওয়ালিদ (রা.)-কে সাইফুল্লাহ উপাধি দেন।"
+  },
+  {
+    "id": 114,
+    "category": "history",
+    "question": "Which Companion narrated the highest number of Hadiths?",
+    "question_bn": "সর্বাধিক সংখ্যক হাদিস বর্ণনাকারী সাহাবী কে?",
+    "options": [
+      "Anas ibn Malik (RA)",
+      "Abu Hurairah (RA)",
+      "Abdullah ibn Umar (RA)",
+      "Aisha (RA)"
+    ],
+    "options_bn": [
+      "আনাস ইবনে মালিক (রা.)",
+      "আবু হুরাইরা (রা.)",
+      "আব্দুল্লাহ ইবনে উমর (রা.)",
+      "আয়েশা (রা.)"
+    ],
+    "correctIndex": 1,
+    "explanation": "Abu Hurairah (RA) narrated over 5,300 Hadiths.",
+    "explanation_bn": "হযরত আবু হুরাইরা (রা.) সর্বাধিক (৫,৩০০+) হাদিস বর্ণনা করেছেন।"
+  },
+  {
+    "id": 115,
+    "category": "history",
+    "question": "Which mosque was the first Qibla of Muslims before Makkah?",
+    "question_bn": "মক্কার কাবার আগে মুসলমানদের প্রথম কিবলা কোন মসজিদ ছিল?",
+    "options": [
+      "Masjid Quba",
+      "Masjid al-Aqsa",
+      "Masjid an-Nabawi",
+      "Masjid Qiblatayn"
+    ],
+    "options_bn": [
+      "মসজিদে কুবা",
+      "মসজিদুল আকসা",
+      "মসজিদে নববী",
+      "মসজিদে কিবলাতাইন"
+    ],
+    "correctIndex": 1,
+    "explanation": "Muslims initially prayed toward Masjid al-Aqsa in Jerusalem.",
+    "explanation_bn": "প্রথম দিকে মুসলমানরা জেরুজালেমের মসজিদুল আকসার দিকে মুখ করে নামাজ পড়তেন।"
+  },
+  {
+    "id": 116,
+    "category": "history",
+    "question": "Which was the very first mosque built in Islam?",
+    "question_bn": "ইসলামের ইতিহাসে নির্মিত সর্বপ্রথম মসজিদ কোনটি?",
+    "options": [
+      "Masjid al-Haram",
+      "Masjid Quba",
+      "Masjid an-Nabawi",
+      "Masjid al-Aqsa"
+    ],
+    "options_bn": [
+      "মসজিদুল হারাম",
+      "মসজিদে কুবা",
+      "মসজিদে নববী",
+      "মসজিদুল আকসা"
+    ],
+    "correctIndex": 1,
+    "explanation": "Masjid Quba, built upon the Prophet's arrival near Madinah, is the first mosque built by Muslims.",
+    "explanation_bn": "হিজরতের সময় মদিনার উপকণ্ঠে নির্মিত মসজিদে কুবা ইসলামের প্রথম মসজিদ।"
+  },
+  {
+    "id": 117,
+    "category": "history",
+    "question": "Who was the third Caliph of Islam, known as Dhun-Nurayn?",
+    "question_bn": "ইসলামের তৃতীয় খলিফা যুন-নুরাইন কাকে বলা হয়?",
+    "options": [
+      "Abu Bakr (RA)",
+      "Umar (RA)",
+      "Uthman ibn Affan (RA)",
+      "Ali (RA)"
+    ],
+    "options_bn": [
+      "আবু বকর (রা.)",
+      "উমর (রা.)",
+      "উসমান ইবনে আফফান (রা.)",
+      "আলী (রা.)"
+    ],
+    "correctIndex": 2,
+    "explanation": "Uthman (RA) was called Dhun-Nurayn because he married two daughters of the Prophet (PBUH).",
+    "explanation_bn": "নবী (সা.)-এর দুই কন্যাকে বিয়ে করায় হযরত উসমান (রা.)-কে যুন-নুরাইন বলা হয়।"
+  },
+  {
+    "id": 118,
+    "category": "history",
+    "question": "Who was the fourth Caliph of Islam and cousin of Prophet Muhammad (PBUH)?",
+    "question_bn": "ইসলামের চতুর্থ খলিফা এবং নবী (সা.)-এর চাচাতো ভাই কে ছিলেন?",
+    "options": [
+      "Mu'awiyah (RA)",
+      "Ali ibn Abi Talib (RA)",
+      "Talhah (RA)",
+      "Abu Ubaidah (RA)"
+    ],
+    "options_bn": [
+      "মুয়াবিয়া (রা.)",
+      "আলী ইবনে আবি তালিব (রা.)",
+      "তালহা (রা.)",
+      "আবু উবাইদা (রা.)"
+    ],
+    "correctIndex": 1,
+    "explanation": "Ali ibn Abi Talib (RA) was the fourth Rashidun Caliph.",
+    "explanation_bn": "হযরত আলী (রা.) ছিলেন ইসলামের চতুর্থ খলিফা।"
+  },
+  {
+    "id": 119,
+    "category": "history",
+    "question": "What does the word Islam literally mean?",
+    "question_bn": "ইসলাম শব্দের আভিধানিক অর্থ কী?",
+    "options": [
+      "Peace and submission to Allah",
+      "Strength",
+      "Knowledge",
+      "Prayer"
+    ],
+    "options_bn": [
+      "শান্তি ও আল্লাহর কাছে আত্মসমর্পণ",
+      "শক্তি",
+      "জ্ঞান",
+      "প্রার্থনা"
+    ],
+    "correctIndex": 0,
+    "explanation": "Islam comes from the root s-l-m, meaning peace and willing submission to Allah.",
+    "explanation_bn": "ইসলাম অর্থ শান্তি এবং মহান আল্লাহর কাছে পূর্ণ আত্মসমর্পণ।"
+  },
+  {
+    "id": 120,
+    "category": "history",
+    "question": "What is the Zamzam well located near?",
+    "question_bn": "জমজম কূপ কোথায় অবস্থিত?",
+    "options": [
+      "Madinah",
+      "The Kaaba in Makkah",
+      "Arafat",
+      "Mina"
+    ],
+    "options_bn": [
+      "মদিনায়",
+      "মক্কার কাবা শরীফের নিকটে",
+      "আরাফাতে",
+      "মিনায়"
+    ],
+    "correctIndex": 1,
+    "explanation": "The blessed Zamzam well is located inside Masjid al-Haram near the Kaaba.",
+    "explanation_bn": "বরকতময় জমজম কূপ মক্কার মসজিদুল হারামে কাবা শরীফের পাশে অবস্থিত।"
+  }
 ]
