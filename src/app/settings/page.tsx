@@ -1,10 +1,17 @@
 "use client";
 
 import { useEffect, useRef, useState, type FormEvent } from "react";
-import { FiCheck, FiClock, FiGlobe, FiMapPin, FiNavigation, FiSearch } from "react-icons/fi";
+import { FiBell, FiCheck, FiClock, FiGlobe, FiMapPin, FiNavigation, FiSearch, FiSend } from "react-icons/fi";
 import { CITY_OPTIONS } from "../../lib/cities";
 import { AppSettings, defaultSettings, loadSettings, saveSettings } from "../../lib/settings";
 import { cancelReminder } from "../../lib/notifications";
+import {
+  getActivePushSubscription,
+  isPushSupported,
+  sendTestPush,
+  subscribeToPush,
+  unsubscribeFromPush
+} from "../../lib/pushClient";
 import { saveJSON } from "../../lib/storage";
 import { useLang } from "../../lib/i18n";
 import {
@@ -27,9 +34,18 @@ export default function SettingsPage() {
   const suppressNextLocationSearch = useRef(false);
   const [locationSavedBadge, setLocationSavedBadge] = useState(false);
   const lastSehriMarginRef = useRef<number>(defaultSettings.imsakOffsetMin);
+  const [pushSupported, setPushSupported] = useState(false);
+  const [pushEnabled, setPushEnabled] = useState(false);
+  const [pushBusy, setPushBusy] = useState(false);
+  const [pushMessage, setPushMessage] = useState<string>("");
 
   useEffect(() => {
     setSettings(loadSettings());
+    const supported = isPushSupported();
+    setPushSupported(supported);
+    if (supported) {
+      getActivePushSubscription().then((sub) => setPushEnabled(Boolean(sub)));
+    }
   }, []);
 
   useEffect(() => {
@@ -675,6 +691,132 @@ export default function SettingsPage() {
             )}
           </div>
         </div>
+      </section>
+
+      {/* Background Web Push (VAPID) */}
+      <section className="flex flex-col gap-4 rounded-3xl border border-brand-gold/20 bg-brand-deep/60 p-4 shadow-xl backdrop-blur sm:p-6">
+        <div className="flex items-start justify-between gap-4">
+          <div className="flex items-start gap-3">
+            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-brand-gold/15 text-brand-gold ring-1 ring-brand-gold/30">
+              <FiBell className="h-4 w-4" />
+            </span>
+            <div>
+              <div className="flex flex-wrap items-center gap-2">
+                <h2 className="text-base font-semibold text-white sm:text-lg">
+                  {lang === "bn" ? "ব্যাকগ্রাউন্ড ওয়েব পুশ" : "Background Push Notifications"}
+                </h2>
+                <span
+                  className={`rounded-full px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider ${
+                    pushEnabled
+                      ? "border border-brand-teal/40 bg-brand-teal/15 text-brand-teal"
+                      : "border border-white/10 bg-white/5 text-slate-400"
+                  }`}
+                >
+                  {pushEnabled
+                    ? lang === "bn"
+                      ? "চালু"
+                      : "Active"
+                    : lang === "bn"
+                      ? "বন্ধ"
+                      : "Off"}
+                </span>
+              </div>
+              <p className="mt-0.5 text-xs leading-relaxed text-slate-400">
+                {lang === "bn"
+                  ? "অ্যাপ বন্ধ থাকলেও ইফতার ও নামাজের রিমাইন্ডার পেতে ব্যাকগ্রাউন্ড পুশ চালু করুন।"
+                  : "Receive Iftar and prayer reminders even when the app is closed."}
+              </p>
+            </div>
+          </div>
+
+          <button
+            type="button"
+            disabled={!pushSupported || pushBusy}
+            aria-pressed={pushEnabled}
+            aria-label={lang === "bn" ? "ব্যাকগ্রাউন্ড পুশ চালু বা বন্ধ করুন" : "Toggle background push"}
+            onClick={async () => {
+              setPushBusy(true);
+              setPushMessage("");
+              if (pushEnabled) {
+                await unsubscribeFromPush();
+                setPushEnabled(false);
+                setPushMessage(
+                  lang === "bn" ? "ব্যাকগ্রাউন্ড পুশ বন্ধ করা হয়েছে।" : "Background push disabled."
+                );
+              } else {
+                const res = await subscribeToPush(settings, lang);
+                if (res.ok) {
+                  setPushEnabled(true);
+                  setPushMessage(
+                    lang === "bn"
+                      ? "ব্যাকগ্রাউন্ড পুশ সফলভাবে চালু হয়েছে!"
+                      : "Background push enabled successfully!"
+                  );
+                } else {
+                  setPushMessage(res.error || "Could not enable push.");
+                }
+              }
+              setPushBusy(false);
+            }}
+            className={`relative inline-flex h-7 w-14 shrink-0 items-center rounded-full border px-1 transition disabled:opacity-40 ${
+              pushEnabled
+                ? "border-brand-teal/60 bg-brand-teal/25"
+                : "border-white/15 bg-brand-deep/80"
+            }`}
+          >
+            <span
+              className={`h-5 w-5 rounded-full transition ${
+                pushEnabled ? "translate-x-7 bg-brand-teal" : "translate-x-0 bg-slate-400"
+              }`}
+            />
+          </button>
+        </div>
+
+        {(pushEnabled || pushMessage || !pushSupported) && (
+          <div className="flex flex-wrap items-center justify-between gap-3 border-t border-white/10 pt-3">
+            <div className="min-w-0 flex-1">
+              {!pushSupported ? (
+                <p className="text-xs text-amber-300/90">
+                  {lang === "bn"
+                    ? "এই ব্রাউজারে Web Push সাপোর্ট নেই (iPhone-এ প্রথমে Home Screen-এ Install করুন)।"
+                    : "Web Push is not supported in this browser (on iPhone, install to Home Screen first)."}
+                </p>
+              ) : pushMessage ? (
+                <p className="text-xs font-medium text-brand-sand">{pushMessage}</p>
+              ) : (
+                <p className="text-xs text-slate-400">
+                  {lang === "bn"
+                    ? "সাবস্ক্রিপশন সক্রিয় আছে — টেস্ট করে যাচাই করুন।"
+                    : "Subscription is active — send a test notification to verify."}
+                </p>
+              )}
+            </div>
+
+            {pushEnabled && (
+              <button
+                type="button"
+                disabled={pushBusy}
+                onClick={async () => {
+                  setPushBusy(true);
+                  setPushMessage("");
+                  const res = await sendTestPush(lang);
+                  setPushMessage(
+                    res.ok
+                      ? lang === "bn"
+                        ? "টেস্ট পুশ পাঠানো হয়েছে! আপনার নোটিফিকেশন দেখুন।"
+                        : "Test push sent! Check your notifications."
+                      : res.error || "Test push failed."
+                  );
+                  setPushBusy(false);
+                }}
+                className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-brand-teal/40 bg-brand-teal/15 px-4 py-1.5 text-xs font-semibold text-brand-teal transition hover:bg-brand-teal/25 disabled:opacity-40"
+              >
+                <FiSend className="h-3.5 w-3.5" />
+                <span>{lang === "bn" ? "টেস্ট পুশ পাঠান" : "Send Test Push"}</span>
+              </button>
+            )}
+          </div>
+        )}
       </section>
 
       {/* Language Section */}

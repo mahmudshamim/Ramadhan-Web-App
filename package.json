@@ -22,12 +22,14 @@
     "react": "latest",
     "react-dom": "latest",
     "react-icons": "latest",
-    "react-leaflet": "5.0.0"
+    "react-leaflet": "5.0.0",
+    "web-push": "^4.0.0"
   },
   "devDependencies": {
     "@types/node": "latest",
     "@types/react": "latest",
     "@types/react-dom": "latest",
+    "@types/web-push": "^3.6.4",
     "autoprefixer": "10.4.20",
     "eslint": "latest",
     "eslint-config-next": "latest",

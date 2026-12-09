@@ -7,6 +7,7 @@ import HeroCompanionPanel from "./HeroCompanionPanel";
 import { FiMoon, FiSunrise, FiSunset, FiMapPin, FiChevronRight } from "react-icons/fi";
 import { applyPrayerAdjustment, fetchPrayerTimes, toLocalDateTime, formatTo12Hour, shiftTime, type PrayerTimes } from "../lib/prayerTime";
 import { scheduleIftarReminder, cancelReminder, getReminderStatus, restoreReminder } from "../lib/notifications";
+import { getActivePushSubscription, isPushSupported, subscribeToPush } from "../lib/pushClient";
 import { loadJSON, saveJSON } from "../lib/storage";
 import { loadOfflineJSON, saveOfflineJSON } from "../lib/offlineData";
 import { AppSettings, defaultSettings, loadSettings, saveSettings } from "../lib/settings";
@@ -385,6 +386,38 @@ export default function HomeClient() {
     }
   }, [mounted, adjustedTodayTimes.Maghrib, adjustedTomorrowTimes.Maghrib, reminderOffset, lang]);
 
+  // Auto-subscribe to VAPID background push when permission is already granted,
+  // or gently prompt first-time visitors once on Home so they don't have to hunt in Settings.
+  useEffect(() => {
+    if (!mounted || !isPushSupported()) return;
+    const settings = loadSettings();
+    if (settings.iftarAlertEnabled === false) return;
+
+    if (Notification.permission === "granted") {
+      getActivePushSubscription().then((sub) => {
+        if (!sub) {
+          void subscribeToPush(settings, lang);
+        }
+      });
+      return;
+    }
+
+    if (Notification.permission === "default") {
+      const alreadyPrompted = loadJSON<boolean>("rramadhan_push_auto_prompted");
+      if (!alreadyPrompted) {
+        const timer = window.setTimeout(() => {
+          setShowPermissionModal((currentlyOpen) => {
+            if (currentlyOpen) return true;
+            setPermissionType("notification");
+            saveJSON("rramadhan_push_auto_prompted", true);
+            return true;
+          });
+        }, 4000);
+        return () => window.clearTimeout(timer);
+      }
+    }
+  }, [mounted, lang]);
+
   const handleReminder = async () => {
     if (reminderSet) {
       cancelReminder();
@@ -426,6 +459,9 @@ export default function HomeClient() {
       const currentSettings = loadSettings();
       if (currentSettings.iftarAlertEnabled === false) {
         saveSettings({ ...currentSettings, iftarAlertEnabled: true });
+      }
+      if (isPushSupported()) {
+        void subscribeToPush(currentSettings, lang);
       }
       const timeStr = new Date(result.scheduledFor).toLocaleTimeString([], {
         hour: "numeric",
