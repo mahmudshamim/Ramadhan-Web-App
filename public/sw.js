@@ -1,10 +1,11 @@
-const CACHE_VERSION = "v11";
+const CACHE_VERSION = "v12";
 const CACHE_NAME = `rramadhan-static-${CACHE_VERSION}`;
 const RUNTIME_CACHE = `rramadhan-runtime-${CACHE_VERSION}`;
 
 const STATIC_ASSETS = [
   "/",
   "/calendar",
+  "/journey",
   "/dashboard",
   "/duas",
   "/quran",

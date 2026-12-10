@@ -37,6 +37,7 @@ const navItems: NavItem[] = [
     key: "menu_ibadah",
     children: [
       { key: "calendar", href: "/calendar" },
+      { key: "journey", href: "/journey" },
       { key: "quran", href: "/quran" },
       { key: "duas", href: "/duas" },
       { key: "names", href: "/names" },
@@ -68,6 +69,7 @@ const mobileMoreItems = navItems
   .flatMap((item) => item.children ?? [item])
   .filter((item) => item.href && !mobilePrimaryPaths.has(item.href));
 const mobileMoreIcons: Record<string, IconType> = {
+  journey: FiCalendar,
   duas: FiHeart,
   names: FiStar,
   tasbih: FiSun,
@@ -234,8 +236,8 @@ export default function NavBar() {
             role="dialog"
             aria-modal="true"
             aria-label={t("nav.more")}
-            className="absolute inset-x-0 max-h-[70dvh] overflow-y-auto rounded-t-2xl border border-brand-gold/15 bg-brand-deep/98 p-5 pb-6 shadow-2xl backdrop-blur-xl"
-            style={{ bottom: "calc(4rem + env(safe-area-inset-bottom))" }}
+            className="absolute inset-x-3 max-h-[70dvh] overflow-y-auto rounded-3xl border border-white/15 bg-brand-deep/85 p-5 pb-6 shadow-[0_20px_50px_rgba(0,0,0,0.65)] backdrop-blur-2xl"
+            style={{ bottom: "calc(5.5rem + env(safe-area-inset-bottom))" }}
           >
             <div className="mb-4 flex items-center justify-between">
               <h2 className="text-base font-semibold text-brand-sand">{t("nav.more")}</h2>
@@ -273,35 +275,49 @@ export default function NavBar() {
         </div>
       )}
 
-      <div className="fixed inset-x-0 bottom-0 z-50 border-t border-brand-gold/15 bg-brand-deep/95 px-1 pb-[env(safe-area-inset-bottom)] backdrop-blur-xl lg:hidden">
-        <nav aria-label={t("nav.mobileLabel")} className="mx-auto grid min-h-16 max-w-xl grid-cols-5">
-          {mobilePrimaryItems.map((item) => {
-            const Icon = item.icon;
-            const isActive = pathname === item.href;
-            return (
-              <Link
-                key={item.key}
-                href={item.href}
-                aria-current={isActive ? "page" : undefined}
-                className={`flex min-w-0 flex-col items-center justify-center gap-1 px-1 py-2 text-[10px] transition ${isActive ? "text-brand-gold" : "text-slate-400 hover:text-brand-sand"}`}
-              >
-                <Icon className={`h-5 w-5 ${isActive ? "-translate-y-0.5" : ""}`} />
-                <span className="max-w-full truncate">{t(`nav.${item.key}`)}</span>
-              </Link>
-            );
-          })}
-          <button
-            type="button"
-            aria-expanded={isMenuOpen}
-            aria-controls="mobile-more-menu"
-            onClick={() => setIsMenuOpen(!isMenuOpen)}
-            className={`flex min-w-0 flex-col items-center justify-center gap-1 px-1 py-2 text-[10px] transition ${isMoreActive || isMenuOpen ? "text-brand-gold" : "text-slate-400 hover:text-brand-sand"}`}
-          >
-            <FiGrid className="h-5 w-5" />
-            <span className="max-w-full truncate">{t("nav.more")}</span>
-          </button>
-        </nav>
-      </div>
+      {/* Floating Liquid Glass Bottom Nav (Mobile) */}
+      <nav
+        aria-label={t("nav.mobileLabel")}
+        className="fixed bottom-3 left-3 right-3 z-[70] mx-auto grid max-w-sm grid-cols-5 items-center gap-1 rounded-full border border-white/25 bg-white/[0.09] p-1.5 shadow-[0_12px_40px_rgba(0,0,0,0.5),inset_0_1px_1px_rgba(255,255,255,0.3)] backdrop-blur-2xl backdrop-saturate-150 lg:hidden"
+        style={{ marginBottom: "env(safe-area-inset-bottom)" }}
+      >
+        {mobilePrimaryItems.map((item) => {
+          const Icon = item.icon;
+          const isActive = pathname === item.href;
+          return (
+            <Link
+              key={item.key}
+              href={item.href}
+              onClick={() => setIsMenuOpen(false)}
+              aria-current={isActive ? "page" : undefined}
+              className={`flex min-w-0 flex-col items-center justify-center gap-0.5 rounded-full px-1 py-2 text-[9px] font-semibold tracking-tight transition-all active:scale-95 ${
+                isActive
+                  ? "!text-brand-gold bg-white/15 ring-1 ring-white/25 shadow-[inset_0_1px_1px_rgba(255,255,255,0.25)]"
+                  : "!text-white/75 hover:bg-white/10 hover:!text-white"
+              }`}
+            >
+              <Icon className={`h-[18px] w-[18px] transition-transform ${isActive ? "scale-110" : ""}`} />
+              <span className="max-w-full truncate">
+                {item.key === "dashboard" && lang === "en" ? "Stats" : t(`nav.${item.key}`)}
+              </span>
+            </Link>
+          );
+        })}
+        <button
+          type="button"
+          aria-expanded={isMenuOpen}
+          aria-controls="mobile-more-menu"
+          onClick={() => setIsMenuOpen(!isMenuOpen)}
+          className={`flex min-w-0 flex-col items-center justify-center gap-0.5 rounded-full px-1 py-2 text-[9px] font-semibold tracking-tight transition-all active:scale-95 ${
+            isMoreActive || isMenuOpen
+              ? "bg-white/15 text-brand-gold ring-1 ring-white/25 shadow-[inset_0_1px_1px_rgba(255,255,255,0.25)]"
+              : "text-white/75 hover:bg-white/10 hover:text-white"
+          }`}
+        >
+          <FiGrid className={`h-[18px] w-[18px] transition-transform ${isMoreActive || isMenuOpen ? "scale-110" : ""}`} />
+          <span className="max-w-full truncate">{t("nav.more")}</span>
+        </button>
+      </nav>
     </>
   );
 }

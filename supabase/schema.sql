@@ -53,3 +53,111 @@ create policy "Users can manage own push subscriptions"
   to authenticated
   using ((select auth.uid()) = user_id)
   with check ((select auth.uid()) = user_id);
+
+-- Community Verified Mosques, Taraweeh & Free Iftar Locations
+create table if not exists public.community_places (
+  id uuid primary key default gen_random_uuid(),
+  name text not null,
+  category text not null check (category in ('mosque', 'taraweeh', 'free_iftar', 'free_sehri', 'charity_event')),
+  lat double precision not null,
+  lon double precision not null,
+  address text,
+  taraweeh_time text,
+  iftar_note text,
+  event_date date,
+  distribution_time text,
+  google_maps_url text,
+  contact_phone text,
+  photo_url text,
+  availability_status text not null default 'available' check (availability_status in ('available', 'limited', 'almost_finished', 'completed')),
+  iftar_menu text,
+  available_for text not null default 'everyone' check (available_for in ('everyone', 'students', 'travelers')),
+  volunteer_needed boolean not null default false,
+  status text not null default 'pending' check (status in ('pending', 'approved', 'rejected')),
+  confirmations integer not null default 1,
+  reports integer not null default 0,
+  submitted_by uuid references auth.users (id) on delete set null,
+  created_at timestamptz not null default now()
+);
+
+alter table public.community_places
+  add column if not exists reports integer not null default 0,
+  add column if not exists event_date date,
+  add column if not exists distribution_time text,
+  add column if not exists google_maps_url text,
+  add column if not exists contact_phone text,
+  add column if not exists photo_url text,
+  add column if not exists availability_status text not null default 'available',
+  add column if not exists iftar_menu text,
+  add column if not exists available_for text not null default 'everyone',
+  add column if not exists volunteer_needed boolean not null default false;
+
+alter table public.community_places drop constraint if exists community_places_category_check;
+alter table public.community_places
+  add constraint community_places_category_check
+  check (category in ('mosque', 'taraweeh', 'free_iftar', 'free_sehri', 'charity_event'));
+
+alter table public.community_places drop constraint if exists community_places_availability_status_check;
+alter table public.community_places
+  add constraint community_places_availability_status_check
+  check (availability_status in ('available', 'limited', 'almost_finished', 'completed'));
+
+create table if not exists public.community_place_feedback (
+  id uuid primary key default gen_random_uuid(),
+  place_id uuid references public.community_places (id) on delete cascade,
+  flag_type text not null check (flag_type in ('green', 'red', 'thank_you')),
+  comment text,
+  created_at timestamptz not null default now()
+);
+
+alter table public.community_place_feedback drop constraint if exists community_place_feedback_flag_type_check;
+alter table public.community_place_feedback
+  add constraint community_place_feedback_flag_type_check
+  check (flag_type in ('green', 'red', 'thank_you'));
+alter table public.community_place_feedback alter column place_id drop not null;
+
+alter table public.community_place_feedback enable row level security;
+grant select on public.community_place_feedback to anon, authenticated;
+
+drop policy if exists "Anyone can read place feedback" on public.community_place_feedback;
+create policy "Anyone can read place feedback"
+  on public.community_place_feedback for select
+  to anon, authenticated
+  using (true);
+
+alter table public.community_places enable row level security;
+
+grant select on public.community_places to anon, authenticated;
+grant insert on public.community_places to authenticated;
+
+drop policy if exists "Anyone can read approved community places" on public.community_places;
+create policy "Anyone can read approved community places"
+  on public.community_places for select
+  to anon, authenticated
+  using (status = 'approved');
+
+drop policy if exists "Authenticated users can submit community places" on public.community_places;
+create policy "Authenticated users can submit community places"
+  on public.community_places for insert
+  to authenticated
+  with check ((select auth.uid()) = submitted_by or submitted_by is null);
+
+-- Global Moderation Settings (Auto Mode Toggle)
+create table if not exists public.app_moderation_settings (
+  id text primary key default 'default',
+  auto_approve boolean not null default false,
+  updated_at timestamptz not null default now()
+);
+
+insert into public.app_moderation_settings (id, auto_approve)
+values ('default', false)
+on conflict (id) do nothing;
+
+alter table public.app_moderation_settings enable row level security;
+grant select on public.app_moderation_settings to anon, authenticated;
+
+drop policy if exists "Anyone can read moderation settings" on public.app_moderation_settings;
+create policy "Anyone can read moderation settings"
+  on public.app_moderation_settings for select
+  to anon, authenticated
+  using (true);

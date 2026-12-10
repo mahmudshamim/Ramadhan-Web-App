@@ -4,7 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import HeroCompanionPanel from "./HeroCompanionPanel";
-import { FiMoon, FiSunrise, FiSunset, FiMapPin, FiChevronRight } from "react-icons/fi";
+import { FiMoon, FiSunrise, FiSunset, FiMapPin, FiChevronRight, FiGift, FiPlus, FiHeart, FiNavigation } from "react-icons/fi";
 import { applyPrayerAdjustment, fetchPrayerTimes, toLocalDateTime, formatTo12Hour, shiftTime, type PrayerTimes } from "../lib/prayerTime";
 import { scheduleIftarReminder, cancelReminder, getReminderStatus, restoreReminder } from "../lib/notifications";
 import { getActivePushSubscription, isPushSupported, subscribeToPush } from "../lib/pushClient";
@@ -685,6 +685,128 @@ export default function HomeClient() {
           </p>
         </div>
       </div>
+
+      {/* Iftar Near Me – Share. Find. Help. */}
+      <section className="relative overflow-hidden rounded-[2rem] border border-emerald-400/40 bg-gradient-to-br from-emerald-950/90 via-brand-deep/95 to-brand-emerald/75 p-6 shadow-[0_20px_56px_rgba(0,0,0,0.45)] backdrop-blur-xl sm:p-8">
+        <div className="pointer-events-none absolute -right-12 -top-12 h-48 w-48 rounded-full bg-emerald-400/15 blur-3xl" />
+        <div className="pointer-events-none absolute -bottom-12 left-1/4 h-40 w-40 rounded-full bg-brand-gold/15 blur-3xl" />
+
+        <div className="relative z-10 flex flex-col gap-6">
+          <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
+            <div className="flex items-start gap-4">
+              <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl border border-emerald-400/40 bg-emerald-500/20 text-emerald-300 shadow-[0_0_24px_rgba(52,211,153,0.25)]">
+                <FiGift className="h-7 w-7" />
+              </div>
+              <div>
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-400/45 bg-emerald-500/20 px-3 py-0.5 text-[10px] font-bold uppercase tracking-[0.22em] text-emerald-200">
+                    <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-emerald-300" />
+                    {lang === "bn" ? "রমজান কমিউনিটি" : "Ramadan Community"}
+                  </span>
+                  <span className="rounded-full border border-brand-gold/35 bg-brand-gold/10 px-3 py-0.5 text-[10px] font-bold uppercase tracking-[0.18em] text-brand-gold">
+                    Share. Find. Help.
+                  </span>
+                </div>
+                <h2 className="mt-2 font-display text-2xl font-bold text-white sm:text-3xl">
+                  {lang === "bn"
+                    ? "Iftar Near Me – খুঁজুন, শেয়ার করুন, সাহায্য করুন"
+                    : "Iftar Near Me – Share. Find. Help."}
+                </h2>
+                <p className="mt-1 max-w-2xl text-xs leading-relaxed text-slate-300 sm:text-sm">
+                  {lang === "bn"
+                    ? "আজ ও আগামীকাল কোথায় ফ্রি ইফতার হচ্ছে লাইভ স্ট্যাটাসসহ দেখুন, আপনার এলাকার আয়োজন যোগ করুন এবং স্বেচ্ছাসেবক হিসেবে পাশে দাঁড়ান।"
+                    : "Discover live free Iftar spots near you with real-time availability, share local initiatives, and support organizers."}
+                </p>
+              </div>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2.5 md:shrink-0">
+              <Link
+                href="/nearby?tab=free_iftar"
+                className="inline-flex flex-1 items-center justify-center gap-2 rounded-full border border-brand-teal bg-brand-teal px-5 py-3 text-xs font-bold uppercase tracking-wider text-brand-deep shadow-[0_0_24px_rgba(102,195,177,0.35)] transition hover:scale-[1.02] hover:opacity-90 sm:flex-none"
+              >
+                <FiMapPin className="h-4 w-4" />
+                <span>{lang === "bn" ? "ফ্রি ইফতার দেখুন" : "Explore Iftar"}</span>
+              </Link>
+              <Link
+                href="/nearby?submit=free_iftar"
+                className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-full border border-brand-gold/45 bg-brand-gold/15 px-5 py-3 text-xs font-bold uppercase tracking-wider text-brand-gold transition hover:bg-brand-gold hover:text-brand-deep sm:flex-none"
+              >
+                <FiPlus className="h-4 w-4" />
+                <span>{lang === "bn" ? "ইফতার যোগ করুন" : "Add Free Iftar"}</span>
+              </Link>
+            </div>
+          </div>
+
+          <div className="grid gap-3 sm:grid-cols-3">
+            <Link
+              href="/nearby?tab=free_iftar"
+              className="group rounded-2xl border border-white/10 bg-brand-deep/65 p-4 transition hover:border-emerald-400/45 hover:bg-brand-deep/85"
+            >
+              <div className="flex items-center justify-between">
+                <span className="inline-flex h-8 w-8 items-center justify-center rounded-xl bg-emerald-500/15 text-emerald-300">
+                  <FiNavigation className="h-4 w-4" />
+                </span>
+                <span className="text-[10px] font-bold uppercase tracking-wider text-emerald-300">
+                  {lang === "bn" ? "লাইভ ম্যাপ" : "Live Map"}
+                </span>
+              </div>
+              <h3 className="mt-3 text-sm font-bold text-white group-hover:text-emerald-200">
+                {lang === "bn" ? "Find • আজকের ফ্রি ইফতার" : "Find • Today's Free Iftar"}
+              </h3>
+              <p className="mt-1 text-xs text-slate-400">
+                {lang === "bn"
+                  ? "Available, Limited ও Completed স্ট্যাটাসসহ কাছের ম্যাপ ও মেনু দেখুন।"
+                  : "Check Available, Limited, or Completed status, menu, and Google Maps directions."}
+              </p>
+            </Link>
+
+            <Link
+              href="/nearby?submit=free_iftar"
+              className="group rounded-2xl border border-white/10 bg-brand-deep/65 p-4 transition hover:border-brand-gold/45 hover:bg-brand-deep/85"
+            >
+              <div className="flex items-center justify-between">
+                <span className="inline-flex h-8 w-8 items-center justify-center rounded-xl bg-brand-gold/15 text-brand-gold">
+                  <FiPlus className="h-4 w-4" />
+                </span>
+                <span className="text-[10px] font-bold uppercase tracking-wider text-brand-gold">
+                  {lang === "bn" ? "সবার জন্য" : "Open to All"}
+                </span>
+              </div>
+              <h3 className="mt-3 text-sm font-bold text-white group-hover:text-brand-gold">
+                {lang === "bn" ? "Share • আয়োজন যুক্ত করুন" : "Share • Post an Initiative"}
+              </h3>
+              <p className="mt-1 text-xs text-slate-400">
+                {lang === "bn"
+                  ? "মসজিদ, মাদ্রাসা, সংগঠন বা ব্যক্তিগত উদ্যোগ ও আসল ছবি শেয়ার করুন।"
+                  : "Mosques, madrasas, student groups, or individuals can post with real photos."}
+              </p>
+            </Link>
+
+            <Link
+              href="/nearby?tab=free_iftar#thank-you-wall"
+              className="group rounded-2xl border border-white/10 bg-brand-deep/65 p-4 transition hover:border-brand-teal/45 hover:bg-brand-deep/85"
+            >
+              <div className="flex items-center justify-between">
+                <span className="inline-flex h-8 w-8 items-center justify-center rounded-xl bg-brand-teal/15 text-brand-teal">
+                  <FiHeart className="h-4 w-4" />
+                </span>
+                <span className="text-[10px] font-bold uppercase tracking-wider text-brand-teal">
+                  {lang === "bn" ? "কমিউনিটি" : "Community"}
+                </span>
+              </div>
+              <h3 className="mt-3 text-sm font-bold text-white group-hover:text-brand-teal">
+                {lang === "bn" ? "Help • ভলান্টিয়ার ও ধন্যবাদ" : "Help • Verify & Thank You"}
+              </h3>
+              <p className="mt-1 text-xs text-slate-400">
+                {lang === "bn"
+                  ? "তথ্য যাচাই করুন, WhatsApp-এ শেয়ার করুন ও আয়োজকদের জন্য দোয়া লিখুন।"
+                  : "Verify spots with Green/Red flags, volunteer, and leave Dua on the Thank You Wall."}
+              </p>
+            </Link>
+          </div>
+        </div>
+      </section>
 
       <section className="relative overflow-hidden rounded-3xl border border-brand-gold/30 bg-brand-deep/70 p-6 shadow-xl">
         {/* Decorative Frame */}
