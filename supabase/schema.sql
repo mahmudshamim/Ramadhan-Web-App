@@ -107,8 +107,16 @@ create table if not exists public.community_place_feedback (
   place_id uuid references public.community_places (id) on delete cascade,
   flag_type text not null check (flag_type in ('green', 'red', 'thank_you')),
   comment text,
+  sender_name text,
+  sender_area text,
+  ameen_count integer not null default 0,
   created_at timestamptz not null default now()
 );
+
+alter table public.community_place_feedback
+  add column if not exists sender_name text,
+  add column if not exists sender_area text,
+  add column if not exists ameen_count integer not null default 0;
 
 alter table public.community_place_feedback drop constraint if exists community_place_feedback_flag_type_check;
 alter table public.community_place_feedback
@@ -118,6 +126,7 @@ alter table public.community_place_feedback alter column place_id drop not null;
 
 alter table public.community_place_feedback enable row level security;
 grant select on public.community_place_feedback to anon, authenticated;
+grant all on public.community_place_feedback to service_role;
 
 drop policy if exists "Anyone can read place feedback" on public.community_place_feedback;
 create policy "Anyone can read place feedback"
@@ -129,6 +138,7 @@ alter table public.community_places enable row level security;
 
 grant select on public.community_places to anon, authenticated;
 grant insert on public.community_places to authenticated;
+grant all on public.community_places to service_role;
 
 drop policy if exists "Anyone can read approved community places" on public.community_places;
 create policy "Anyone can read approved community places"
@@ -155,6 +165,7 @@ on conflict (id) do nothing;
 
 alter table public.app_moderation_settings enable row level security;
 grant select on public.app_moderation_settings to anon, authenticated;
+grant all on public.app_moderation_settings to service_role;
 
 drop policy if exists "Anyone can read moderation settings" on public.app_moderation_settings;
 create policy "Anyone can read moderation settings"

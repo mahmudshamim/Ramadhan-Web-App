@@ -6,11 +6,17 @@ import "leaflet/dist/leaflet.css";
 import L from "leaflet";
 import { useLang } from "../lib/i18n";
 
-function ChangeView({ center }: { center: [number, number] }) {
+function ChangeView({ center, places }: { center: [number, number]; places: MapPlace[] }) {
   const map = useMap();
   useEffect(() => {
-    map.setView(center);
-  }, [center, map]);
+    // If filtered to a small set (e.g. Free Iftar) and pins are outside immediate zoom, fit bounds
+    if (places.length > 0 && places.length <= 12) {
+      const bounds = L.latLngBounds([center, ...places.map((p) => [p.lat, p.lon] as [number, number])]);
+      map.fitBounds(bounds, { padding: [45, 45], maxZoom: 14, animate: true });
+    } else {
+      map.setView(center);
+    }
+  }, [center, places, map]);
   return null;
 }
 
@@ -105,7 +111,7 @@ export default function Map({ center, places }: MapProps) {
         className="h-full w-full"
         style={{ height: "100%", width: "100%" }}
       >
-        <ChangeView center={center} />
+        <ChangeView center={center} places={places} />
         <TileLayer
           attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
           url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
@@ -123,6 +129,7 @@ export default function Map({ center, places }: MapProps) {
             key={`${place.type}-${place.id}`}
             position={[place.lat, place.lon]}
             icon={getIcon(place.type)}
+            zIndexOffset={place.type === "free_iftar" ? 1000 : place.verified ? 500 : 0}
           >
             <Popup>
               <div className="min-w-[210px] max-w-[260px] space-y-1.5 font-sans">

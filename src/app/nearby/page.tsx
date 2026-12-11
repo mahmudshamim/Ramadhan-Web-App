@@ -23,6 +23,8 @@ import {
   FiRefreshCw,
   FiSearch,
   FiShare2,
+  FiThumbsDown,
+  FiThumbsUp,
   FiUsers,
   FiX
 } from "react-icons/fi";
@@ -83,6 +85,7 @@ type Place = {
   confirmations?: number;
   reports?: number;
   reviews?: PlaceReview[];
+  createdAt?: string;
 };
 
 type CommunityRow = {
@@ -106,6 +109,7 @@ type CommunityRow = {
   confirmations?: number;
   reports?: number;
   reviews?: PlaceReview[];
+  created_at?: string;
 };
 
 type OverpassElement = {
@@ -116,10 +120,7 @@ type OverpassElement = {
   tags?: Record<string, string>;
 };
 
-const OVERPASS_ENDPOINTS = [
-  "https://overpass-api.de/api/interpreter",
-  "https://overpass.kumi.systems/api/interpreter"
-];
+const OSM_CACHE_KEY = "rramadhan_nearby_osm_cache_v1";
 
 function calculateDistance(lat1: number, lon1: number, lat2: number, lon2: number) {
   const R = 6371;
@@ -138,6 +139,9 @@ type ThankYouNote = {
   id: string;
   place_id?: string | null;
   comment: string;
+  sender_name?: string | null;
+  sender_area?: string | null;
+  ameen_count?: number;
   created_at: string;
 };
 
@@ -204,13 +208,23 @@ export default function NearbyPage() {
   const [error, setError] = useState<string | null>(null);
   const [activeTab, setActiveTab] = useState<"all" | PlaceType>("all");
   const [whenFilter, setWhenFilter] = useState<"all" | "today" | "tomorrow" | "day_after">("all");
+  const [selectedDateIso, setSelectedDateIso] = useState<string | null>(null);
+  const [statusFilter, setStatusFilter] = useState<"all" | "available" | "limited">("all");
+  const [sortBy, setSortBy] = useState<"recent" | "nearest" | "verified">("recent");
+  const [visibleCount, setVisibleCount] = useState(9);
+  const [loadingMore, setLoadingMore] = useState(false);
+  const [selectedPlace, setSelectedPlace] = useState<Place | null>(null);
   const [happeningNowOnly, setHappeningNowOnly] = useState(false);
   const [radiusKm, setRadiusKm] = useState<2 | 5 | 10>(5);
   const [searchQuery, setSearchQuery] = useState("");
   const [flaggedIds, setFlaggedIds] = useState<Record<string, "green" | "red">>({});
   const [thankYouNotes, setThankYouNotes] = useState<ThankYouNote[]>([]);
   const [thankYouInput, setThankYouInput] = useState("");
+  const [thankYouSenderName, setThankYouSenderName] = useState("");
+  const [thankYouSenderArea, setThankYouSenderArea] = useState("");
   const [thankYouPlaceId, setThankYouPlaceId] = useState("");
+  const [thankYouFilterPlaceId, setThankYouFilterPlaceId] = useState("");
+  const [ameenClickedIds, setAmeenClickedIds] = useState<Record<string, boolean>>({});
   const [thankYouPosting, setThankYouPosting] = useState(false);
   const [posterPlace, setPosterPlace] = useState<PosterPlace | null>(null);
 
@@ -360,6 +374,7 @@ export default function NearbyPage() {
         confirmations: row.confirmations ?? 1,
         reports: row.reports ?? 0,
         reviews: row.reviews ?? [],
+        createdAt: row.created_at,
         distance: calculateDistance(lat, lon, row.lat, row.lon)
       }));
       setCommunityPlaces(mapped);
@@ -374,44 +389,46 @@ export default function NearbyPage() {
       setError(null);
 
       const [lat, lon] = coords;
-      const radiusMeters = radius * 1000;
+      const cacheKey = `${lat.toFixed(2)},${lon.toFixed(2)},${radius}`;
 
-      const query = `
-        [out:json][timeout:25];
-        (
-          nwr["amenity"="place_of_worship"]["religion"="muslim"](around:${radiusMeters},${lat},${lon});
-          nwr["building"="mosque"](around:${radiusMeters},${lat},${lon});
-          nwr["diet:halal"="yes"](around:${radiusMeters},${lat},${lon});
-          nwr["cuisine"~"halal",i](around:${radiusMeters},${lat},${lon});
-        );
-        out center;
-      `;
+      // Load cached OSM results immediately if available
+      let hasCached = false;
+      try {
+        const raw = localStorage.getItem(OSM_CACHE_KEY);
+        if (raw) {
+          const parsedCache = JSON.parse(raw) as { key?: string; places?: Place[] };
+          if (parsedCache.key === cacheKey && Array.isArray(parsedCache.places) && parsedCache.places.length > 0) {
+            setOsmPlaces(parsedCache.places);
+            hasCached = true;
+          }
+        }
+      } catch {
+        // Ignore cache read error
+      }
 
       let elements: OverpassElement[] | null = null;
-      for (const endpoint of OVERPASS_ENDPOINTS) {
-        try {
-          const response = await fetch(endpoint, {
-            method: "POST",
-            headers: { "Content-Type": "application/x-www-form-urlencoded;charset=UTF-8" },
-            body: `data=${encodeURIComponent(query)}`
-          });
-          if (!response.ok) continue;
-          const data = (await response.json()) as { elements?: OverpassElement[] };
+      try {
+        const res = await fetch(
+          `/api/nearby/osm?lat=${encodeURIComponent(lat)}&lon=${encodeURIComponent(lon)}&radius=${encodeURIComponent(radius)}`
+        );
+        if (res.ok) {
+          const data = (await res.json()) as { elements?: OverpassElement[] };
           if (Array.isArray(data.elements)) {
             elements = data.elements;
-            break;
           }
-        } catch {
-          // Try next mirror
         }
+      } catch {
+        // Fallback handled below
       }
 
       if (!elements) {
-        setError(
-          lang === "bn"
-            ? "ম্যাপ সার্ভার থেকে তথ্য আনতে সমস্যা হয়েছে। আবার চেষ্টা করুন।"
-            : "Could not reach map servers. Please try again."
-        );
+        if (!hasCached) {
+          setError(
+            lang === "bn"
+              ? "ম্যাপ সার্ভার থেকে তথ্য আনতে সমস্যা হয়েছে। আবার চেষ্টা করুন।"
+              : "Could not reach map servers. Please try again."
+          );
+        }
         setLoading(false);
         return;
       }
@@ -456,6 +473,11 @@ export default function NearbyPage() {
 
       parsed.sort((a, b) => (a.distance ?? 0) - (b.distance ?? 0));
       setOsmPlaces(parsed);
+      try {
+        localStorage.setItem(OSM_CACHE_KEY, JSON.stringify({ key: cacheKey, places: parsed }));
+      } catch {
+        // Ignore storage quota errors
+      }
       setLoading(false);
     },
     [lang]
@@ -469,7 +491,7 @@ export default function NearbyPage() {
 
   const allPlaces = useMemo(() => {
     const withinRadiusCommunity = communityPlaces.filter(
-      (p) => (p.distance ?? 0) <= radiusKm * 2.5
+      (p) => p.type === "free_iftar" || (p.distance ?? 0) <= Math.max(radiusKm * 5, 30)
     );
     return [...withinRadiusCommunity, ...osmPlaces].sort((a, b) => {
       if (a.verified && !b.verified) return -1;
@@ -502,17 +524,49 @@ export default function NearbyPage() {
     });
   }, [allPlaces, todayIso]);
 
+  const calendarDays = useMemo(() => {
+    const days: { iso: string; dayNum: number; weekday: string; isToday: boolean; count: number }[] = [];
+    for (let i = 0; i < 14; i++) {
+      const dt = new Date();
+      dt.setDate(dt.getDate() + i);
+      const iso = getLocalDateOffsetStr(i);
+      const weekday = dt.toLocaleDateString(lang === "bn" ? "bn-BD" : "en-US", {
+        weekday: "short"
+      });
+      const count = allPlaces.filter((p) => {
+        if (activeTab !== "all" && p.type !== activeTab) return false;
+        return !p.eventDate || p.eventDate === iso;
+      }).length;
+      days.push({
+        iso,
+        dayNum: dt.getDate(),
+        weekday,
+        isToday: i === 0,
+        count
+      });
+    }
+    return days;
+  }, [allPlaces, activeTab, lang]);
+
   const filteredPlaces = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
-    return allPlaces.filter((p) => {
+    const list = allPlaces.filter((p) => {
       if (happeningNowOnly) {
         if (p.type !== "free_iftar" && p.type !== "free_sehri") return false;
         if (p.eventDate && p.eventDate !== todayIso) return false;
         if ((p.availabilityStatus ?? "available") === "completed") return false;
       }
       if (activeTab !== "all" && p.type !== activeTab) return false;
-      if (whenFilter === "today") {
-        // Show listings explicitly for today OR daily recurring listings (no eventDate)
+      if (statusFilter !== "all") {
+        const st =
+          p.availabilityStatus === "almost_finished"
+            ? "limited"
+            : (p.availabilityStatus ?? "available");
+        if (st !== statusFilter) return false;
+      }
+      if (selectedDateIso) {
+        if (p.eventDate && p.eventDate !== selectedDateIso) return false;
+      } else if (whenFilter === "today") {
         if (p.eventDate && p.eventDate !== todayIso) return false;
       } else if (whenFilter === "tomorrow") {
         if (p.eventDate && p.eventDate !== tomorrowIso) return false;
@@ -527,7 +581,55 @@ export default function NearbyPage() {
         (p.iftarMenu ?? "").toLowerCase().includes(q)
       );
     });
-  }, [allPlaces, activeTab, whenFilter, happeningNowOnly, todayIso, tomorrowIso, dayAfterIso, searchQuery]);
+
+    return [...list].sort((a, b) => {
+      if (sortBy === "recent") {
+        // Community verified/recent posts first, ordered by createdAt descending, then distance
+        if (a.verified && !b.verified) return -1;
+        if (!a.verified && b.verified) return 1;
+        if (a.createdAt && b.createdAt) {
+          const diff = new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime();
+          if (diff !== 0) return diff;
+        }
+        return (a.distance ?? 0) - (b.distance ?? 0);
+      }
+      if (sortBy === "verified") {
+        const diff = (b.confirmations ?? 0) - (a.confirmations ?? 0);
+        if (diff !== 0) return diff;
+        return (a.distance ?? 0) - (b.distance ?? 0);
+      }
+      return (a.distance ?? 0) - (b.distance ?? 0);
+    });
+  }, [
+    allPlaces,
+    activeTab,
+    selectedDateIso,
+    whenFilter,
+    statusFilter,
+    sortBy,
+    happeningNowOnly,
+    todayIso,
+    tomorrowIso,
+    dayAfterIso,
+    searchQuery
+  ]);
+
+  useEffect(() => {
+    setVisibleCount(9);
+  }, [activeTab, whenFilter, selectedDateIso, statusFilter, sortBy, happeningNowOnly, searchQuery, radiusKm]);
+
+  const paginatedPlaces = useMemo(
+    () => filteredPlaces.slice(0, visibleCount),
+    [filteredPlaces, visibleCount]
+  );
+
+  const handleLoadMore = () => {
+    setLoadingMore(true);
+    setTimeout(() => {
+      setVisibleCount((prev) => prev + 9);
+      setLoadingMore(false);
+    }, 260);
+  };
 
   const handleSubmitFlag = async (e: FormEvent) => {
     e.preventDefault();
@@ -585,6 +687,24 @@ export default function NearbyPage() {
             };
           })
         );
+        setSelectedPlace((prev) => {
+          if (!prev || String(prev.id) !== placeId) return prev;
+          return {
+            ...prev,
+            confirmations:
+              typeof data.confirmations === "number"
+                ? data.confirmations
+                : flagType === "green"
+                  ? (prev.confirmations ?? 1) + 1
+                  : prev.confirmations,
+            reports:
+              typeof data.reports === "number"
+                ? data.reports
+                : flagType === "red"
+                  ? (prev.reports ?? 0) + 1
+                  : prev.reports
+          };
+        });
         setFlagModal(null);
         setFlagComment("");
       }
@@ -645,6 +765,8 @@ export default function NearbyPage() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           placeId: thankYouPlaceId || undefined,
+          senderName: thankYouSenderName.trim() || undefined,
+          senderArea: thankYouSenderArea.trim() || undefined,
           comment
         })
       });
@@ -658,6 +780,39 @@ export default function NearbyPage() {
       setThankYouPosting(false);
     }
   };
+
+  const handleAmeenClick = async (noteId: string) => {
+    if (ameenClickedIds[noteId]) return;
+    setAmeenClickedIds((prev) => ({ ...prev, [noteId]: true }));
+    setThankYouNotes((prev) =>
+      prev.map((n) => (n.id === noteId ? { ...n, ameen_count: (n.ameen_count ?? 0) + 1 } : n))
+    );
+    await fetch("/api/nearby/thanks", {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ id: noteId })
+    }).catch(() => {});
+  };
+
+  const communityStats = useMemo(() => {
+    const totalVerifications = communityPlaces.reduce((acc, p) => acc + (p.confirmations ?? 1), 0);
+    return {
+      spots: communityPlaces.length,
+      verifications: totalVerifications,
+      duas: thankYouNotes.length
+    };
+  }, [communityPlaces, thankYouNotes]);
+
+  const topCommunityHeroes = useMemo(() => {
+    return [...communityPlaces]
+      .sort((a, b) => (b.confirmations ?? 1) - (a.confirmations ?? 1))
+      .slice(0, 3);
+  }, [communityPlaces]);
+
+  const visibleThankYouNotes = useMemo(() => {
+    if (!thankYouFilterPlaceId) return thankYouNotes;
+    return thankYouNotes.filter((n) => String(n.place_id ?? "") === thankYouFilterPlaceId);
+  }, [thankYouNotes, thankYouFilterPlaceId]);
 
   const buildWhatsAppShareUrl = (place: Place) => {
     const mapsUrl =
@@ -1011,6 +1166,75 @@ export default function NearbyPage() {
         </section>
       )}
 
+      {/* Interactive Calendar Date Filter + Map */}
+      <section className="flex min-w-0 flex-col gap-3 overflow-hidden rounded-3xl border border-brand-gold/25 bg-brand-deep/75 p-4 shadow-xl backdrop-blur">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex items-center gap-2">
+            <FiCalendar className="h-4 w-4 text-brand-gold" />
+            <h2 className="text-xs font-bold uppercase tracking-[0.18em] text-brand-sand">
+              {lang === "bn" ? "তারিখ অনুযায়ী ম্যাপ ফিল্টার" : "Filter Map by Date"}
+            </h2>
+          </div>
+          <button
+            type="button"
+            onClick={() => {
+              setSelectedDateIso(null);
+              setWhenFilter("all");
+            }}
+            className={`rounded-full border px-3 py-1 text-[11px] font-semibold transition ${
+              !selectedDateIso && whenFilter === "all"
+                ? "border-brand-gold bg-brand-gold text-brand-deep"
+                : "border-white/15 bg-white/5 text-slate-300 hover:text-white"
+            }`}
+          >
+            {lang === "bn" ? "সব দিন দেখুন" : "All Dates"}
+          </button>
+        </div>
+
+        <div className="flex min-w-0 w-full gap-2 overflow-x-auto pb-1">
+          {calendarDays.map((d) => {
+            const active = selectedDateIso === d.iso;
+            return (
+              <button
+                key={d.iso}
+                type="button"
+                onClick={() => {
+                  setSelectedDateIso(active ? null : d.iso);
+                  setWhenFilter("all");
+                }}
+                className={`flex min-w-[58px] shrink-0 flex-col items-center justify-center rounded-2xl border px-2.5 py-2 transition ${
+                  active
+                    ? "border-brand-teal bg-brand-teal text-brand-deep shadow-[0_0_16px_rgba(102,195,177,0.35)]"
+                    : d.isToday
+                      ? "border-brand-gold/45 bg-brand-gold/10 text-white hover:border-brand-gold"
+                      : "border-white/10 bg-white/[0.04] text-slate-200 hover:border-white/25"
+                }`}
+              >
+                <span
+                  className={`text-[9px] font-bold uppercase ${
+                    active ? "text-brand-deep/80" : "text-slate-400"
+                  }`}
+                >
+                  {d.isToday ? (lang === "bn" ? "আজ" : "Today") : d.weekday}
+                </span>
+                <span className="mt-0.5 text-base font-extrabold tabular-nums">
+                  {lang === "bn" ? toBanglaDigits(d.dayNum) : d.dayNum}
+                </span>
+                <span
+                  className={`mt-0.5 rounded-full px-1.5 py-0.5 text-[9px] font-bold tabular-nums ${
+                    active
+                      ? "bg-brand-deep/15 text-brand-deep"
+                      : "bg-emerald-500/15 text-emerald-300"
+                  }`}
+                >
+                  {lang === "bn" ? `${toBanglaDigits(d.count)}টি` : d.count}
+                </span>
+              </button>
+            );
+          })}
+        </div>
+      </section>
+
       {/* Map Section */}
       <section className="relative h-[360px] w-full sm:h-[420px]">
         {mapCenter ? (
@@ -1125,7 +1349,85 @@ export default function NearbyPage() {
             ))}
           </div>
         </div>
+
+        {/* Sort & Status Filter Row */}
+        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-white/10 pt-3 text-xs">
+          <div className="flex flex-wrap items-center gap-1.5">
+            <span className="text-[11px] font-medium text-slate-400">
+              {lang === "bn" ? "সাজানো:" : "Sort:"}
+            </span>
+            {(
+              [
+                ["recent", lang === "bn" ? "সাম্প্রতিক" : "Recent First"],
+                ["nearest", lang === "bn" ? "সবচেয়ে কাছে" : "Nearest"],
+                ["verified", lang === "bn" ? "সর্বাধিক ভেরিফায়েড" : "Top Verified"]
+              ] as const
+            ).map(([val, lbl]) => (
+              <button
+                key={val}
+                type="button"
+                onClick={() => setSortBy(val)}
+                className={`rounded-full border px-2.5 py-1 text-[11px] font-semibold transition ${
+                  sortBy === val
+                    ? "border-brand-gold bg-brand-gold/20 text-brand-gold"
+                    : "border-white/10 bg-white/5 text-slate-300 hover:text-white"
+                }`}
+              >
+                {lbl}
+              </button>
+            ))}
+          </div>
+
+          <div className="flex flex-wrap items-center gap-1.5">
+            {(
+              [
+                ["all", lang === "bn" ? "সব স্ট্যাটাস" : "All Status"],
+                ["available", "Available"],
+                ["limited", "Limited"]
+              ] as const
+            ).map(([st, lbl]) => (
+              <button
+                key={st}
+                type="button"
+                onClick={() => setStatusFilter(st)}
+                className={`rounded-full border px-2.5 py-1 text-[11px] font-semibold transition ${
+                  statusFilter === st
+                    ? "border-brand-teal bg-brand-teal/20 text-brand-teal"
+                    : "border-white/10 bg-white/5 text-slate-400 hover:text-white"
+                }`}
+              >
+                {lbl}
+              </button>
+            ))}
+          </div>
+        </div>
       </section>
+
+      {/* Results Count Header */}
+      {!loading && filteredPlaces.length > 0 && (
+        <div className="flex flex-wrap items-center justify-between gap-2 px-1 text-xs text-slate-300">
+          <p className="font-medium">
+            {lang === "bn"
+              ? `${toBanglaDigits(filteredPlaces.length)}টি স্থান পাওয়া গেছে • ${toBanglaDigits(
+                  paginatedPlaces.length
+                )}টি দেখানো হচ্ছে`
+              : `${filteredPlaces.length} Places Found • Showing ${paginatedPlaces.length}`}
+          </p>
+          <span className="text-[11px] text-brand-sand/80">
+            {sortBy === "recent"
+              ? lang === "bn"
+                ? "নতুনগুলো সবার আগে"
+                : "Newest posts first"
+              : sortBy === "nearest"
+                ? lang === "bn"
+                  ? "দূরত্ব অনুযায়ী"
+                  : "Sorted by distance"
+                : lang === "bn"
+                  ? "ভেরিফিকেশন অনুযায়ী"
+                  : "Sorted by verifications"}
+          </span>
+        </div>
+      )}
 
       {error && (
         <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-amber-500/30 bg-amber-500/10 px-4 py-3 text-xs text-amber-200">
@@ -1148,343 +1450,291 @@ export default function NearbyPage() {
           ))}
         </div>
       ) : filteredPlaces.length > 0 ? (
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {filteredPlaces.map((place) => {
-            const badge = getTypeBadge(place.type);
-            const strId = String(place.id);
-            const userFlag = flaggedIds[strId];
-            const isFlaggedWarning = (place.reports ?? 0) >= 3 && (place.reports ?? 0) > (place.confirmations ?? 1);
+        <>
+          <div className="grid gap-3.5 sm:grid-cols-2 lg:grid-cols-3">
+            {paginatedPlaces.map((place) => {
+              const badge = getTypeBadge(place.type);
+              const strId = String(place.id);
+              const normalizedStatus =
+                place.availabilityStatus === "almost_finished"
+                  ? "limited"
+                  : (place.availabilityStatus ?? "available");
+              const isFlaggedWarning =
+                (place.reports ?? 0) >= 3 && (place.reports ?? 0) > (place.confirmations ?? 1);
 
-            return (
-              <article
-                key={`${place.type}-${place.id}`}
-                className={`group flex flex-col justify-between gap-4 rounded-3xl border p-5 shadow-lg backdrop-blur transition-all hover:-translate-y-0.5 ${
-                  place.type === "free_iftar"
-                    ? "border-emerald-400/45 bg-gradient-to-br from-emerald-950/75 via-brand-deep/85 to-brand-emerald/45 shadow-[0_10px_30px_rgba(16,185,129,0.12)] hover:border-emerald-300/70"
-                    : place.verified
-                      ? "border-brand-gold/35 bg-gradient-to-br from-brand-emerald/45 via-brand-deep/80 to-brand-deep hover:border-brand-gold/60"
-                      : "border-brand-gold/15 bg-brand-deep/65 hover:border-brand-gold/40 hover:bg-brand-emerald/30"
-                }`}
-              >
-                <div className="flex flex-col gap-2">
-                  <div className="flex items-center justify-between gap-2">
-                    <div className="flex flex-wrap items-center gap-1.5">
-                      <span
-                        className={`rounded-full border px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider ${badge.cls}`}
-                      >
-                        {badge.label}
-                      </span>
-                      {place.verified && (
-                        <span className="inline-flex items-center gap-1 rounded-full border border-brand-gold/40 bg-brand-gold/15 px-2 py-0.5 text-[10px] font-bold text-brand-gold">
-                          <FiCheckCircle className="h-3 w-3" />
-                          {lang === "bn" ? "ভেরিফায়েড" : "Verified"}
-                        </span>
+              return (
+                <article
+                  key={`${place.type}-${place.id}`}
+                  className={`group flex flex-col justify-between gap-3 rounded-3xl border p-4 shadow-lg backdrop-blur transition-all hover:-translate-y-0.5 ${
+                    place.type === "free_iftar"
+                      ? "border-emerald-400/40 bg-gradient-to-br from-emerald-950/75 via-brand-deep/85 to-brand-emerald/45 shadow-[0_10px_28px_rgba(16,185,129,0.12)] hover:border-emerald-300/70"
+                      : place.verified
+                        ? "border-brand-gold/35 bg-gradient-to-br from-brand-emerald/45 via-brand-deep/80 to-brand-deep hover:border-brand-gold/60"
+                        : "border-brand-gold/15 bg-brand-deep/65 hover:border-brand-gold/40 hover:bg-brand-emerald/30"
+                  }`}
+                >
+                  {/* Compact E-Commerce Style Header Row */}
+                  <div
+                    onClick={() => setSelectedPlace(place)}
+                    className="flex cursor-pointer items-start gap-3"
+                  >
+                    <div className="relative h-20 w-20 shrink-0 overflow-hidden rounded-2xl border border-white/10 bg-brand-deep/80">
+                      {place.photoUrl ? (
+                        <img
+                          src={place.photoUrl}
+                          alt={place.name}
+                          className="h-full w-full object-cover transition duration-300 group-hover:scale-105"
+                        />
+                      ) : (
+                        <div className="flex h-full w-full flex-col items-center justify-center gap-1 bg-gradient-to-br from-brand-emerald/80 to-brand-deep text-brand-gold">
+                          <span className="text-xl">
+                            {place.type === "free_iftar"
+                              ? "🍲"
+                              : place.type === "free_sehri"
+                                ? "🥣"
+                                : place.type === "taraweeh"
+                                  ? "🌙"
+                                  : place.type === "charity_event"
+                                    ? "🤝"
+                                    : place.type === "halal"
+                                      ? "🍽"
+                                      : "🕌"}
+                          </span>
+                          <span className="text-[9px] font-bold uppercase tracking-wider text-slate-300">
+                            {place.distance !== undefined
+                              ? `${lang === "bn" ? toBanglaDigits(place.distance.toFixed(1)) : place.distance.toFixed(1)} km`
+                              : ""}
+                          </span>
+                        </div>
                       )}
                     </div>
 
-                    <span className="inline-flex items-center gap-1 text-xs font-semibold tabular-nums text-brand-sand">
-                      <FiNavigation className="h-3 w-3 text-brand-gold" />
-                      {place.distance !== undefined
-                        ? `${lang === "bn" ? toBanglaDigits(place.distance.toFixed(1)) : place.distance.toFixed(1)} km`
-                        : "--"}
-                    </span>
+                    <div className="min-w-0 flex-1">
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        <span
+                          className={`rounded-full border px-2 py-0.5 text-[9px] font-bold uppercase tracking-wider ${badge.cls}`}
+                        >
+                          {badge.label}
+                        </span>
+                        {place.verified && (place.type === "free_iftar" || place.type === "free_sehri") && (
+                          <span
+                            className={`rounded-full px-2 py-0.5 text-[9px] font-bold uppercase ${
+                              normalizedStatus === "available"
+                                ? "bg-emerald-500 text-brand-deep"
+                                : normalizedStatus === "limited"
+                                  ? "bg-amber-400 text-brand-deep"
+                                  : "bg-slate-500 text-white"
+                            }`}
+                          >
+                            {normalizedStatus === "available"
+                              ? "Available"
+                              : normalizedStatus === "limited"
+                                ? "Limited"
+                                : "Completed"}
+                          </span>
+                        )}
+                      </div>
+
+                      <h3 className="mt-1 line-clamp-1 text-sm font-bold text-white transition group-hover:text-brand-gold sm:text-base">
+                        {place.name}
+                      </h3>
+
+                      {place.address && (
+                        <p className="mt-0.5 line-clamp-1 text-[11px] text-slate-400">{place.address}</p>
+                      )}
+
+                      <div className="mt-1.5 flex flex-wrap items-center gap-2 text-[11px] text-slate-300">
+                        <span className="inline-flex items-center gap-1 font-semibold tabular-nums text-brand-sand">
+                          <FiNavigation className="h-3 w-3 text-brand-gold" />
+                          {place.distance !== undefined
+                            ? `${lang === "bn" ? toBanglaDigits(place.distance.toFixed(1)) : place.distance.toFixed(1)} km`
+                            : "--"}
+                        </span>
+                        {place.distributionTime && (
+                          <span className="inline-flex items-center gap-1 text-emerald-200">
+                            <FiClock className="h-3 w-3" />
+                            {place.distributionTime}
+                          </span>
+                        )}
+                        {place.verified && (
+                          <span className="inline-flex items-center gap-2">
+                            <span className="inline-flex items-center gap-1 text-emerald-300">
+                              <FiThumbsUp className="h-3 w-3" />
+                              {lang === "bn"
+                                ? toBanglaDigits(place.confirmations ?? 1)
+                                : place.confirmations ?? 1}
+                            </span>
+                            <span className="inline-flex items-center gap-1 text-rose-300/85">
+                              <FiThumbsDown className="h-3 w-3" />
+                              {lang === "bn"
+                                ? toBanglaDigits(place.reports ?? 0)
+                                : place.reports ?? 0}
+                            </span>
+                          </span>
+                        )}
+                      </div>
+                    </div>
                   </div>
 
-                  {place.photoUrl && (
-                    <div className="relative h-36 w-full overflow-hidden rounded-2xl border border-white/10">
-                      <img
-                        src={place.photoUrl}
-                        alt={place.name}
-                        className="h-full w-full object-cover"
-                      />
-                    </div>
-                  )}
-
-                  <h3 className="text-base font-semibold text-white transition group-hover:text-brand-gold">
-                    {place.name}
-                  </h3>
-
-                  {place.address && <p className="text-xs text-slate-400">{place.address}</p>}
-
-                  {(place.eventDate || place.distributionTime) && (
-                    <div className="flex flex-wrap items-center gap-2 text-xs">
-                      {place.eventDate && (
-                        <span className="inline-flex items-center gap-1 rounded-full border border-emerald-400/30 bg-emerald-500/15 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-200">
-                          <FiCalendar className="h-3 w-3" />
-                          {place.eventDate === todayIso
-                            ? lang === "bn"
-                              ? "আজ"
-                              : "Today"
-                            : place.eventDate === tomorrowIso
-                              ? lang === "bn"
-                                ? "আগামীকাল"
-                                : "Tomorrow"
-                              : place.eventDate}
-                        </span>
-                      )}
-                      {place.distributionTime && (
-                        <span className="inline-flex items-center gap-1 text-[11px] font-medium text-brand-sand">
-                          <FiClock className="h-3 w-3 text-brand-gold" />
-                          {place.distributionTime}
-                        </span>
-                      )}
-                    </div>
-                  )}
-
-                  {place.iftarMenu && (
-                    <div className="flex flex-wrap gap-1">
-                      {place.iftarMenu
-                        .split(",")
-                        .map((m) => m.trim())
-                        .filter(Boolean)
-                        .map((item, idx) => (
-                          <span
-                            key={`${item}-${idx}`}
-                            className="rounded-full border border-emerald-400/25 bg-emerald-500/10 px-2 py-0.5 text-[10px] font-medium text-emerald-200"
-                          >
-                            {item}
-                          </span>
-                        ))}
-                    </div>
-                  )}
-
-                  {(place.availableFor && place.availableFor !== "everyone") || place.volunteerNeeded ? (
+                  {/* Optional Quick Info Pills */}
+                  {(place.iftarMenu || place.volunteerNeeded || isFlaggedWarning) && (
                     <div className="flex flex-wrap items-center gap-1.5">
-                      {place.availableFor && place.availableFor !== "everyone" && (
-                        <span className="inline-flex items-center gap-1 rounded-full border border-sky-400/30 bg-sky-500/15 px-2.5 py-0.5 text-[10px] font-semibold text-sky-200">
-                          <FiUsers className="h-3 w-3" />
-                          {place.availableFor === "students"
-                            ? lang === "bn"
-                              ? "শিক্ষার্থীদের জন্য"
-                              : "Students"
-                            : lang === "bn"
-                              ? "মুসাফিরদের জন্য"
-                              : "Travelers"}
+                      {place.iftarMenu && (
+                        <span className="line-clamp-1 rounded-full border border-emerald-400/20 bg-emerald-500/10 px-2.5 py-0.5 text-[10px] text-emerald-200">
+                          🍽 {place.iftarMenu}
                         </span>
                       )}
                       {place.volunteerNeeded && (
-                        <span className="inline-flex items-center gap-1 rounded-full border border-amber-400/35 bg-amber-500/15 px-2.5 py-0.5 text-[10px] font-semibold text-amber-200">
-                          {lang === "bn" ? "🙋 স্বেচ্ছাসেবক প্রয়োজন" : "🙋 Volunteer Needed"}
+                        <span className="rounded-full border border-amber-400/35 bg-amber-500/15 px-2 py-0.5 text-[10px] font-semibold text-amber-200">
+                          {lang === "bn" ? "🙋 ভলান্টিয়ার প্রয়োজন" : "🙋 Volunteer"}
+                        </span>
+                      )}
+                      {isFlaggedWarning && (
+                        <span className="rounded-full border border-rose-500/40 bg-rose-500/15 px-2 py-0.5 text-[10px] font-semibold text-rose-200">
+                          {lang === "bn" ? "⚠ রিপোর্ট রয়েছে" : "⚠ Reported"}
                         </span>
                       )}
                     </div>
-                  ) : null}
-
-                  {place.verified && (place.type === "free_iftar" || place.type === "free_sehri") && (
-                    <div className="flex flex-col gap-1.5 rounded-xl border border-white/10 bg-brand-deep/65 p-2">
-                      <div className="flex flex-wrap items-center gap-1">
-                        <span className="mr-1 text-[10px] font-semibold text-slate-400">
-                          {lang === "bn" ? "স্ট্যাটাস:" : "Status:"}
-                        </span>
-                        {(
-                          [
-                            ["available", "Available", "bg-emerald-500 text-brand-deep"],
-                            ["limited", "Limited", "bg-amber-400 text-brand-deep"],
-                            ["completed", "Completed", "bg-slate-400 text-brand-deep"]
-                          ] as const
-                        ).map(([st, lbl, activeCls]) => {
-                          const normalized =
-                            place.availabilityStatus === "almost_finished"
-                              ? "limited"
-                              : (place.availabilityStatus ?? "available");
-                          const isActive = normalized === st;
-                          return (
-                            <button
-                              key={st}
-                              type="button"
-                              onClick={() => handleUpdateStatus(strId, st)}
-                              className={`rounded-lg px-2 py-0.5 text-[10px] font-bold transition ${
-                                isActive ? activeCls : "text-slate-400 hover:bg-white/5 hover:text-white"
-                              }`}
-                            >
-                              {lbl}
-                            </button>
-                          );
-                        })}
-                      </div>
-                      <p className="text-[10px] text-slate-300">
-                        {(place.availabilityStatus ?? "available") === "available"
-                          ? lang === "bn"
-                            ? "এখনো ইফতার পাওয়া যাচ্ছে।"
-                            : "Iftar is currently available."
-                          : place.availabilityStatus === "completed"
-                            ? lang === "bn"
-                              ? "আজকের বিতরণ শেষ।"
-                              : "Today's distribution is completed."
-                            : lang === "bn"
-                              ? "খাবার সীমিত, দ্রুত যোগাযোগ করুন।"
-                              : "Limited stock, hurry up."}
-                      </p>
-                    </div>
                   )}
 
-                  {place.taraweehTime && (
-                    <p className="inline-flex items-center gap-1.5 text-xs font-medium text-brand-gold">
-                      <FiClock className="h-3.5 w-3.5" />
-                      {lang === "bn" ? "তারাবিহ:" : "Taraweeh:"} {place.taraweehTime}
-                    </p>
-                  )}
-
-                  {place.iftarNote && (
-                    <p className="rounded-xl border border-white/10 bg-white/[0.03] px-3 py-2 text-xs text-slate-200">
-                      {place.iftarNote}
-                    </p>
-                  )}
-
-                  {place.contactPhone && (
-                    <a
-                      href={`tel:${place.contactPhone}`}
-                      className="inline-flex w-fit items-center gap-1.5 text-xs font-medium text-brand-teal hover:underline"
-                    >
-                      <FiPhone className="h-3 w-3" />
-                      <span>{place.contactPhone}</span>
-                    </a>
-                  )}
-
-                  {isFlaggedWarning && (
-                    <p className="inline-flex items-center gap-1.5 rounded-xl border border-rose-500/35 bg-rose-500/15 px-3 py-1.5 text-[11px] font-medium text-rose-200">
-                      <FiAlertTriangle className="h-3.5 w-3.5 shrink-0 text-rose-300" />
-                      <span>
-                        {lang === "bn"
-                          ? "সতর্কতা: ভুল তথ্যের রিপোর্ট রয়েছে"
-                          : "Caution: Multiple wrong-info reports"}
-                      </span>
-                    </p>
-                  )}
-
-                  {place.reviews && place.reviews.length > 0 && (
-                    <div className="flex flex-col gap-1.5 pt-1">
-                      {place.reviews.slice(0, 2).map((rev) => (
-                        <div
-                          key={rev.id}
-                          className={`flex items-start gap-1.5 rounded-xl border px-2.5 py-1.5 text-[11px] ${
-                            rev.flag_type === "green"
-                              ? "border-emerald-400/20 bg-emerald-500/10 text-emerald-200"
-                              : "border-rose-400/20 bg-rose-500/10 text-rose-200"
-                          }`}
-                        >
-                          <FiFlag className="mt-0.5 h-3 w-3 shrink-0" />
-                          <span className="line-clamp-2">{rev.comment}</span>
-                        </div>
-                      ))}
-                    </div>
-                  )}
-                </div>
-
-                <div className="flex flex-wrap items-center justify-between gap-2 border-t border-white/10 pt-3">
-                  <div className="flex items-center gap-2">
-                    <button
-                      type="button"
-                      onClick={() => setMapCenter([place.lat, place.lon])}
-                      className="inline-flex items-center gap-1 text-xs font-medium text-slate-300 transition hover:text-white"
-                    >
-                      <FiCompass className="h-3.5 w-3.5 text-brand-teal" />
-                      <span>{lang === "bn" ? "ম্যাপ" : "Map"}</span>
-                    </button>
-
-                    {place.verified && (
-                      <>
-                        <button
-                          type="button"
-                          disabled={Boolean(userFlag)}
-                          onClick={() => {
-                            setFlagComment("");
-                            setFlagModal({ placeId: strId, placeName: place.name, flagType: "green" });
-                          }}
-                          title={lang === "bn" ? "গ্রিন ফ্ল্যাগ (ভালো / সঠিক)" : "Green Flag (Good / Verified)"}
-                          className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[11px] font-semibold transition ${
-                            userFlag === "green"
-                              ? "border-emerald-400/50 bg-emerald-500/25 text-emerald-200"
-                              : "border-emerald-400/25 bg-emerald-500/10 text-emerald-300 hover:bg-emerald-500/20 disabled:opacity-50"
-                          }`}
-                        >
-                          <FiFlag className="h-3 w-3" />
-                          <span>
-                            {lang === "bn"
-                              ? toBanglaDigits(place.confirmations ?? 1)
-                              : place.confirmations ?? 1}
-                          </span>
-                        </button>
-
-                        <button
-                          type="button"
-                          disabled={Boolean(userFlag)}
-                          onClick={() => {
-                            setFlagComment("");
-                            setFlagModal({ placeId: strId, placeName: place.name, flagType: "red" });
-                          }}
-                          title={lang === "bn" ? "রেড ফ্ল্যাগ (ভুল তথ্য রিপোর্ট)" : "Red Flag (Report Wrong Info)"}
-                          className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[11px] font-semibold transition ${
-                            userFlag === "red"
-                              ? "border-rose-400/50 bg-rose-500/25 text-rose-200"
-                              : "border-rose-400/25 bg-rose-500/10 text-rose-300 hover:bg-rose-500/20 disabled:opacity-50"
-                          }`}
-                        >
-                          <FiFlag className="h-3 w-3" />
-                          <span>
-                            {lang === "bn" ? toBanglaDigits(place.reports ?? 0) : place.reports ?? 0}
-                          </span>
-                        </button>
-
-                        <label
-                          title={lang === "bn" ? "বিতরণের আসল ছবি আপডেট করুন" : "Upload real photo update"}
-                          className="inline-flex cursor-pointer items-center gap-1 rounded-full border border-white/15 bg-white/5 px-2 py-0.5 text-[10px] font-medium text-slate-300 transition hover:border-brand-gold/40 hover:text-white"
-                        >
-                          <FiCamera className="h-3 w-3 text-brand-gold" />
-                          <span className="hidden sm:inline">{lang === "bn" ? "ছবি" : "Photo"}</span>
-                          <input
-                            type="file"
-                            accept="image/*"
-                            onChange={(e) => handleCardPhotoUpdate(strId, e)}
-                            className="hidden"
-                          />
-                        </label>
-                      </>
-                    )}
-                  </div>
-
-                  <div className="flex items-center gap-1.5">
-                    {place.verified && (
+                  {/* Direct Card Like & Dislike Bar */}
+                  {place.verified && (
+                    <div className="grid grid-cols-2 gap-2">
                       <button
                         type="button"
-                        onClick={() => setPosterPlace(place)}
-                        title={lang === "bn" ? "Auto Share Poster তৈরি করুন" : "Generate Shareable Poster"}
-                        className="inline-flex items-center gap-1 rounded-full border border-brand-gold/35 bg-brand-gold/15 px-2.5 py-1 text-xs font-semibold text-brand-gold transition hover:bg-brand-gold hover:text-brand-deep"
+                        disabled={Boolean(flaggedIds[strId])}
+                        onClick={() => {
+                          setFlagComment("");
+                          setFlagModal({ placeId: strId, placeName: place.name, flagType: "green" });
+                        }}
+                        className={`inline-flex items-center justify-center gap-1.5 rounded-2xl border px-3 py-2 text-xs font-bold transition ${
+                          flaggedIds[strId] === "green"
+                            ? "border-emerald-400 bg-emerald-500/30 text-emerald-100 shadow-[0_0_16px_rgba(16,185,129,0.22)]"
+                            : "border-emerald-400/40 bg-emerald-500/15 text-emerald-200 hover:bg-emerald-500/25 disabled:opacity-55"
+                        }`}
                       >
-                        <FiImage className="h-3 w-3" />
-                        <span className="hidden sm:inline">{lang === "bn" ? "পোস্টার" : "Poster"}</span>
+                        <FiThumbsUp className="h-4 w-4 shrink-0" />
+                        <span>{lang === "bn" ? "লাইক" : "Like"}</span>
+                        <span className="rounded-full bg-emerald-950/60 px-2 py-0.5 text-[11px] font-extrabold tabular-nums text-emerald-200">
+                          {lang === "bn" ? toBanglaDigits(place.confirmations ?? 1) : place.confirmations ?? 1}
+                        </span>
                       </button>
-                    )}
 
-                    <a
-                      href={buildWhatsAppShareUrl(place)}
-                      target="_blank"
-                      rel="noreferrer"
-                      title={lang === "bn" ? "WhatsApp-এ শেয়ার করুন" : "Share on WhatsApp"}
-                      className="inline-flex items-center gap-1 rounded-full border border-emerald-400/35 bg-emerald-500/15 px-2.5 py-1 text-xs font-semibold text-emerald-200 transition hover:bg-emerald-500 hover:text-brand-deep"
-                    >
-                      <FiShare2 className="h-3 w-3" />
-                      <span className="hidden sm:inline">{lang === "bn" ? "শেয়ার" : "Share"}</span>
-                    </a>
+                      <button
+                        type="button"
+                        disabled={Boolean(flaggedIds[strId])}
+                        onClick={() => {
+                          setFlagComment("");
+                          setFlagModal({ placeId: strId, placeName: place.name, flagType: "red" });
+                        }}
+                        className={`inline-flex items-center justify-center gap-1.5 rounded-2xl border px-3 py-2 text-xs font-bold transition ${
+                          flaggedIds[strId] === "red"
+                            ? "border-rose-400 bg-rose-500/30 text-rose-100 shadow-[0_0_16px_rgba(244,63,94,0.22)]"
+                            : "border-rose-400/40 bg-rose-500/15 text-rose-200 hover:bg-rose-500/25 disabled:opacity-55"
+                        }`}
+                      >
+                        <FiThumbsDown className="h-4 w-4 shrink-0" />
+                        <span>{lang === "bn" ? "ডিসলাইক" : "Dislike"}</span>
+                        <span className="rounded-full bg-rose-950/60 px-2 py-0.5 text-[11px] font-extrabold tabular-nums text-rose-200">
+                          {lang === "bn" ? toBanglaDigits(place.reports ?? 0) : place.reports ?? 0}
+                        </span>
+                      </button>
+                    </div>
+                  )}
 
-                    <a
-                      href={
-                        place.googleMapsUrl ||
-                        `https://www.google.com/maps/dir/?api=1&destination=${place.lat},${place.lon}`
-                      }
-                      target="_blank"
-                      rel="noreferrer"
-                      className="inline-flex items-center gap-1.5 rounded-full border border-brand-gold/30 bg-brand-gold/10 px-3 py-1 text-xs font-semibold text-brand-sand transition hover:bg-brand-gold hover:text-brand-deep"
-                    >
-                      <span>{lang === "bn" ? "দিকনির্দেশনা" : "Directions"}</span>
-                      <FiExternalLink className="h-3 w-3" />
-                    </a>
+                  {/* Compact Action Footer */}
+                  <div className="flex flex-wrap items-center justify-between gap-2 border-t border-white/10 pt-2.5">
+                    <div className="flex items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={() => setSelectedPlace(place)}
+                        className="inline-flex items-center gap-1 rounded-full border border-white/15 bg-white/5 px-2.5 py-1 text-[11px] font-semibold text-white transition hover:border-brand-gold/50 hover:text-brand-gold"
+                      >
+                        <span>{lang === "bn" ? "বিস্তারিত" : "Details"}</span>
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={() => setMapCenter([place.lat, place.lon])}
+                        className="inline-flex items-center gap-1 text-[11px] font-medium text-slate-300 transition hover:text-white"
+                      >
+                        <FiCompass className="h-3.5 w-3.5 text-brand-teal" />
+                        <span>{lang === "bn" ? "ম্যাপ" : "Map"}</span>
+                      </button>
+
+                      {place.verified && (
+                        <button
+                          type="button"
+                          onClick={() => setPosterPlace(place)}
+                          title={lang === "bn" ? "Auto Share Poster" : "Poster"}
+                          className="inline-flex items-center gap-1 text-[11px] font-medium text-brand-gold transition hover:opacity-80"
+                        >
+                          <FiImage className="h-3.5 w-3.5" />
+                          <span className="hidden sm:inline">{lang === "bn" ? "পোস্টার" : "Poster"}</span>
+                        </button>
+                      )}
+                    </div>
+
+                    <div className="flex items-center gap-1.5">
+                      <a
+                        href={buildWhatsAppShareUrl(place)}
+                        target="_blank"
+                        rel="noreferrer"
+                        title={lang === "bn" ? "WhatsApp-এ শেয়ার করুন" : "Share on WhatsApp"}
+                        className="inline-flex items-center justify-center rounded-full border border-emerald-400/35 bg-emerald-500/15 p-1.5 text-emerald-200 transition hover:bg-emerald-500 hover:text-brand-deep"
+                      >
+                        <FiShare2 className="h-3 w-3" />
+                      </a>
+
+                      <a
+                        href={
+                          place.googleMapsUrl ||
+                          `https://www.google.com/maps/dir/?api=1&destination=${place.lat},${place.lon}`
+                        }
+                        target="_blank"
+                        rel="noreferrer"
+                        className="inline-flex items-center gap-1 rounded-full border border-brand-gold/30 bg-brand-gold/10 px-2.5 py-1 text-[11px] font-semibold text-brand-sand transition hover:bg-brand-gold hover:text-brand-deep"
+                      >
+                        <span>{lang === "bn" ? "দিকনির্দেশনা" : "Directions"}</span>
+                        <FiExternalLink className="h-3 w-3" />
+                      </a>
+                    </div>
                   </div>
-                </div>
-              </article>
-            );
-          })}
-        </div>
+                </article>
+              );
+            })}
+          </div>
+
+          {/* E-Commerce Style Skeleton Pulse & Load More Pagination */}
+          {loadingMore && (
+            <div className="grid gap-3.5 sm:grid-cols-2 lg:grid-cols-3">
+              {[...Array(3)].map((_, i) => (
+                <div key={`more-skel-${i}`} className="h-32 animate-pulse rounded-3xl bg-white/5" />
+              ))}
+            </div>
+          )}
+
+          {filteredPlaces.length > visibleCount && (
+            <div className="flex flex-col items-center gap-2 pt-2">
+              <button
+                type="button"
+                onClick={handleLoadMore}
+                disabled={loadingMore}
+                className="btn-gold inline-flex items-center gap-2 rounded-full px-7 py-3 text-xs font-bold uppercase tracking-wider transition hover:scale-[1.02] disabled:opacity-50"
+              >
+                <span>
+                  {loadingMore
+                    ? lang === "bn"
+                      ? "লোড হচ্ছে..."
+                      : "Loading..."
+                    : lang === "bn"
+                      ? `আরও দেখুন (${toBanglaDigits(filteredPlaces.length - visibleCount)}টি বাকি)`
+                      : `Load More (${filteredPlaces.length - visibleCount} remaining)`}
+                </span>
+              </button>
+            </div>
+          )}
+        </>
       ) : (
         <div className="rounded-3xl border border-dashed border-white/15 bg-brand-deep/50 p-10 text-center">
           <p className="text-sm font-medium text-slate-300">
@@ -1498,119 +1748,263 @@ export default function NearbyPage() {
         </div>
       )}
 
-      {/* Thank You Wall */}
+      {/* Community Hub: Stats, Top Heroes & Thank You Wall */}
       <section
         id="thank-you-wall"
-        className="relative overflow-hidden rounded-3xl border border-brand-gold/25 bg-gradient-to-br from-brand-emerald/45 via-brand-deep/90 to-brand-deep p-6 shadow-xl backdrop-blur-xl"
+        className="relative overflow-hidden rounded-3xl border border-brand-gold/30 bg-gradient-to-br from-brand-emerald/55 via-brand-deep/95 to-brand-deep p-5 shadow-2xl backdrop-blur-xl sm:p-7"
       >
-        <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-          <div>
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-brand-gold/35 bg-brand-gold/10 px-3 py-0.5 text-[10px] font-bold uppercase tracking-[0.2em] text-brand-gold">
-              <FiHeart className="h-3 w-3" />
-              {lang === "bn" ? "Thank You Wall" : "Thank You Wall"}
-            </span>
-            <h2 className="mt-2 font-display text-2xl font-bold text-white">
-              {lang === "bn" ? "আয়োজকদের জন্য ধন্যবাদ ও দোয়া" : "Community Appreciation & Dua"}
-            </h2>
-            <p className="mt-1 text-xs text-slate-300">
+        {/* Live Community Stats Bar */}
+        <div className="mb-6 grid grid-cols-3 gap-2 sm:gap-4">
+          <div className="flex flex-col items-center justify-center rounded-2xl border border-emerald-400/25 bg-emerald-500/10 px-2 py-3 text-center sm:p-4">
+            <p className="font-display text-xl font-bold text-emerald-300 sm:text-3xl">
+              {lang === "bn" ? toBanglaDigits(communityStats.spots) : communityStats.spots}
+            </p>
+            <p className="mt-1 text-[9px] font-semibold uppercase leading-tight tracking-normal text-slate-300 sm:text-xs sm:tracking-wider">
+              {lang === "bn" ? "কমিউনিটি স্পট" : "Spots"}
+            </p>
+          </div>
+          <div className="flex flex-col items-center justify-center rounded-2xl border border-brand-teal/25 bg-brand-teal/10 px-2 py-3 text-center sm:p-4">
+            <p className="font-display text-xl font-bold text-brand-teal sm:text-3xl">
               {lang === "bn"
-                ? "যারা বিনামূল্যে ইফতার ও সেহরির আয়োজন করছেন, তাদের জন্য ভালোবাসা ও দোয়া লিখুন।"
-                : "Send a thank you note and Dua for the mosques, groups, and volunteers serving free Iftar."}
+                ? toBanglaDigits(communityStats.verifications)
+                : communityStats.verifications}
+            </p>
+            <p className="mt-1 text-[9px] font-semibold uppercase leading-tight tracking-normal text-slate-300 sm:text-xs sm:tracking-wider">
+              {lang === "bn" ? "ভেরিফিকেশন" : "Verified"}
+            </p>
+          </div>
+          <div className="flex flex-col items-center justify-center rounded-2xl border border-brand-gold/25 bg-brand-gold/10 px-2 py-3 text-center sm:p-4">
+            <p className="font-display text-xl font-bold text-brand-gold sm:text-3xl">
+              {lang === "bn" ? toBanglaDigits(communityStats.duas) : communityStats.duas}
+            </p>
+            <p className="mt-1 text-[9px] font-semibold uppercase leading-tight tracking-normal text-slate-300 sm:text-xs sm:tracking-wider">
+              {lang === "bn" ? "দোয়া ও ধন্যবাদ" : "Duas & Thanks"}
             </p>
           </div>
         </div>
 
-        <form onSubmit={handlePostThankYou} className="mt-4 flex flex-col gap-3">
-          <div className="flex flex-wrap gap-1.5">
-            {(lang === "bn"
-              ? [
-                  "জাযাকাল্লাহু খাইরান 🤲",
-                  "আল্লাহ আপনাদের দান কবুল করুন",
-                  "দারুণ ও পরিচ্ছন্ন আয়োজন ❤️",
-                  "রোজাদারদের পক্ষ থেকে অসংখ্য ধন্যবাদ"
-                ]
-              : [
-                  "JazakAllahu Khayran 🤲",
-                  "May Allah accept your charity",
-                  "Wonderful & well-organized ❤️"
-                ]
-            ).map((chip) => (
-              <button
-                key={chip}
-                type="button"
-                onClick={() => setThankYouInput(chip)}
-                className="rounded-full border border-white/15 bg-white/5 px-3 py-1 text-[11px] font-medium text-slate-200 transition hover:border-brand-gold/40 hover:text-brand-gold"
-              >
-                {chip}
-              </button>
-            ))}
-          </div>
-
-          <div className="flex flex-col gap-2 sm:flex-row">
-            {communityPlaces.length > 0 && (
-              <select
-                value={thankYouPlaceId}
-                onChange={(e) => setThankYouPlaceId(e.target.value)}
-                className="h-11 rounded-xl border border-white/15 bg-brand-deep/90 px-3 text-xs text-slate-200 focus:border-brand-gold/50 focus:outline-none sm:max-w-[210px]"
-              >
-                <option value="">
-                  {lang === "bn" ? "সকল আয়োজক (সাধারণ)" : "All Organizers (General)"}
-                </option>
-                {communityPlaces.slice(0, 30).map((cp) => (
-                  <option key={String(cp.id)} value={String(cp.id)}>
-                    {cp.name}
-                  </option>
-                ))}
-              </select>
-            )}
-            <input
-              value={thankYouInput}
-              onChange={(e) => setThankYouInput(e.target.value)}
-              maxLength={240}
-              placeholder={
-                lang === "bn"
-                  ? "আয়োজকদের জন্য আপনার ধন্যবাদ বা দোয়া লিখুন..."
-                  : "Write a thank you message or Dua..."
-              }
-              className="h-11 flex-1 rounded-xl border border-white/15 bg-brand-deep/90 px-3.5 text-sm text-white placeholder:text-slate-500 focus:border-brand-gold/50 focus:outline-none"
-            />
-            <button
-              type="submit"
-              disabled={thankYouPosting || !thankYouInput.trim()}
-              className="btn-gold h-11 rounded-xl px-5 text-xs font-bold uppercase tracking-wider disabled:opacity-50"
-            >
-              {thankYouPosting
-                ? lang === "bn"
-                  ? "পাঠানো হচ্ছে..."
-                  : "Posting..."
-                : lang === "bn"
-                  ? "দোয়া পাঠান"
-                  : "Send Dua"}
-            </button>
-          </div>
-        </form>
-
-        {thankYouNotes.length > 0 && (
-          <div className="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-            {thankYouNotes.slice(0, 6).map((note) => {
-              const targetPlace = note.place_id
-                ? communityPlaces.find((p) => String(p.id) === String(note.place_id))
-                : null;
-              return (
-                <div
-                  key={note.id}
-                  className="flex flex-col justify-between gap-2 rounded-2xl border border-brand-gold/20 bg-brand-deep/65 p-3.5"
+        {/* Top Community Heroes */}
+        {topCommunityHeroes.length > 0 && (
+          <div className="mb-6 rounded-2xl border border-brand-gold/20 bg-brand-deep/70 p-4">
+            <div className="mb-3 flex items-center justify-between">
+              <p className="text-[11px] font-bold uppercase tracking-[0.2em] text-brand-gold">
+                {lang === "bn" ? "🏆 টপ কমিউনিটি হিরো (সর্বাধিক ভেরিফায়েড)" : "🏆 Top Community Heroes"}
+              </p>
+            </div>
+            <div className="grid gap-2.5 sm:grid-cols-3">
+              {topCommunityHeroes.map((hero, index) => (
+                <button
+                  key={`hero-${hero.id}`}
+                  type="button"
+                  onClick={() => {
+                    setMapCenter([hero.lat, hero.lon]);
+                    setThankYouPlaceId(String(hero.id));
+                  }}
+                  className="flex items-center gap-3 rounded-xl border border-white/10 bg-white/[0.03] p-2.5 text-left transition hover:border-brand-gold/40 hover:bg-white/[0.06]"
                 >
-                  <p className="text-xs leading-relaxed text-slate-100">{note.comment}</p>
-                  <div className="flex items-center justify-between text-[10px] text-brand-sand/75">
-                    <span>{targetPlace ? `📍 ${targetPlace.name}` : "🌙 Ramadan Community"}</span>
-                    <span>{new Date(note.created_at).toLocaleDateString()}</span>
+                  <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-brand-gold/20 text-xs font-bold text-brand-gold">
+                    #{lang === "bn" ? toBanglaDigits(index + 1) : index + 1}
+                  </span>
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate text-xs font-bold text-white">{hero.name}</p>
+                    <p className="truncate text-[10px] text-emerald-300">
+                      ✓{" "}
+                      {lang === "bn"
+                        ? `${toBanglaDigits(hero.confirmations ?? 1)} জন ভেরিফাই করেছে`
+                        : `${hero.confirmations ?? 1} verifications`}
+                    </p>
                   </div>
-                </div>
-              );
-            })}
+                </button>
+              ))}
+            </div>
           </div>
         )}
+
+        <div className={thankYouNotes.length > 0 ? "grid gap-6 lg:grid-cols-[1.05fr_1fr] lg:items-start" : ""}>
+          <div className="min-w-0 rounded-2xl border border-white/10 bg-brand-deep/55 p-4 sm:p-5">
+            <div className="flex flex-col gap-2">
+              <div>
+                <span className="inline-flex items-center gap-1.5 rounded-full border border-brand-gold/35 bg-brand-gold/10 px-3 py-0.5 text-[10px] font-bold uppercase tracking-[0.2em] text-brand-gold">
+                  <FiHeart className="h-3 w-3" />
+                  {lang === "bn" ? "Thank You Wall" : "Thank You Wall"}
+                </span>
+                <h2 className="mt-2 font-display text-2xl font-bold text-white sm:text-3xl">
+                  {lang === "bn" ? "আয়োজকদের জন্য ধন্যবাদ ও দোয়া" : "Community Appreciation & Dua"}
+                </h2>
+                <p className="mt-1 text-xs leading-relaxed text-slate-300 sm:text-sm">
+                  {lang === "bn"
+                    ? "যারা বিনামূল্যে ইফতার ও সেহরির আয়োজন করছেন, তাদের জন্য ভালোবাসা ও দোয়া লিখুন।"
+                    : "Send a thank you note and Dua for the mosques, groups, and volunteers serving free Iftar."}
+                </p>
+              </div>
+            </div>
+
+            <form onSubmit={handlePostThankYou} className="mt-4 flex flex-col gap-3">
+              <div className="flex min-w-0 w-full items-center gap-1.5 overflow-x-auto pb-1 sm:flex-wrap sm:overflow-visible sm:pb-0">
+                {(lang === "bn"
+                  ? [
+                      "জাযাকাল্লাহু খাইরান 🤲",
+                      "আল্লাহ আপনাদের দান কবুল করুন",
+                      "দারুণ ও পরিচ্ছন্ন আয়োজন ❤️",
+                      "রোজাদারদের পক্ষ থেকে ধন্যবাদ"
+                    ]
+                  : [
+                      "JazakAllahu Khayran 🤲",
+                      "May Allah accept your charity",
+                      "Wonderful & well-organized ❤️"
+                    ]
+                ).map((chip) => (
+                  <button
+                    key={chip}
+                    type="button"
+                    onClick={() => setThankYouInput(chip)}
+                    className="shrink-0 whitespace-nowrap rounded-full border border-white/15 bg-white/5 px-3 py-1.5 text-[11px] font-medium text-slate-200 transition hover:border-brand-gold/45 hover:bg-brand-gold/10 hover:text-brand-gold"
+                  >
+                    {chip}
+                  </button>
+                ))}
+              </div>
+
+              <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3">
+                <input
+                  value={thankYouSenderName}
+                  onChange={(e) => setThankYouSenderName(e.target.value)}
+                  maxLength={40}
+                  placeholder={lang === "bn" ? "নাম (ঐচ্ছিক)" : "Name (optional)"}
+                  className="h-10 rounded-xl border border-white/15 bg-brand-deep/90 px-3 text-xs text-white placeholder:text-slate-400 focus:border-brand-gold/50 focus:outline-none"
+                />
+                <input
+                  value={thankYouSenderArea}
+                  onChange={(e) => setThankYouSenderArea(e.target.value)}
+                  maxLength={40}
+                  placeholder={lang === "bn" ? "এলাকা (ঐচ্ছিক)" : "Area (optional)"}
+                  className="h-10 rounded-xl border border-white/15 bg-brand-deep/90 px-3 text-xs text-white placeholder:text-slate-400 focus:border-brand-gold/50 focus:outline-none"
+                />
+                {communityPlaces.length > 0 && (
+                  <select
+                    value={thankYouPlaceId}
+                    onChange={(e) => setThankYouPlaceId(e.target.value)}
+                    className="col-span-2 h-10 rounded-xl border border-white/15 bg-brand-deep/90 px-3 text-xs text-slate-200 focus:border-brand-gold/50 focus:outline-none sm:col-span-1"
+                  >
+                    <option value="">
+                      {lang === "bn" ? "সকল আয়োজক (সাধারণ)" : "All Organizers"}
+                    </option>
+                    {communityPlaces.slice(0, 30).map((cp) => (
+                      <option key={String(cp.id)} value={String(cp.id)}>
+                        {cp.name}
+                      </option>
+                    ))}
+                  </select>
+                )}
+              </div>
+
+              <textarea
+                rows={3}
+                value={thankYouInput}
+                onChange={(e) => setThankYouInput(e.target.value)}
+                maxLength={240}
+                placeholder={
+                  lang === "bn"
+                    ? "আয়োজকদের জন্য আপনার ধন্যবাদ বা দোয়া লিখুন..."
+                    : "Write a thank you message or Dua..."
+                }
+                className="min-h-[84px] w-full rounded-2xl border border-white/20 bg-brand-deep/90 p-3.5 text-sm text-white placeholder:text-slate-400 focus:border-brand-gold/60 focus:outline-none"
+              />
+
+              <button
+                type="submit"
+                disabled={thankYouPosting || !thankYouInput.trim()}
+                className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-[#FCD34D] to-[#E3C17A] px-6 text-xs font-extrabold uppercase tracking-wider text-[#071B1B] shadow-[0_8px_24px_rgba(252,211,77,0.28)] transition hover:brightness-105 disabled:opacity-55"
+              >
+                <FiHeart className="h-3.5 w-3.5" />
+                <span>
+                  {thankYouPosting
+                    ? lang === "bn"
+                      ? "পাঠানো হচ্ছে..."
+                      : "Posting..."
+                    : lang === "bn"
+                      ? "দোয়া পাঠান"
+                      : "Send Dua"}
+                </span>
+              </button>
+            </form>
+          </div>
+
+          {thankYouNotes.length > 0 && (
+            <div className="min-w-0">
+              <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+                <p className="text-xs font-bold uppercase tracking-wider text-slate-300">
+                  {lang === "bn" ? "কমিউনিটির সাম্প্রতিক দোয়া" : "Recent Community Duas"}
+                </p>
+                {communityPlaces.length > 0 && (
+                  <select
+                    value={thankYouFilterPlaceId}
+                    onChange={(e) => setThankYouFilterPlaceId(e.target.value)}
+                    className="rounded-xl border border-white/15 bg-brand-deep/90 px-2.5 py-1 text-[11px] text-slate-200 focus:border-brand-gold/50 focus:outline-none"
+                  >
+                    <option value="">{lang === "bn" ? "সব দোয়া দেখুন" : "Filter: All Duas"}</option>
+                    {communityPlaces.slice(0, 30).map((cp) => (
+                      <option key={`filter-${cp.id}`} value={String(cp.id)}>
+                        {cp.name}
+                      </option>
+                    ))}
+                  </select>
+                )}
+              </div>
+
+              <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-1">
+                {visibleThankYouNotes.slice(0, 6).map((note) => {
+                  const targetPlace = note.place_id
+                    ? communityPlaces.find((p) => String(p.id) === String(note.place_id))
+                    : null;
+                  const ameenUsed = Boolean(ameenClickedIds[note.id]);
+                  const senderLabel = [note.sender_name, note.sender_area].filter(Boolean).join(" • ");
+                  return (
+                    <div
+                      key={note.id}
+                      className="flex flex-col justify-between gap-3 rounded-2xl border border-brand-gold/25 bg-brand-deep/75 p-4 shadow-md transition hover:border-brand-gold/45"
+                    >
+                      <p className="text-xs leading-relaxed text-slate-100 sm:text-sm">
+                        {note.comment}
+                      </p>
+                      <div className="flex flex-wrap items-center justify-between gap-2 border-t border-white/10 pt-2.5 text-[10px] text-brand-sand/85">
+                        <div className="min-w-0">
+                          <p className="truncate font-semibold text-white/90">
+                            {senderLabel || (lang === "bn" ? "একজন রোজাদার" : "Community Member")}
+                          </p>
+                          <p className="truncate text-[10px] text-slate-400">
+                            {targetPlace ? `📍 ${targetPlace.name}` : "🌙 Ramadan Community"}
+                          </p>
+                        </div>
+
+                        <button
+                          type="button"
+                          disabled={ameenUsed}
+                          onClick={() => handleAmeenClick(note.id)}
+                          className={`inline-flex shrink-0 items-center gap-1 rounded-full border px-2.5 py-1 text-[11px] font-bold transition ${
+                            ameenUsed
+                              ? "border-emerald-400/50 bg-emerald-500/20 text-emerald-200"
+                              : "border-brand-gold/35 bg-brand-gold/10 text-brand-gold hover:bg-brand-gold hover:text-brand-deep"
+                          }`}
+                        >
+                          <span>🤲</span>
+                          <span>{lang === "bn" ? "আমিন" : "Ameen"}</span>
+                          <span className="tabular-nums">
+                            (
+                            {lang === "bn"
+                              ? toBanglaDigits(note.ameen_count ?? 0)
+                              : note.ameen_count ?? 0}
+                            )
+                          </span>
+                        </button>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+        </div>
       </section>
 
       {/* Add Free Iftar Modal */}
@@ -2096,6 +2490,273 @@ export default function NearbyPage() {
           </div>
         </div>
       )}
+      {/* Place Detail Sheet Modal */}
+      {selectedPlace && (
+        <div className="fixed inset-0 z-[92] flex items-end justify-center bg-black/80 px-3 pb-3 pt-6 backdrop-blur-md sm:items-center sm:p-4">
+          <div
+            style={{ maxWidth: "520px", backgroundColor: "#071B1B" }}
+            className="relative max-h-[88dvh] w-full overflow-y-auto rounded-3xl border border-brand-gold/40 bg-[#071B1B] text-white shadow-[0_24px_64px_rgba(0,0,0,0.85)]"
+          >
+            {selectedPlace.photoUrl ? (
+              <div className="relative h-52 w-full">
+                <img
+                  src={selectedPlace.photoUrl}
+                  alt={selectedPlace.name}
+                  className="h-full w-full object-cover"
+                />
+                <button
+                  type="button"
+                  onClick={() => setSelectedPlace(null)}
+                  aria-label="Close details"
+                  className="absolute right-4 top-4 flex h-9 w-9 items-center justify-center rounded-full bg-black/60 text-white backdrop-blur transition hover:bg-black/80"
+                >
+                  <FiX className="h-4 w-4" />
+                </button>
+              </div>
+            ) : (
+              <div className="flex items-center justify-between border-b border-white/10 px-6 py-4">
+                <span className="text-[11px] font-bold uppercase tracking-[0.22em] text-brand-gold">
+                  {getTypeBadge(selectedPlace.type).label}
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setSelectedPlace(null)}
+                  aria-label="Close details"
+                  className="flex h-8 w-8 items-center justify-center rounded-full border border-white/15 bg-white/10 text-slate-200 transition hover:text-white"
+                >
+                  <FiX className="h-4 w-4" />
+                </button>
+              </div>
+            )}
+
+            <div className="flex flex-col gap-4 p-5 sm:p-6">
+              <div>
+                <div className="flex flex-wrap items-center gap-2">
+                  <span
+                    className={`rounded-full border px-2.5 py-0.5 text-[10px] font-bold uppercase ${
+                      getTypeBadge(selectedPlace.type).cls
+                    }`}
+                  >
+                    {getTypeBadge(selectedPlace.type).label}
+                  </span>
+                  {selectedPlace.verified && (
+                    <span className="inline-flex items-center gap-1 rounded-full border border-brand-gold/40 bg-brand-gold/15 px-2 py-0.5 text-[10px] font-bold text-brand-gold">
+                      <FiCheckCircle className="h-3 w-3" />
+                      {lang === "bn" ? "ভেরিফায়েড" : "Verified"}
+                    </span>
+                  )}
+                </div>
+
+                <h2 className="mt-2 font-display text-2xl font-bold text-white">
+                  {selectedPlace.name}
+                </h2>
+                {selectedPlace.address && (
+                  <p className="mt-1 text-xs text-slate-300">📍 {selectedPlace.address}</p>
+                )}
+              </div>
+
+              {(selectedPlace.eventDate || selectedPlace.distributionTime || selectedPlace.distance !== undefined) && (
+                <div className="flex flex-wrap items-center gap-2 rounded-2xl border border-white/10 bg-[#0B2B2B] p-3 text-xs">
+                  {selectedPlace.distance !== undefined && (
+                    <span className="inline-flex items-center gap-1 font-semibold text-brand-sand">
+                      <FiNavigation className="h-3.5 w-3.5 text-brand-gold" />
+                      {lang === "bn"
+                        ? `${toBanglaDigits(selectedPlace.distance.toFixed(1))} কিমি`
+                        : `${selectedPlace.distance.toFixed(1)} km`}
+                    </span>
+                  )}
+                  {selectedPlace.eventDate && (
+                    <span className="inline-flex items-center gap-1 text-emerald-200">
+                      <FiCalendar className="h-3.5 w-3.5" />
+                      {selectedPlace.eventDate}
+                    </span>
+                  )}
+                  {selectedPlace.distributionTime && (
+                    <span className="inline-flex items-center gap-1 text-brand-teal">
+                      <FiClock className="h-3.5 w-3.5" />
+                      {selectedPlace.distributionTime}
+                    </span>
+                  )}
+                </div>
+              )}
+
+              {selectedPlace.iftarMenu && (
+                <div>
+                  <p className="mb-1.5 text-[11px] font-bold uppercase tracking-wider text-slate-400">
+                    {lang === "bn" ? "ইফতার মেনু" : "Iftar Menu"}
+                  </p>
+                  <div className="flex flex-wrap gap-1.5">
+                    {selectedPlace.iftarMenu
+                      .split(",")
+                      .map((m) => m.trim())
+                      .filter(Boolean)
+                      .map((item, idx) => (
+                        <span
+                          key={`${item}-${idx}`}
+                          className="rounded-full border border-emerald-400/30 bg-emerald-500/15 px-3 py-1 text-xs font-medium text-emerald-200"
+                        >
+                          {item}
+                        </span>
+                      ))}
+                  </div>
+                </div>
+              )}
+
+              {selectedPlace.iftarNote && (
+                <p className="rounded-2xl border border-white/10 bg-white/[0.04] p-3.5 text-xs leading-relaxed text-slate-200">
+                  {selectedPlace.iftarNote}
+                </p>
+              )}
+
+              {selectedPlace.verified &&
+                (selectedPlace.type === "free_iftar" || selectedPlace.type === "free_sehri") && (
+                  <div className="flex flex-col gap-2 rounded-2xl border border-white/10 bg-[#0B2B2B] p-3">
+                    <span className="text-[11px] font-bold uppercase tracking-wider text-slate-300">
+                      {lang === "bn" ? "লাইভ স্ট্যাটাস আপডেট" : "Live Availability Status"}
+                    </span>
+                    <div className="grid grid-cols-3 gap-1.5">
+                      {(
+                        [
+                          ["available", "Available", "bg-emerald-500 text-brand-deep"],
+                          ["limited", "Limited", "bg-amber-400 text-brand-deep"],
+                          ["completed", "Completed", "bg-slate-400 text-brand-deep"]
+                        ] as const
+                      ).map(([st, lbl, activeCls]) => {
+                        const normalized =
+                          selectedPlace.availabilityStatus === "almost_finished"
+                            ? "limited"
+                            : (selectedPlace.availabilityStatus ?? "available");
+                        const isActive = normalized === st;
+                        return (
+                          <button
+                            key={st}
+                            type="button"
+                            onClick={() => {
+                              const sid = String(selectedPlace.id);
+                              void handleUpdateStatus(sid, st);
+                              setSelectedPlace({ ...selectedPlace, availabilityStatus: st });
+                            }}
+                            className={`rounded-xl py-2 text-xs font-bold transition ${
+                              isActive ? activeCls : "bg-white/5 text-slate-300 hover:bg-white/10"
+                            }`}
+                          >
+                            {lbl}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                )}
+
+              {selectedPlace.verified && (
+                <div className="flex flex-wrap items-center gap-2">
+                  <button
+                    type="button"
+                    disabled={Boolean(flaggedIds[String(selectedPlace.id)])}
+                    onClick={() => {
+                      setFlagComment("");
+                      setFlagModal({
+                        placeId: String(selectedPlace.id),
+                        placeName: selectedPlace.name,
+                        flagType: "green"
+                      });
+                    }}
+                    className="inline-flex flex-1 items-center justify-center gap-2 rounded-2xl border border-emerald-400/45 bg-emerald-500/20 px-4 py-2.5 text-xs font-bold text-emerald-100 transition hover:bg-emerald-500/30 disabled:opacity-55 sm:flex-none"
+                  >
+                    <FiThumbsUp className="h-4 w-4" />
+                    <span>{lang === "bn" ? "লাইক" : "Like"}</span>
+                    <span className="rounded-full bg-emerald-950/60 px-2 py-0.5 text-[11px] font-extrabold tabular-nums">
+                      {lang === "bn"
+                        ? toBanglaDigits(selectedPlace.confirmations ?? 1)
+                        : selectedPlace.confirmations ?? 1}
+                    </span>
+                  </button>
+
+                  <button
+                    type="button"
+                    disabled={Boolean(flaggedIds[String(selectedPlace.id)])}
+                    onClick={() => {
+                      setFlagComment("");
+                      setFlagModal({
+                        placeId: String(selectedPlace.id),
+                        placeName: selectedPlace.name,
+                        flagType: "red"
+                      });
+                    }}
+                    className="inline-flex flex-1 items-center justify-center gap-2 rounded-2xl border border-rose-400/45 bg-rose-500/20 px-4 py-2.5 text-xs font-bold text-rose-100 transition hover:bg-rose-500/30 disabled:opacity-55 sm:flex-none"
+                  >
+                    <FiThumbsDown className="h-4 w-4" />
+                    <span>{lang === "bn" ? "ডিসলাইক" : "Dislike"}</span>
+                    <span className="rounded-full bg-rose-950/60 px-2 py-0.5 text-[11px] font-extrabold tabular-nums">
+                      {lang === "bn"
+                        ? toBanglaDigits(selectedPlace.reports ?? 0)
+                        : selectedPlace.reports ?? 0}
+                    </span>
+                  </button>
+
+                  <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-white/15 bg-white/5 px-3 py-1.5 text-xs font-medium text-slate-200 hover:border-brand-gold/40">
+                    <FiCamera className="h-3.5 w-3.5 text-brand-gold" />
+                    <span>{lang === "bn" ? "ছবি আপডেট" : "Update Photo"}</span>
+                    <input
+                      type="file"
+                      accept="image/*"
+                      onChange={(e) => handleCardPhotoUpdate(String(selectedPlace.id), e)}
+                      className="hidden"
+                    />
+                  </label>
+                </div>
+              )}
+
+              {selectedPlace.contactPhone && (
+                <a
+                  href={`tel:${selectedPlace.contactPhone}`}
+                  className="inline-flex w-fit items-center gap-2 rounded-xl border border-brand-teal/35 bg-brand-teal/15 px-3.5 py-2 text-xs font-semibold text-brand-teal"
+                >
+                  <FiPhone className="h-3.5 w-3.5" />
+                  <span>{selectedPlace.contactPhone}</span>
+                </a>
+              )}
+
+              <div className="grid grid-cols-2 gap-2.5 border-t border-white/10 pt-3">
+                {selectedPlace.verified ? (
+                  <button
+                    type="button"
+                    onClick={() => setPosterPlace(selectedPlace)}
+                    className="inline-flex items-center justify-center gap-2 rounded-xl border border-brand-gold/40 bg-brand-gold/15 py-3 text-xs font-bold uppercase tracking-wider text-brand-gold"
+                  >
+                    <FiImage className="h-4 w-4" />
+                    <span>{lang === "bn" ? "পোস্টার" : "Poster"}</span>
+                  </button>
+                ) : (
+                  <a
+                    href={buildWhatsAppShareUrl(selectedPlace)}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="inline-flex items-center justify-center gap-2 rounded-xl border border-emerald-400/40 bg-emerald-500/15 py-3 text-xs font-bold uppercase tracking-wider text-emerald-200"
+                  >
+                    <FiShare2 className="h-4 w-4" />
+                    <span>{lang === "bn" ? "শেয়ার" : "Share"}</span>
+                  </a>
+                )}
+
+                <a
+                  href={
+                    selectedPlace.googleMapsUrl ||
+                    `https://www.google.com/maps/dir/?api=1&destination=${selectedPlace.lat},${selectedPlace.lon}`
+                  }
+                  target="_blank"
+                  rel="noreferrer"
+                  className="inline-flex items-center justify-center gap-2 rounded-xl bg-brand-gold py-3 text-xs font-extrabold uppercase tracking-wider text-brand-deep"
+                >
+                  <span>{lang === "bn" ? "দিকনির্দেশনা" : "Directions"}</span>
+                  <FiExternalLink className="h-4 w-4" />
+                </a>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
       <IftarPosterModal
         place={posterPlace}
         lang={lang}
