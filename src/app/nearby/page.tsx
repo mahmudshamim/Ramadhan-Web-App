@@ -1785,13 +1785,13 @@ export default function NearbyPage() {
 
         {/* Top Community Heroes */}
         {topCommunityHeroes.length > 0 && (
-          <div className="mb-6 rounded-2xl border border-brand-gold/20 bg-brand-deep/70 p-4">
+          <div className="mb-6 min-w-0 w-full overflow-hidden rounded-2xl border border-brand-gold/20 bg-brand-deep/70 p-4">
             <div className="mb-3 flex items-center justify-between">
               <p className="text-[11px] font-bold uppercase tracking-[0.2em] text-brand-gold">
                 {lang === "bn" ? "🏆 টপ কমিউনিটি হিরো (সর্বাধিক ভেরিফায়েড)" : "🏆 Top Community Heroes"}
               </p>
             </div>
-            <div className="grid gap-2.5 sm:grid-cols-3">
+            <div className="grid min-w-0 gap-2.5 sm:grid-cols-3">
               {topCommunityHeroes.map((hero, index) => (
                 <button
                   key={`hero-${hero.id}`}
@@ -1800,7 +1800,7 @@ export default function NearbyPage() {
                     setMapCenter([hero.lat, hero.lon]);
                     setThankYouPlaceId(String(hero.id));
                   }}
-                  className="flex items-center gap-3 rounded-xl border border-white/10 bg-white/[0.03] p-2.5 text-left transition hover:border-brand-gold/40 hover:bg-white/[0.06]"
+                  className="flex min-w-0 w-full items-center gap-3 overflow-hidden rounded-xl border border-white/10 bg-white/[0.03] p-2.5 text-left transition hover:border-brand-gold/40 hover:bg-white/[0.06]"
                 >
                   <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-brand-gold/20 text-xs font-bold text-brand-gold">
                     #{lang === "bn" ? toBanglaDigits(index + 1) : index + 1}
