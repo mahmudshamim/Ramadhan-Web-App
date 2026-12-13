@@ -17,6 +17,7 @@ import {
   FiSun,
   FiCompass,
   FiDollarSign,
+  FiGift,
   FiHelpCircle,
   FiMapPin,
   FiSettings
@@ -54,6 +55,7 @@ const navItems: NavItem[] = [
       { key: "nearby", href: "/nearby" },
     ]
   },
+  { key: "iftarHub", href: "/iftar" },
   { key: "settings", href: "/settings" }
 ];
 
@@ -78,6 +80,7 @@ const mobileMoreIcons: Record<string, IconType> = {
   zakat: FiDollarSign,
   quiz: FiHelpCircle,
   nearby: FiMapPin,
+  iftarHub: FiGift,
   settings: FiSettings
 };
 

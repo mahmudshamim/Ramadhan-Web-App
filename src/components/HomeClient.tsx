@@ -709,8 +709,8 @@ export default function HomeClient() {
                 </div>
                 <h2 className="mt-2 font-display text-2xl font-bold text-white sm:text-3xl">
                   {lang === "bn"
-                    ? "Iftar Near Me – খুঁজুন, শেয়ার করুন, সাহায্য করুন"
-                    : "Iftar Near Me – Share. Find. Help."}
+                    ? "Iftar Hub – খুঁজুন, শেয়ার করুন, সাহায্য করুন"
+                    : "Iftar Hub – Share. Find. Help."}
                 </h2>
                 <p className="mt-1 max-w-2xl text-xs leading-relaxed text-slate-300 sm:text-sm">
                   {lang === "bn"
@@ -722,25 +722,25 @@ export default function HomeClient() {
 
             <div className="flex flex-wrap items-center gap-2.5 md:shrink-0">
               <Link
-                href="/nearby?tab=free_iftar"
+                href="/iftar"
                 className="inline-flex flex-1 items-center justify-center gap-2 rounded-full border border-brand-teal bg-brand-teal px-5 py-3 text-xs font-bold uppercase tracking-wider text-brand-deep shadow-[0_0_24px_rgba(102,195,177,0.35)] transition hover:scale-[1.02] hover:opacity-90 sm:flex-none"
               >
                 <FiMapPin className="h-4 w-4" />
-                <span>{lang === "bn" ? "ফ্রি ইফতার দেখুন" : "Explore Iftar"}</span>
+                <span>{lang === "bn" ? "ইফতার হাব দেখুন" : "Explore Iftar Hub"}</span>
               </Link>
               <Link
-                href="/nearby?submit=free_iftar"
+                href="/iftar?submit=1"
                 className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-full border border-brand-gold/45 bg-brand-gold/15 px-5 py-3 text-xs font-bold uppercase tracking-wider text-brand-gold transition hover:bg-brand-gold hover:text-brand-deep sm:flex-none"
               >
                 <FiPlus className="h-4 w-4" />
-                <span>{lang === "bn" ? "ইফতার যোগ করুন" : "Add Free Iftar"}</span>
+                <span>{lang === "bn" ? "ইফতার যোগ করুন" : "Add Initiative"}</span>
               </Link>
             </div>
           </div>
 
           <div className="grid gap-3 sm:grid-cols-3">
             <Link
-              href="/nearby?tab=free_iftar"
+              href="/iftar"
               className="group rounded-2xl border border-white/10 bg-brand-deep/65 p-4 transition hover:border-emerald-400/45 hover:bg-brand-deep/85"
             >
               <div className="flex items-center justify-between">
@@ -762,7 +762,7 @@ export default function HomeClient() {
             </Link>
 
             <Link
-              href="/nearby?submit=free_iftar"
+              href="/iftar?submit=1"
               className="group rounded-2xl border border-white/10 bg-brand-deep/65 p-4 transition hover:border-brand-gold/45 hover:bg-brand-deep/85"
             >
               <div className="flex items-center justify-between">
@@ -784,7 +784,7 @@ export default function HomeClient() {
             </Link>
 
             <Link
-              href="/nearby?tab=free_iftar#thank-you-wall"
+              href="/iftar#thank-you-wall"
               className="group rounded-2xl border border-white/10 bg-brand-deep/65 p-4 transition hover:border-brand-teal/45 hover:bg-brand-deep/85"
             >
               <div className="flex items-center justify-between">

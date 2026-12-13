@@ -60,14 +60,15 @@ import { toBanglaDigits } from "./i18n-utils";
 import { Lang } from "./i18n";
 
 export function toLocalDateTime(date: Date, time24: string) {
-  const [hour, minute] = time24.split(":").map(Number);
+  const safe = typeof time24 === "string" && time24.includes(":") ? time24 : "18:00";
+  const [hour, minute] = safe.split(":").map(Number);
   const next = new Date(date);
-  next.setHours(hour ?? 0, minute ?? 0, 0, 0);
+  next.setHours(Number.isFinite(hour) ? hour : 18, Number.isFinite(minute) ? minute : 0, 0, 0);
   return next;
 }
 
 export function formatTo12Hour(time24: string, lang: Lang = "en"): string {
-  if (!time24) return "";
+  if (typeof time24 !== "string" || !time24.includes(":")) return "";
   const [hourStr, minuteStr] = time24.split(":");
   let hour = parseInt(hourStr, 10);
   let ampm = hour >= 12 ? "PM" : "AM";
