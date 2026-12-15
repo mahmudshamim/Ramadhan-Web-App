@@ -112,6 +112,10 @@ export default function NavBar() {
 
   const isMoreActive = mobileMoreItems.some((item) => item.href === pathname);
 
+  if (pathname?.startsWith("/admin") || pathname?.startsWith("/nearby/admin")) {
+    return null;
+  }
+
   return (
     <>
       <nav className="sticky top-0 z-50 border-b border-brand-gold/10 bg-brand-deep/60 backdrop-blur-xl">

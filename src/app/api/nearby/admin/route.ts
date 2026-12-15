@@ -18,10 +18,16 @@ export async function GET(request: Request) {
     return NextResponse.json({ error: "SUPABASE_SERVICE_ROLE_KEY not configured." }, { status: 503 });
   }
 
-  const [{ data: places, error: placesErr }, { data: settingsRow }] = await Promise.all([
-    admin.from("community_places").select("*").order("created_at", { ascending: false }),
-    admin.from("app_moderation_settings").select("auto_approve").eq("id", "default").maybeSingle()
-  ]);
+  const [{ data: places, error: placesErr }, { data: settingsRow }, { data: feedbacks }] =
+    await Promise.all([
+      admin.from("community_places").select("*").order("created_at", { ascending: false }),
+      admin.from("app_moderation_settings").select("auto_approve").eq("id", "default").maybeSingle(),
+      admin
+        .from("community_place_feedback")
+        .select("id, place_id, flag_type, comment, sender_name, sender_area, ameen_count, created_at")
+        .order("created_at", { ascending: false })
+        .limit(100)
+    ]);
 
   if (placesErr) {
     return NextResponse.json({ error: placesErr.message }, { status: 500 });
@@ -29,6 +35,7 @@ export async function GET(request: Request) {
 
   return NextResponse.json({
     places: places ?? [],
+    feedbacks: feedbacks ?? [],
     autoApprove: Boolean(settingsRow?.auto_approve)
   });
 }
@@ -90,7 +97,18 @@ export async function DELETE(request: Request) {
   }
 
   try {
-    const body = (await request.json()) as { id?: string };
+    const body = (await request.json()) as { id?: string; feedbackId?: string };
+    if (body.feedbackId) {
+      const { error } = await admin
+        .from("community_place_feedback")
+        .delete()
+        .eq("id", body.feedbackId);
+      if (error) {
+        return NextResponse.json({ error: error.message }, { status: 500 });
+      }
+      return NextResponse.json({ ok: true });
+    }
+
     if (!body.id) {
       return NextResponse.json({ error: "Missing id." }, { status: 400 });
     }

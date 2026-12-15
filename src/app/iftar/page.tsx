@@ -5,10 +5,12 @@ import Link from "next/link";
 import dynamic from "next/dynamic";
 import {
   FiAlertTriangle,
+  FiAward,
   FiCalendar,
   FiCamera,
   FiCheckCircle,
   FiClock,
+  FiCoffee,
   FiCompass,
   FiCrosshair,
   FiExternalLink,
@@ -19,14 +21,17 @@ import {
   FiList,
   FiMap,
   FiMapPin,
+  FiMoon,
   FiNavigation,
   FiPhone,
   FiPlus,
   FiRefreshCw,
   FiSearch,
   FiShare2,
+  FiStar,
   FiThumbsDown,
   FiThumbsUp,
+  FiTrendingUp,
   FiUsers,
   FiX
 } from "react-icons/fi";
@@ -229,6 +234,8 @@ export default function IftarHubPage() {
   const [thankYouSenderArea, setThankYouSenderArea] = useState("");
   const [thankYouPlaceId, setThankYouPlaceId] = useState("");
   const [thankYouFilterPlaceId, setThankYouFilterPlaceId] = useState("");
+  const [communityFeedTab, setCommunityFeedTab] = useState<"recent" | "trending">("recent");
+  const [showComposerDetails, setShowComposerDetails] = useState(false);
   const [ameenClickedIds, setAmeenClickedIds] = useState<Record<string, boolean>>({});
   const [thankYouPosting, setThankYouPosting] = useState(false);
   const [posterPlace, setPosterPlace] = useState<PosterPlace | null>(null);
@@ -247,6 +254,12 @@ export default function IftarHubPage() {
   // Submit Modal State
   const [showSubmitModal, setShowSubmitModal] = useState(false);
   const [pickedCoords, setPickedCoords] = useState<[number, number] | null>(null);
+  const [mapSearchQuery, setMapSearchQuery] = useState("");
+  const [mapSearching, setMapSearching] = useState(false);
+  const [mapSearchResults, setMapSearchResults] = useState<
+    Array<{ display_name: string; lat: string; lon: string }>
+  >([]);
+  const [linkDetected, setLinkDetected] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [submitFeedback, setSubmitFeedback] = useState<{ ok: boolean; msg: string } | null>(null);
   const [form, setForm] = useState({
@@ -255,7 +268,7 @@ export default function IftarHubPage() {
     address: "",
     taraweehTime: "",
     iftarNote: "",
-    eventDate: "",
+    eventDate: getLocalDateOffsetStr(0),
     distributionTime: "",
     googleMapsUrl: "",
     contactPhone: "",
@@ -265,6 +278,44 @@ export default function IftarHubPage() {
     availableFor: "everyone" as "everyone" | "students" | "travelers",
     volunteerNeeded: false
   });
+
+  const handleMapPlaceSearch = async () => {
+    const q = mapSearchQuery.trim();
+    if (!q) return;
+    setMapSearching(true);
+    try {
+      const res = await fetch(
+        `https://nominatim.openstreetmap.org/search?format=json&limit=4&countrycodes=bd&q=${encodeURIComponent(q)}`
+      );
+      if (res.ok) {
+        const data = (await res.json()) as Array<{ display_name: string; lat: string; lon: string }>;
+        setMapSearchResults(data);
+      }
+    } catch {
+      // Ignore network errors silently
+    } finally {
+      setMapSearching(false);
+    }
+  };
+
+  const handleUseCurrentGpsForForm = () => {
+    if (typeof navigator !== "undefined" && navigator.geolocation) {
+      navigator.geolocation.getCurrentPosition(
+        (pos) => {
+          const next: [number, number] = [pos.coords.latitude, pos.coords.longitude];
+          setPickedCoords(next);
+          setUserCoords(next);
+          setLinkDetected(false);
+        },
+        () => {
+          if (userCoords) setPickedCoords(userCoords);
+        },
+        { enableHighAccuracy: true, timeout: 6000 }
+      );
+    } else if (userCoords) {
+      setPickedCoords(userCoords);
+    }
+  };
 
   const applyFallbackLocation = useCallback((settings: AppSettings) => {
     if (settings.lat && settings.lon) {
@@ -763,9 +814,14 @@ export default function IftarHubPage() {
   }, [communityPlaces]);
 
   const visibleThankYouNotes = useMemo(() => {
-    if (!thankYouFilterPlaceId) return thankYouNotes;
-    return thankYouNotes.filter((n) => String(n.place_id ?? "") === thankYouFilterPlaceId);
-  }, [thankYouNotes, thankYouFilterPlaceId]);
+    const base = !thankYouFilterPlaceId
+      ? thankYouNotes
+      : thankYouNotes.filter((n) => String(n.place_id ?? "") === thankYouFilterPlaceId);
+    if (communityFeedTab === "trending") {
+      return [...base].sort((a, b) => (b.ameen_count ?? 0) - (a.ameen_count ?? 0));
+    }
+    return base;
+  }, [thankYouNotes, thankYouFilterPlaceId, communityFeedTab]);
 
   const buildWhatsAppShareUrl = (place: Place) => {
     const mapsUrl =
@@ -849,7 +905,7 @@ export default function IftarHubPage() {
           address: "",
           taraweehTime: "",
           iftarNote: "",
-          eventDate: "",
+          eventDate: todayIso,
           distributionTime: "",
           googleMapsUrl: "",
           contactPhone: "",
@@ -859,6 +915,9 @@ export default function IftarHubPage() {
           availableFor: "everyone",
           volunteerNeeded: false
         });
+        setLinkDetected(false);
+        setMapSearchQuery("");
+        setMapSearchResults([]);
         if (data.autoApproved) {
           await fetchCommunityPlaces(targetCoords);
         }
@@ -1086,15 +1145,15 @@ export default function IftarHubPage() {
         </div>
 
         {/* Single-Row Horizontal Category & Quick Date Pills */}
-        <div className="flex min-w-0 w-full items-center gap-2 overflow-x-auto pb-1">
+        <div className="snap-carousel flex min-w-0 w-full items-center gap-2 overflow-x-auto pb-1">
           {(
             [
-              ["all", lang === "bn" ? "সব" : "All", counts.all],
-              ["free_iftar", lang === "bn" ? "🍲 ফ্রি ইফতার" : "🍲 Free Iftar", counts.free_iftar],
-              ["free_sehri", lang === "bn" ? "🥣 ফ্রি সেহরি" : "🥣 Free Sehri", counts.free_sehri],
-              ["charity_event", lang === "bn" ? "🤝 ইভেন্ট" : "🤝 Events", counts.charity_event]
+              ["all", lang === "bn" ? "সব" : "All", counts.all, FiCompass],
+              ["free_iftar", lang === "bn" ? "ফ্রি ইফতার" : "Free Iftar", counts.free_iftar, FiGift],
+              ["free_sehri", lang === "bn" ? "ফ্রি সেহরি" : "Free Sehri", counts.free_sehri, FiCoffee],
+              ["charity_event", lang === "bn" ? "ইভেন্ট" : "Events", counts.charity_event, FiUsers]
             ] as const
-          ).map(([key, label, count]) => {
+          ).map(([key, label, count, TabIcon]) => {
             const active = activeTab === key && !happeningNowOnly;
             return (
               <button
@@ -1110,6 +1169,7 @@ export default function IftarHubPage() {
                     : "border-white/10 bg-white/5 text-slate-300 hover:border-brand-gold/40 hover:text-white"
                 }`}
               >
+                <TabIcon className="h-3.5 w-3.5" />
                 <span>{label}</span>
                 <span
                   className={`rounded-full px-1.5 py-0.5 text-[10px] ${
@@ -1313,14 +1373,14 @@ export default function IftarHubPage() {
 
             {/* Results Grid */}
             {loading && allPlaces.length === 0 ? (
-              <div className={`grid gap-3.5 ${viewMode === "split" ? "sm:grid-cols-2" : "sm:grid-cols-2 lg:grid-cols-3"}`}>
+              <div className={`grid gap-3.5 ${viewMode === "split" ? "sm:grid-cols-2 lg:grid-cols-1" : "sm:grid-cols-2 lg:grid-cols-2 xl:grid-cols-3"}`}>
                 {[...Array(4)].map((_, i) => (
                   <div key={i} className="h-36 animate-pulse rounded-3xl bg-white/5" />
                 ))}
               </div>
             ) : filteredPlaces.length > 0 ? (
               <>
-                <div className={`grid gap-3.5 ${viewMode === "split" ? "sm:grid-cols-2" : "sm:grid-cols-2 lg:grid-cols-3"}`}>
+                <div className={`grid gap-3.5 ${viewMode === "split" ? "sm:grid-cols-2 lg:grid-cols-1" : "sm:grid-cols-2 lg:grid-cols-2 xl:grid-cols-3"}`}>
             {paginatedPlaces.map((place) => {
               const badge = getTypeBadge(place.type);
               const strId = String(place.id);
@@ -1334,7 +1394,7 @@ export default function IftarHubPage() {
               return (
                 <article
                   key={`${place.type}-${place.id}`}
-                  className={`group flex flex-col justify-between gap-3 rounded-3xl border p-4 shadow-lg backdrop-blur transition-all hover:-translate-y-0.5 ${
+                  className={`card-3d animate-reveal-3d group flex flex-col justify-between gap-3 rounded-3xl border p-4 backdrop-blur ${
                     place.type === "free_iftar"
                       ? "border-emerald-400/40 bg-gradient-to-br from-emerald-950/75 via-brand-deep/85 to-brand-emerald/45 shadow-[0_10px_28px_rgba(16,185,129,0.12)] hover:border-emerald-300/70"
                       : place.verified
@@ -1356,19 +1416,19 @@ export default function IftarHubPage() {
                         />
                       ) : (
                         <div className="flex h-full w-full flex-col items-center justify-center gap-1 bg-gradient-to-br from-brand-emerald/80 to-brand-deep text-brand-gold">
-                          <span className="text-xl">
-                            {place.type === "free_iftar"
-                              ? "🍲"
-                              : place.type === "free_sehri"
-                                ? "🥣"
-                                : place.type === "taraweeh"
-                                  ? "🌙"
-                                  : place.type === "charity_event"
-                                    ? "🤝"
-                                    : place.type === "halal"
-                                      ? "🍽"
-                                      : "🕌"}
-                          </span>
+                          {place.type === "free_iftar" ? (
+                            <FiGift className="h-5 w-5" />
+                          ) : place.type === "free_sehri" ? (
+                            <FiCoffee className="h-5 w-5" />
+                          ) : place.type === "taraweeh" ? (
+                            <FiMoon className="h-5 w-5" />
+                          ) : place.type === "charity_event" ? (
+                            <FiUsers className="h-5 w-5" />
+                          ) : place.type === "halal" ? (
+                            <FiHeart className="h-5 w-5" />
+                          ) : (
+                            <FiMapPin className="h-5 w-5" />
+                          )}
                           <span className="text-[9px] font-bold uppercase tracking-wider text-slate-300">
                             {place.distance !== undefined
                               ? `${lang === "bn" ? toBanglaDigits(place.distance.toFixed(1)) : place.distance.toFixed(1)} km`
@@ -1404,7 +1464,7 @@ export default function IftarHubPage() {
                         )}
                       </div>
 
-                      <h3 className="mt-1 line-clamp-1 text-sm font-bold text-white transition group-hover:text-brand-gold sm:text-base">
+                      <h3 className="mt-1 line-clamp-2 text-sm font-bold text-white transition group-hover:text-brand-gold sm:text-base">
                         {place.name}
                       </h3>
 
@@ -1453,18 +1513,21 @@ export default function IftarHubPage() {
                   {(place.iftarMenu || place.volunteerNeeded || isFlaggedWarning) && (
                     <div className="flex flex-wrap items-center gap-1.5">
                       {place.iftarMenu && (
-                        <span className="line-clamp-1 rounded-full border border-emerald-400/20 bg-emerald-500/10 px-2.5 py-0.5 text-[10px] text-emerald-200">
-                          🍽 {place.iftarMenu}
+                        <span className="inline-flex max-w-full items-center gap-1 truncate rounded-full border border-emerald-400/20 bg-emerald-500/10 px-2.5 py-0.5 text-[10px] text-emerald-200">
+                          <FiGift className="h-3 w-3 shrink-0" />
+                          <span className="truncate">{place.iftarMenu}</span>
                         </span>
                       )}
                       {place.volunteerNeeded && (
-                        <span className="rounded-full border border-amber-400/35 bg-amber-500/15 px-2 py-0.5 text-[10px] font-semibold text-amber-200">
-                          {lang === "bn" ? "🙋 ভলান্টিয়ার প্রয়োজন" : "🙋 Volunteer"}
+                        <span className="inline-flex items-center gap-1 rounded-full border border-amber-400/35 bg-amber-500/15 px-2 py-0.5 text-[10px] font-semibold text-amber-200">
+                          <FiUsers className="h-3 w-3" />
+                          <span>{lang === "bn" ? "ভলান্টিয়ার প্রয়োজন" : "Volunteer"}</span>
                         </span>
                       )}
                       {isFlaggedWarning && (
-                        <span className="rounded-full border border-rose-500/40 bg-rose-500/15 px-2 py-0.5 text-[10px] font-semibold text-rose-200">
-                          {lang === "bn" ? "⚠ রিপোর্ট রয়েছে" : "⚠ Reported"}
+                        <span className="inline-flex items-center gap-1 rounded-full border border-rose-500/40 bg-rose-500/15 px-2 py-0.5 text-[10px] font-semibold text-rose-200">
+                          <FiAlertTriangle className="h-3 w-3" />
+                          <span>{lang === "bn" ? "রিপোর্ট রয়েছে" : "Reported"}</span>
                         </span>
                       )}
                     </div>
@@ -1631,7 +1694,7 @@ export default function IftarHubPage() {
       >
         {/* Live Community Stats Bar */}
         <div className="mb-6 grid grid-cols-3 gap-2.5 sm:gap-4">
-          <div className="flex items-center justify-center gap-2.5 rounded-2xl border border-emerald-400/35 bg-gradient-to-r from-emerald-900/60 via-emerald-950/70 to-brand-deep/80 px-2.5 py-3 shadow-lg sm:gap-3.5 sm:p-4">
+          <div className="card-3d flex items-center justify-center gap-2.5 rounded-2xl border border-emerald-400/35 bg-gradient-to-r from-emerald-900/60 via-emerald-950/70 to-brand-deep/80 px-2.5 py-3 sm:gap-3.5 sm:p-4">
             <span className="hidden h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-emerald-500/20 text-emerald-300 sm:flex">
               <FiMapPin className="h-5 w-5" />
             </span>
@@ -1645,7 +1708,7 @@ export default function IftarHubPage() {
             </div>
           </div>
 
-          <div className="flex items-center justify-center gap-2.5 rounded-2xl border border-brand-teal/35 bg-gradient-to-r from-[#0B3033]/75 via-brand-deep/85 to-brand-deep/90 px-2.5 py-3 shadow-lg sm:gap-3.5 sm:p-4">
+          <div className="card-3d flex items-center justify-center gap-2.5 rounded-2xl border border-brand-teal/35 bg-gradient-to-r from-[#0B3033]/75 via-brand-deep/85 to-brand-deep/90 px-2.5 py-3 sm:gap-3.5 sm:p-4">
             <span className="hidden h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-brand-teal/20 text-brand-teal sm:flex">
               <FiCheckCircle className="h-5 w-5" />
             </span>
@@ -1661,7 +1724,7 @@ export default function IftarHubPage() {
             </div>
           </div>
 
-          <div className="flex items-center justify-center gap-2.5 rounded-2xl border border-brand-gold/35 bg-gradient-to-r from-amber-950/55 via-brand-deep/85 to-brand-deep/90 px-2.5 py-3 shadow-lg sm:gap-3.5 sm:p-4">
+          <div className="card-3d flex items-center justify-center gap-2.5 rounded-2xl border border-brand-gold/35 bg-gradient-to-r from-amber-950/55 via-brand-deep/85 to-brand-deep/90 px-2.5 py-3 sm:gap-3.5 sm:p-4">
             <span className="hidden h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-brand-gold/20 text-brand-gold sm:flex">
               <FiHeart className="h-5 w-5" />
             </span>
@@ -1676,75 +1739,135 @@ export default function IftarHubPage() {
           </div>
         </div>
 
-        {/* Top Community Heroes */}
-        {topCommunityHeroes.length > 0 && (
-          <div className="mb-6 min-w-0 w-full overflow-hidden rounded-2xl border border-brand-gold/20 bg-brand-deep/70 p-4">
-            <div className="mb-3 flex items-center justify-between">
-              <p className="text-[11px] font-bold uppercase tracking-[0.2em] text-brand-gold">
-                {lang === "bn" ? "🏆 টপ কমিউনিটি হিরো (সর্বাধিক ভেরিফায়েড)" : "🏆 Top Community Heroes"}
+        {/* Circular Live Community Stories & Top Heroes Strip */}
+        {communityPlaces.length > 0 && (
+          <div className="mb-6 min-w-0 w-full overflow-hidden rounded-2xl border border-white/10 bg-[#051515]/80 p-4">
+            <div className="mb-3 flex items-center justify-between gap-2">
+              <p className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-[0.2em] text-brand-gold">
+                <FiStar className="h-3.5 w-3.5" />
+                <span>{lang === "bn" ? "লাইভ স্পট ও টপ হিরো" : "Live Spots & Community Heroes"}</span>
               </p>
-            </div>
-            <div className="grid min-w-0 gap-2.5 sm:grid-cols-3">
-              {topCommunityHeroes.map((hero, index) => (
+              {thankYouFilterPlaceId && (
                 <button
-                  key={`hero-${hero.id}`}
                   type="button"
-                  onClick={() => {
-                    setMapCenter([hero.lat, hero.lon]);
-                    setThankYouPlaceId(String(hero.id));
-                  }}
-                  className="flex min-w-0 w-full items-center gap-3 overflow-hidden rounded-xl border border-white/10 bg-white/[0.03] p-2.5 text-left transition hover:border-brand-gold/40 hover:bg-white/[0.06]"
+                  onClick={() => setThankYouFilterPlaceId("")}
+                  className="text-[11px] font-semibold text-brand-teal hover:underline"
                 >
-                  <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-brand-gold/20 text-xs font-bold text-brand-gold">
-                    #{lang === "bn" ? toBanglaDigits(index + 1) : index + 1}
-                  </span>
-                  <div className="min-w-0 flex-1">
-                    <p className="truncate text-xs font-bold text-white">{hero.name}</p>
-                    <p className="truncate text-[10px] text-emerald-300">
-                      ✓{" "}
-                      {lang === "bn"
-                        ? `${toBanglaDigits(hero.confirmations ?? 1)} জন ভেরিফাই করেছে`
-                        : `${hero.confirmations ?? 1} verifications`}
-                    </p>
-                  </div>
+                  {lang === "bn" ? "সব দেখুন" : "Show All"}
                 </button>
-              ))}
+              )}
+            </div>
+
+            <div className="snap-carousel flex min-w-0 w-full items-start gap-4 overflow-x-auto pb-1">
+              {topCommunityHeroes.map((hero, idx) => {
+                const isLive = (hero.availabilityStatus ?? "available") !== "completed";
+                const isSelected = thankYouFilterPlaceId === String(hero.id);
+                return (
+                  <button
+                    key={`story-${hero.id}`}
+                    type="button"
+                    onClick={() => {
+                      const idStr = String(hero.id);
+                      setThankYouFilterPlaceId((prev) => (prev === idStr ? "" : idStr));
+                      setThankYouPlaceId(idStr);
+                      setMapCenter([hero.lat, hero.lon]);
+                    }}
+                    className="snap-card group flex w-20 shrink-0 flex-col items-center gap-1.5 text-center"
+                  >
+                    <div className="relative">
+                      <div
+                        className={`flex h-14 w-14 items-center justify-center rounded-full p-0.5 transition duration-300 group-hover:scale-105 ${
+                          isSelected
+                            ? "bg-gradient-to-tr from-brand-gold via-amber-300 to-emerald-400 shadow-[0_0_20px_rgba(252,211,77,0.45)]"
+                            : isLive
+                              ? "bg-gradient-to-tr from-emerald-400 to-brand-teal"
+                              : "bg-white/20"
+                        }`}
+                      >
+                        <div className="flex h-full w-full items-center justify-center overflow-hidden rounded-full bg-[#071B1B] text-lg">
+                          {hero.photoUrl ? (
+                            <img src={hero.photoUrl} alt={hero.name} className="h-full w-full object-cover" />
+                          ) : idx === 0 ? (
+                            <FiAward className="h-5 w-5 text-brand-gold" />
+                          ) : (
+                            <FiMapPin className="h-5 w-5 text-brand-teal" />
+                          )}
+                        </div>
+                      </div>
+                      <span
+                        className={`absolute -bottom-1 left-1/2 -translate-x-1/2 rounded-full px-1.5 py-0.5 text-[8px] font-extrabold uppercase tracking-wider shadow ${
+                          isLive ? "bg-rose-500 text-white" : "bg-brand-gold text-[#071B1B]"
+                        }`}
+                      >
+                        {isLive ? "LIVE" : `#${idx + 1}`}
+                      </span>
+                    </div>
+                    <span className="line-clamp-1 w-full text-[10px] font-medium text-slate-200 group-hover:text-brand-gold">
+                      {hero.name}
+                    </span>
+                  </button>
+                );
+              })}
             </div>
           </div>
         )}
 
-        <div className={thankYouNotes.length > 0 ? "grid gap-6 lg:grid-cols-[1.05fr_1fr] lg:items-start" : ""}>
-          <div className="min-w-0 rounded-2xl border border-white/10 bg-brand-deep/55 p-4 sm:p-5">
-            <div className="flex flex-col gap-2">
-              <div>
-                <span className="inline-flex items-center gap-1.5 rounded-full border border-brand-gold/35 bg-brand-gold/10 px-3 py-0.5 text-[10px] font-bold uppercase tracking-[0.2em] text-brand-gold">
-                  <FiHeart className="h-3 w-3" />
-                  {lang === "bn" ? "Thank You Wall" : "Thank You Wall"}
-                </span>
-                <h2 className="mt-2 font-display text-2xl font-bold text-white sm:text-3xl">
-                  {lang === "bn" ? "আয়োজকদের জন্য ধন্যবাদ ও দোয়া" : "Community Appreciation & Dua"}
-                </h2>
-                <p className="mt-1 text-xs leading-relaxed text-slate-300 sm:text-sm">
-                  {lang === "bn"
-                    ? "যারা বিনামূল্যে ইফতার ও সেহরির আয়োজন করছেন, তাদের জন্য ভালোবাসা ও দোয়া লিখুন।"
-                    : "Send a thank you note and Dua for the mosques, groups, and volunteers serving free Iftar."}
-                </p>
-              </div>
-            </div>
+        {/* Social Community Header + Feed Tabs */}
+        <div className="mb-5 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+          <div>
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-brand-gold/35 bg-brand-gold/10 px-3 py-0.5 text-[10px] font-bold uppercase tracking-[0.2em] text-brand-gold">
+              <FiHeart className="h-3 w-3" />
+              {lang === "bn" ? "Ramadan Community Feed" : "Ramadan Community Feed"}
+            </span>
+            <h2 className="mt-1.5 font-display text-2xl font-bold text-white sm:text-3xl">
+              {lang === "bn" ? "আয়োজকদের জন্য ধন্যবাদ ও দোয়া" : "Community Appreciation & Dua"}
+            </h2>
+          </div>
 
-            <form onSubmit={handlePostThankYou} className="mt-4 flex flex-col gap-3">
+          <div className="inline-flex w-fit items-center gap-1 rounded-full border border-white/10 bg-[#051515]/90 p-1 text-xs">
+            <button
+              type="button"
+              onClick={() => setCommunityFeedTab("recent")}
+              className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 font-bold transition ${
+                communityFeedTab === "recent"
+                  ? "bg-brand-gold text-[#071B1B]"
+                  : "text-slate-300 hover:text-white"
+              }`}
+            >
+              <FiClock className="h-3.5 w-3.5" />
+              <span>{lang === "bn" ? "সাম্প্রতিক" : "Recent"}</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setCommunityFeedTab("trending")}
+              className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 font-bold transition ${
+                communityFeedTab === "trending"
+                  ? "bg-brand-gold text-[#071B1B]"
+                  : "text-slate-300 hover:text-white"
+              }`}
+            >
+              <FiTrendingUp className="h-3.5 w-3.5" />
+              <span>{lang === "bn" ? "জনপ্রিয়" : "Trending"}</span>
+            </button>
+          </div>
+        </div>
+
+        <div className="grid gap-6 lg:grid-cols-[0.95fr_1.15fr] lg:items-start">
+          {/* Compact Social Composer Card */}
+          <div className="card-3d min-w-0 rounded-3xl border border-white/10 bg-[#051515]/85 p-4 sm:p-5">
+            <form onSubmit={handlePostThankYou} className="flex flex-col gap-3">
               <div className="flex min-w-0 w-full items-center gap-1.5 overflow-x-auto pb-1 sm:flex-wrap sm:overflow-visible sm:pb-0">
                 {(lang === "bn"
                   ? [
-                      "জাযাকাল্লাহু খাইরান 🤲",
+                      "জাযাকাল্লাহু খাইরান",
                       "আল্লাহ আপনাদের দান কবুল করুন",
-                      "দারুণ ও পরিচ্ছন্ন আয়োজন ❤️",
+                      "দারুণ ও পরিচ্ছন্ন আয়োজন",
                       "রোজাদারদের পক্ষ থেকে ধন্যবাদ"
                     ]
                   : [
-                      "JazakAllahu Khayran 🤲",
+                      "JazakAllahu Khayran",
                       "May Allah accept your charity",
-                      "Wonderful & well-organized ❤️"
+                      "Wonderful & well-organized"
                     ]
                 ).map((chip) => (
                   <button
@@ -1758,145 +1881,184 @@ export default function IftarHubPage() {
                 ))}
               </div>
 
-              <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3">
-                <input
-                  value={thankYouSenderName}
-                  onChange={(e) => setThankYouSenderName(e.target.value)}
-                  maxLength={40}
-                  placeholder={lang === "bn" ? "নাম (ঐচ্ছিক)" : "Name (optional)"}
-                  className="h-10 rounded-xl border border-white/15 bg-brand-deep/90 px-3 text-xs text-white placeholder:text-slate-400 focus:border-brand-gold/50 focus:outline-none"
-                />
-                <input
-                  value={thankYouSenderArea}
-                  onChange={(e) => setThankYouSenderArea(e.target.value)}
-                  maxLength={40}
-                  placeholder={lang === "bn" ? "এলাকা (ঐচ্ছিক)" : "Area (optional)"}
-                  className="h-10 rounded-xl border border-white/15 bg-brand-deep/90 px-3 text-xs text-white placeholder:text-slate-400 focus:border-brand-gold/50 focus:outline-none"
-                />
-                {communityPlaces.length > 0 && (
-                  <select
-                    value={thankYouPlaceId}
-                    onChange={(e) => setThankYouPlaceId(e.target.value)}
-                    className="col-span-2 h-10 rounded-xl border border-white/15 bg-brand-deep/90 px-3 text-xs text-slate-200 focus:border-brand-gold/50 focus:outline-none sm:col-span-1"
-                  >
-                    <option value="">
-                      {lang === "bn" ? "সকল আয়োজক (সাধারণ)" : "All Organizers"}
-                    </option>
-                    {communityPlaces.slice(0, 30).map((cp) => (
-                      <option key={String(cp.id)} value={String(cp.id)}>
-                        {cp.name}
-                      </option>
-                    ))}
-                  </select>
-                )}
-              </div>
-
               <textarea
                 rows={3}
                 value={thankYouInput}
                 onChange={(e) => setThankYouInput(e.target.value)}
+                onFocus={() => setShowComposerDetails(true)}
                 maxLength={240}
                 placeholder={
                   lang === "bn"
-                    ? "আয়োজকদের জন্য আপনার ধন্যবাদ বা দোয়া লিখুন..."
-                    : "Write a thank you message or Dua..."
+                    ? "আয়োজকদের জন্য আপনার দোয়া বা ধন্যবাদ লিখুন..."
+                    : "Share a Dua or thank you message for organizers..."
                 }
-                className="min-h-[84px] w-full rounded-2xl border border-white/20 bg-brand-deep/90 p-3.5 text-sm text-white placeholder:text-slate-400 focus:border-brand-gold/60 focus:outline-none"
+                className="min-h-[84px] w-full rounded-2xl border border-white/15 bg-[#0B2B2B]/80 p-3.5 text-sm text-white placeholder:text-slate-400 focus:border-brand-gold/60 focus:outline-none"
               />
 
-              <button
-                type="submit"
-                disabled={thankYouPosting || !thankYouInput.trim()}
-                className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-[#FCD34D] to-[#E3C17A] px-6 text-xs font-extrabold uppercase tracking-wider text-[#071B1B] shadow-[0_8px_24px_rgba(252,211,77,0.28)] transition hover:brightness-105 disabled:opacity-55"
-              >
-                <FiHeart className="h-3.5 w-3.5" />
-                <span>
-                  {thankYouPosting
+              {(showComposerDetails || thankYouSenderName || thankYouSenderArea || thankYouPlaceId) && (
+                <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3">
+                  <input
+                    value={thankYouSenderName}
+                    onChange={(e) => setThankYouSenderName(e.target.value)}
+                    maxLength={40}
+                    placeholder={lang === "bn" ? "নাম (ঐচ্ছিক)" : "Name (optional)"}
+                    className="h-10 rounded-xl border border-white/15 bg-[#0B2B2B] px-3 text-xs text-white placeholder:text-slate-400 focus:border-brand-gold/50 focus:outline-none"
+                  />
+                  <input
+                    value={thankYouSenderArea}
+                    onChange={(e) => setThankYouSenderArea(e.target.value)}
+                    maxLength={40}
+                    placeholder={lang === "bn" ? "এলাকা (ঐচ্ছিক)" : "Area (optional)"}
+                    className="h-10 rounded-xl border border-white/15 bg-[#0B2B2B] px-3 text-xs text-white placeholder:text-slate-400 focus:border-brand-gold/50 focus:outline-none"
+                  />
+                  {communityPlaces.length > 0 && (
+                    <select
+                      value={thankYouPlaceId}
+                      onChange={(e) => setThankYouPlaceId(e.target.value)}
+                      className="col-span-2 h-10 rounded-xl border border-white/15 bg-[#0B2B2B] px-3 text-xs text-slate-200 focus:border-brand-gold/50 focus:outline-none sm:col-span-1"
+                    >
+                      <option value="">
+                        {lang === "bn" ? "সকল আয়োজক" : "All Organizers"}
+                      </option>
+                      {communityPlaces.slice(0, 30).map((cp) => (
+                        <option key={String(cp.id)} value={String(cp.id)}>
+                          {cp.name}
+                        </option>
+                      ))}
+                    </select>
+                  )}
+                </div>
+              )}
+
+              <div className="flex items-center justify-between gap-2">
+                <button
+                  type="button"
+                  onClick={() => setShowComposerDetails((prev) => !prev)}
+                  className="text-[11px] font-medium text-slate-400 hover:text-brand-sand"
+                >
+                  {showComposerDetails
                     ? lang === "bn"
-                      ? "পাঠানো হচ্ছে..."
-                      : "Posting..."
+                      ? "− নাম/এলাকা লুকান"
+                      : "− Hide details"
                     : lang === "bn"
-                      ? "দোয়া পাঠান"
-                      : "Send Dua"}
-                </span>
-              </button>
+                      ? "+ নাম ও এলাকা যোগ করুন"
+                      : "+ Add name & area"}
+                </button>
+
+                <button
+                  type="submit"
+                  disabled={thankYouPosting || !thankYouInput.trim()}
+                  className="inline-flex h-10 items-center justify-center gap-2 rounded-full bg-gradient-to-r from-[#FCD34D] to-[#E3C17A] px-6 text-xs font-extrabold uppercase tracking-wider text-[#071B1B] shadow-[0_8px_24px_rgba(252,211,77,0.28)] transition hover:brightness-105 disabled:opacity-55"
+                >
+                  <FiHeart className="h-3.5 w-3.5" />
+                  <span>
+                    {thankYouPosting
+                      ? lang === "bn"
+                        ? "পাঠানো হচ্ছে..."
+                        : "Posting..."
+                      : lang === "bn"
+                        ? "দোয়া পাঠান"
+                        : "Post Dua"}
+                  </span>
+                </button>
+              </div>
             </form>
           </div>
 
-          {thankYouNotes.length > 0 && (
-            <div className="min-w-0">
-              <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-                <p className="text-xs font-bold uppercase tracking-wider text-slate-300">
-                  {lang === "bn" ? "কমিউনিটির সাম্প্রতিক দোয়া" : "Recent Community Duas"}
-                </p>
-                {communityPlaces.length > 0 && (
-                  <select
-                    value={thankYouFilterPlaceId}
-                    onChange={(e) => setThankYouFilterPlaceId(e.target.value)}
-                    className="rounded-xl border border-white/15 bg-brand-deep/90 px-2.5 py-1 text-[11px] text-slate-200 focus:border-brand-gold/50 focus:outline-none"
+          {/* Threaded Social Post Feed */}
+          <div className="min-w-0 flex flex-col gap-3">
+            {visibleThankYouNotes.length > 0 ? (
+              visibleThankYouNotes.slice(0, 6).map((note, idx) => {
+                const targetPlace = note.place_id
+                  ? communityPlaces.find((p) => String(p.id) === String(note.place_id))
+                  : null;
+                const ameenUsed = Boolean(ameenClickedIds[note.id]);
+                const senderName = note.sender_name || (lang === "bn" ? "একজন রোজাদার" : "Community Member");
+                const initial = senderName.trim().charAt(0).toUpperCase() || "R";
+                const shareUrl = `https://wa.me/?text=${encodeURIComponent(
+                  `"${note.comment}"\n— ${senderName}${note.sender_area ? ` (${note.sender_area})` : ""}\nR-Ramadhan Iftar Hub`
+                )}`;
+
+                return (
+                  <article
+                    key={note.id}
+                    style={{ animationDelay: `${idx * 60}ms` }}
+                    className="card-3d animate-reveal-3d relative flex gap-3.5 rounded-3xl border border-white/10 bg-[#051515]/85 p-4"
                   >
-                    <option value="">{lang === "bn" ? "সব দোয়া দেখুন" : "Filter: All Duas"}</option>
-                    {communityPlaces.slice(0, 30).map((cp) => (
-                      <option key={`filter-${cp.id}`} value={String(cp.id)}>
-                        {cp.name}
-                      </option>
-                    ))}
-                  </select>
-                )}
-              </div>
+                    {/* Left Avatar + Vertical Thread Line */}
+                    <div className="flex flex-col items-center">
+                      <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-brand-gold/40 bg-gradient-to-br from-brand-emerald to-[#071B1B] text-sm font-bold text-brand-gold">
+                        {initial}
+                      </div>
+                      <div className="mt-2 w-0.5 flex-1 rounded-full bg-gradient-to-b from-brand-gold/30 to-transparent" />
+                    </div>
 
-              <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-1">
-                {visibleThankYouNotes.slice(0, 6).map((note) => {
-                  const targetPlace = note.place_id
-                    ? communityPlaces.find((p) => String(p.id) === String(note.place_id))
-                    : null;
-                  const ameenUsed = Boolean(ameenClickedIds[note.id]);
-                  const senderLabel = [note.sender_name, note.sender_area].filter(Boolean).join(" • ");
-                  return (
-                    <div
-                      key={note.id}
-                      className="flex flex-col justify-between gap-3 rounded-2xl border border-brand-gold/25 bg-brand-deep/75 p-4 shadow-md transition hover:border-brand-gold/45"
-                    >
-                      <p className="text-xs leading-relaxed text-slate-100 sm:text-sm">
-                        {note.comment}
-                      </p>
-                      <div className="flex flex-wrap items-center justify-between gap-2 border-t border-white/10 pt-2.5 text-[10px] text-brand-sand/85">
+                    {/* Post Body */}
+                    <div className="min-w-0 flex-1">
+                      <div className="flex flex-wrap items-center justify-between gap-1">
                         <div className="min-w-0">
-                          <p className="truncate font-semibold text-white/90">
-                            {senderLabel || (lang === "bn" ? "একজন রোজাদার" : "Community Member")}
-                          </p>
-                          <p className="truncate text-[10px] text-slate-400">
-                            {targetPlace ? `📍 ${targetPlace.name}` : "🌙 Ramadan Community"}
-                          </p>
+                          <span className="text-xs font-bold text-white">{senderName}</span>
+                          {note.sender_area && (
+                            <span className="ml-1.5 text-[11px] text-slate-400">• {note.sender_area}</span>
+                          )}
                         </div>
+                        <span className="text-[10px] text-slate-500">
+                          {new Date(note.created_at).toLocaleDateString()}
+                        </span>
+                      </div>
 
+                      {targetPlace && (
+                        <p className="mt-1 inline-flex items-center gap-1 rounded-full border border-emerald-400/25 bg-emerald-500/10 px-2.5 py-0.5 text-[10px] font-medium text-emerald-200">
+                          <FiMapPin className="h-3 w-3 shrink-0" />
+                          <span>{targetPlace.name}</span>
+                        </p>
+                      )}
+
+                      <p className="mt-2 text-sm leading-relaxed text-slate-100">{note.comment}</p>
+
+                      {/* Social Reaction Bar */}
+                      <div className="mt-3 flex items-center justify-between border-t border-white/10 pt-2.5">
                         <button
                           type="button"
                           disabled={ameenUsed}
                           onClick={() => handleAmeenClick(note.id)}
-                          className={`inline-flex shrink-0 items-center gap-1 rounded-full border px-2.5 py-1 text-[11px] font-bold transition ${
+                          className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-bold transition ${
                             ameenUsed
                               ? "border-emerald-400/50 bg-emerald-500/20 text-emerald-200"
-                              : "border-brand-gold/35 bg-brand-gold/10 text-brand-gold hover:bg-brand-gold hover:text-brand-deep"
+                              : "border-brand-gold/35 bg-brand-gold/10 text-brand-gold hover:bg-brand-gold hover:text-[#071B1B]"
                           }`}
                         >
-                          <span>🤲</span>
+                          <FiHeart className="h-3.5 w-3.5" />
                           <span>{lang === "bn" ? "আমিন" : "Ameen"}</span>
                           <span className="tabular-nums">
-                            (
                             {lang === "bn"
                               ? toBanglaDigits(note.ameen_count ?? 0)
                               : note.ameen_count ?? 0}
-                            )
                           </span>
                         </button>
+
+                        <a
+                          href={shareUrl}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="inline-flex items-center gap-1 text-[11px] font-semibold text-slate-400 transition hover:text-brand-teal"
+                        >
+                          <FiShare2 className="h-3.5 w-3.5" />
+                          <span>{lang === "bn" ? "শেয়ার" : "Share"}</span>
+                        </a>
                       </div>
                     </div>
-                  );
-                })}
+                  </article>
+                );
+              })
+            ) : (
+              <div className="rounded-3xl border border-dashed border-white/15 bg-brand-deep/40 p-8 text-center text-xs text-slate-400">
+                {lang === "bn"
+                  ? "এখনো কোনো দোয়া পোস্ট করা হয়নি — প্রথম দোয়াটি আপনিই লিখুন!"
+                  : "No Duas posted yet — be the first to share a thank you note!"}
               </div>
-            </div>
-          )}
+            )}
+          </div>
         </div>
       </section>
 
@@ -1912,8 +2074,9 @@ export default function IftarHubPage() {
                 <p className="text-[10px] font-bold uppercase tracking-[0.25em] text-brand-gold">
                   {lang === "bn" ? "Iftar Near Me • Share. Find. Help." : "Iftar Near Me • Share. Find. Help."}
                 </p>
-                <h2 className="mt-0.5 font-display text-2xl font-bold text-white">
-                  {lang === "bn" ? "🌙 ফ্রি ইফতার যোগ করুন" : "🌙 Add Free Iftar"}
+                <h2 className="mt-0.5 flex items-center gap-2 font-display text-2xl font-bold text-white">
+                  <FiMoon className="h-5 w-5 text-brand-gold" />
+                  <span>{lang === "bn" ? "ফ্রি ইফতার যোগ করুন" : "Add Free Iftar"}</span>
                 </h2>
                 <p className="mt-1 text-xs leading-relaxed text-slate-300">
                   {lang === "bn"
@@ -1973,17 +2136,6 @@ export default function IftarHubPage() {
                       <div className="flex flex-wrap gap-1.5">
                         <button
                           type="button"
-                          onClick={() => setForm({ ...form, eventDate: "" })}
-                          className={`rounded-lg border px-2.5 py-1 text-[11px] font-semibold transition ${
-                            form.eventDate === ""
-                              ? "border-emerald-400 bg-emerald-500/25 text-emerald-200"
-                              : "border-white/10 bg-white/5 text-slate-300"
-                          }`}
-                        >
-                          {lang === "bn" ? "প্রতিদিন" : "Daily"}
-                        </button>
-                        <button
-                          type="button"
                           onClick={() => setForm({ ...form, eventDate: todayIso })}
                           className={`rounded-lg border px-2.5 py-1 text-[11px] font-semibold transition ${
                             form.eventDate === todayIso
@@ -2014,6 +2166,17 @@ export default function IftarHubPage() {
                           }`}
                         >
                           {lang === "bn" ? "পরশু" : "Day After"}
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setForm({ ...form, eventDate: "" })}
+                          className={`rounded-lg border px-2.5 py-1 text-[11px] font-semibold transition ${
+                            form.eventDate === ""
+                              ? "border-emerald-400 bg-emerald-500/25 text-emerald-200"
+                              : "border-white/10 bg-white/5 text-slate-300"
+                          }`}
+                        >
+                          {lang === "bn" ? "প্রতিদিন" : "Daily"}
                         </button>
                       </div>
                       <input
@@ -2153,7 +2316,14 @@ export default function IftarHubPage() {
                 </label>
 
                 <label className="flex flex-col gap-1.5 text-xs text-slate-300">
-                  <span>{lang === "bn" ? "Google Maps লিংক (ঐচ্ছিক)" : "Google Maps Link (Optional)"}</span>
+                  <div className="flex items-center justify-between gap-2">
+                    <span>{lang === "bn" ? "Google Maps লিংক (ঐচ্ছিক)" : "Google Maps Link (Optional)"}</span>
+                    {linkDetected && (
+                      <span className="text-[10px] font-semibold text-emerald-300">
+                        {lang === "bn" ? "✓ লিংক থেকে পিন সেট হয়েছে" : "✓ Pin set from link"}
+                      </span>
+                    )}
+                  </div>
                   <input
                     type="url"
                     value={form.googleMapsUrl}
@@ -2161,7 +2331,12 @@ export default function IftarHubPage() {
                       const val = e.target.value;
                       setForm({ ...form, googleMapsUrl: val });
                       const extracted = extractLatLonFromGoogleMapsUrl(val);
-                      if (extracted) setPickedCoords(extracted);
+                      if (extracted) {
+                        setPickedCoords(extracted);
+                        setLinkDetected(true);
+                      } else {
+                        setLinkDetected(false);
+                      }
                     }}
                     placeholder="https://maps.google.com/..."
                     className="h-10 rounded-xl border border-white/15 bg-white/5 px-3 text-sm text-white placeholder:text-slate-500 focus:border-brand-gold/50 focus:outline-none"
@@ -2201,36 +2376,120 @@ export default function IftarHubPage() {
                 </div>
               </div>
 
-              {/* Map Pin Picker */}
+              {/* Easy Map Pin Picker */}
               {(pickedCoords || userCoords) && (
-                <div className="flex flex-col gap-2">
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="text-xs font-medium text-slate-200">
-                      {lang === "bn"
-                        ? "ম্যাপে ট্যাপ বা পিন ড্র্যাগ করে সঠিক স্থান দিন"
-                        : "Tap map or drag pin to set exact spot"}
-                    </span>
-                    {userCoords && (
-                      <button
-                        type="button"
-                        onClick={() => setPickedCoords(userCoords)}
-                        className="inline-flex items-center gap-1 rounded-full border border-brand-teal/35 bg-brand-teal/15 px-2.5 py-0.5 text-[10px] font-semibold text-brand-teal transition hover:bg-brand-teal/25"
-                      >
-                        <FiCrosshair className="h-3 w-3" />
-                        <span>{lang === "bn" ? "আমার GPS" : "My GPS"}</span>
-                      </button>
-                    )}
+                <div className="flex flex-col gap-2.5 rounded-2xl border border-white/10 bg-white/[0.02] p-3">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div>
+                      <p className="text-xs font-semibold text-white">
+                        {lang === "bn"
+                          ? "ম্যাপে সঠিক লোকেশন দিন"
+                          : "Set Exact Location on Map"}
+                      </p>
+                      <p className="text-[11px] text-slate-400">
+                        {lang === "bn"
+                          ? "জায়গার নাম লিখে খুঁজুন, GPS ব্যবহার করুন অথবা ম্যাপে ট্যাপ করুন"
+                          : "Search area name, use GPS, or tap anywhere on the map"}
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={handleUseCurrentGpsForForm}
+                      className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border border-brand-teal/40 bg-brand-teal/15 px-3 py-1.5 text-[11px] font-semibold text-brand-teal transition hover:bg-brand-teal/25"
+                    >
+                      <FiCrosshair className="h-3.5 w-3.5" />
+                      <span>{lang === "bn" ? "আমার বর্তমান GPS" : "Use My GPS"}</span>
+                    </button>
                   </div>
+
+                  {/* Quick Place Search on Map */}
+                  <div className="flex gap-2">
+                    <div className="relative flex-1">
+                      <FiSearch className="pointer-events-none absolute top-1/2 left-3 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
+                      <input
+                        type="text"
+                        value={mapSearchQuery}
+                        onChange={(e) => setMapSearchQuery(e.target.value)}
+                        onKeyDown={(e) => {
+                          if (e.key === "Enter") {
+                            e.preventDefault();
+                            void handleMapPlaceSearch();
+                          }
+                        }}
+                        placeholder={
+                          lang === "bn"
+                            ? "এলাকা বা মসজিদ খুঁজুন (যেমন: শরীয়তপুর, টিএসসি)..."
+                            : "Search area or mosque (e.g. Shariatpur, TSC)..."
+                        }
+                        className="h-9 w-full rounded-xl border border-white/15 bg-white/5 pr-3 pl-8 text-xs text-white placeholder:text-slate-500 focus:border-brand-gold/50 focus:outline-none"
+                      />
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => void handleMapPlaceSearch()}
+                      disabled={mapSearching}
+                      className="shrink-0 rounded-xl border border-brand-gold/40 bg-brand-gold/15 px-3 text-xs font-semibold text-brand-gold transition hover:bg-brand-gold/25 disabled:opacity-50"
+                    >
+                      {mapSearching
+                        ? lang === "bn"
+                          ? "খুঁজছে..."
+                          : "..."
+                        : lang === "bn"
+                          ? "খুঁজুন"
+                          : "Find"}
+                    </button>
+                  </div>
+
+                  {mapSearchResults.length > 0 && (
+                    <div className="max-h-36 space-y-1 overflow-y-auto rounded-xl border border-white/10 bg-brand-deep/90 p-1.5">
+                      {mapSearchResults.map((res, idx) => (
+                        <button
+                          key={`${res.lat}-${res.lon}-${idx}`}
+                          type="button"
+                          onClick={() => {
+                            const next: [number, number] = [Number(res.lat), Number(res.lon)];
+                            setPickedCoords(next);
+                            setLinkDetected(false);
+                            if (!form.address.trim()) {
+                              const shortAddr = res.display_name.split(",").slice(0, 3).join(", ");
+                              setForm((prev) => ({ ...prev, address: shortAddr }));
+                            }
+                            setMapSearchResults([]);
+                          }}
+                          className="flex w-full items-start gap-2 rounded-lg px-2.5 py-1.5 text-left text-[11px] text-slate-200 transition hover:bg-white/10"
+                        >
+                          <FiMapPin className="mt-0.5 h-3.5 w-3.5 shrink-0 text-brand-gold" />
+                          <span className="line-clamp-2">{res.display_name}</span>
+                        </button>
+                      ))}
+                    </div>
+                  )}
+
                   <LocationPickerMap
                     coords={(pickedCoords ?? userCoords)!}
-                    onChange={(next) => setPickedCoords(next)}
+                    onChange={(next) => {
+                      setPickedCoords(next);
+                      setLinkDetected(false);
+                    }}
                   />
-                  <p className="text-[11px] tabular-nums text-slate-400">
-                    {lang === "bn" ? "নির্বাচিত কো-অর্ডিনেট:" : "Selected coordinates:"}{" "}
-                    <span className="text-brand-sand">
-                      {(pickedCoords ?? userCoords)![0].toFixed(5)}, {(pickedCoords ?? userCoords)![1].toFixed(5)}
+
+                  <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-400">
+                    <span className="tabular-nums">
+                      {lang === "bn" ? "পিন লোকেশন:" : "Pin:"}{" "}
+                      <span className="text-brand-sand">
+                        {(pickedCoords ?? userCoords)![0].toFixed(5)}, {(pickedCoords ?? userCoords)![1].toFixed(5)}
+                      </span>
                     </span>
-                  </p>
+                    <a
+                      href={`https://www.google.com/maps/search/?api=1&query=${(pickedCoords ?? userCoords)![0]},${(pickedCoords ?? userCoords)![1]}`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1 font-medium text-brand-teal hover:underline"
+                    >
+                      <span>{lang === "bn" ? "Google Maps-এ দেখুন" : "Verify on Maps"}</span>
+                      <FiExternalLink className="h-3 w-3" />
+                    </a>
+                  </div>
                 </div>
               )}
 
@@ -2444,7 +2703,10 @@ export default function IftarHubPage() {
                   {selectedPlace.name}
                 </h2>
                 {selectedPlace.address && (
-                  <p className="mt-1 text-xs text-slate-300">📍 {selectedPlace.address}</p>
+                  <p className="mt-1 flex items-center gap-1.5 text-xs text-slate-300">
+                    <FiMapPin className="h-3.5 w-3.5 shrink-0 text-brand-gold" />
+                    <span>{selectedPlace.address}</span>
+                  </p>
                 )}
               </div>
 
@@ -2649,6 +2911,21 @@ export default function IftarHubPage() {
           </div>
         </div>
       )}
+
+      {/* Mobile Floating + FAB (Bottom Right above Bottom Nav) */}
+      <button
+        type="button"
+        onClick={() => {
+          setForm((prev) => ({ ...prev, category: "free_iftar" }));
+          setSubmitFeedback(null);
+          setShowSubmitModal(true);
+        }}
+        aria-label={lang === "bn" ? "ফ্রি ইফতার যোগ করুন" : "Add Free Iftar"}
+        style={{ bottom: "calc(5rem + env(safe-area-inset-bottom))" }}
+        className="fixed right-4 z-[55] flex h-12 w-12 items-center justify-center rounded-full bg-gradient-to-br from-[#FCD34D] to-[#E3C17A] text-[#071B1B] shadow-[0_8px_24px_rgba(252,211,77,0.38)] ring-2 ring-[#071B1B] transition hover:scale-105 active:scale-95 lg:hidden"
+      >
+        <FiPlus className="h-6 w-6" />
+      </button>
 
       <IftarPosterModal
         place={posterPlace}

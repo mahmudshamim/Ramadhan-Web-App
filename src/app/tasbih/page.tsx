@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { FiMinus, FiRotateCcw, FiVolume2, FiVolumeX } from "react-icons/fi";
 import { useLang } from "../../lib/i18n";
 import { toBanglaDigits } from "../../lib/i18n-utils";
@@ -63,6 +63,86 @@ export default function TasbihPage() {
   const [target, setTarget] = useState(33);
   const [selectedDhikr, setSelectedDhikr] = useState<DhikrPreset>(DHIKR_PRESETS[0]);
   const [hapticEnabled, setHapticEnabled] = useState(true);
+  const [showResetModal, setShowResetModal] = useState(false);
+  const audioCtxRef = useRef<AudioContext | null>(null);
+
+  const playTickSound = (isCycleComplete = false) => {
+    if (!hapticEnabled || typeof window === "undefined") return;
+    try {
+      const AudioCtx =
+        window.AudioContext ||
+        (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+      if (!AudioCtx) return;
+
+      if (!audioCtxRef.current) {
+        audioCtxRef.current = new AudioCtx();
+      }
+      const ctx = audioCtxRef.current;
+      if (ctx.state === "suspended") {
+        void ctx.resume();
+      }
+
+      const now = ctx.currentTime;
+
+      if (isCycleComplete) {
+        // Warm, calming harmonic bell on completing a round
+        [523.25, 659.25, 783.99].forEach((freq, idx) => {
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = "sine";
+          osc.frequency.setValueAtTime(freq, now + idx * 0.06);
+          gain.gain.setValueAtTime(0.001, now + idx * 0.06);
+          gain.gain.exponentialRampToValueAtTime(0.11, now + idx * 0.06 + 0.015);
+          gain.gain.exponentialRampToValueAtTime(0.0008, now + idx * 0.06 + 0.35);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(now + idx * 0.06);
+          osc.stop(now + idx * 0.06 + 0.38);
+        });
+      } else {
+        // Natural wooden Tasbih bead click: filtered transient + soft warm body thud
+        const bufferSize = Math.floor(ctx.sampleRate * 0.016);
+        const noiseBuffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
+        const data = noiseBuffer.getChannelData(0);
+        for (let i = 0; i < bufferSize; i += 1) {
+          data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (bufferSize * 0.28));
+        }
+
+        const noise = ctx.createBufferSource();
+        noise.buffer = noiseBuffer;
+
+        const filter = ctx.createBiquadFilter();
+        filter.type = "bandpass";
+        filter.frequency.setValueAtTime(1950, now);
+        filter.Q.setValueAtTime(2.6, now);
+
+        const noiseGain = ctx.createGain();
+        noiseGain.gain.setValueAtTime(0.28, now);
+        noiseGain.gain.exponentialRampToValueAtTime(0.001, now + 0.016);
+
+        noise.connect(filter);
+        filter.connect(noiseGain);
+        noiseGain.connect(ctx.destination);
+        noise.start(now);
+
+        // Soft wooden body resonance
+        const bodyOsc = ctx.createOscillator();
+        const bodyGain = ctx.createGain();
+        bodyOsc.type = "sine";
+        bodyOsc.frequency.setValueAtTime(260, now);
+        bodyOsc.frequency.exponentialRampToValueAtTime(95, now + 0.025);
+        bodyGain.gain.setValueAtTime(0.14, now);
+        bodyGain.gain.exponentialRampToValueAtTime(0.001, now + 0.028);
+
+        bodyOsc.connect(bodyGain);
+        bodyGain.connect(ctx.destination);
+        bodyOsc.start(now);
+        bodyOsc.stop(now + 0.032);
+      }
+    } catch {
+      // Ignore audio errors if blocked by browser policy
+    }
+  };
 
   useEffect(() => {
     const savedCount = localStorage.getItem("tasbih_count");
@@ -77,8 +157,11 @@ export default function TasbihPage() {
     setCount(newCount);
     localStorage.setItem("tasbih_count", newCount.toString());
 
+    const isCycleComplete = target > 0 && newCount % target === 0;
+    playTickSound(isCycleComplete);
+
     if (hapticEnabled && navigator.vibrate) {
-      if (target > 0 && newCount % target === 0) {
+      if (isCycleComplete) {
         navigator.vibrate([100, 50, 100]);
       } else {
         navigator.vibrate(20);
@@ -91,19 +174,21 @@ export default function TasbihPage() {
       const newCount = count - 1;
       setCount(newCount);
       localStorage.setItem("tasbih_count", newCount.toString());
+      playTickSound(false);
       if (hapticEnabled && navigator.vibrate) navigator.vibrate(20);
     }
   };
 
   const reset = () => {
-    if (
-      count === 0 ||
-      confirm(lang === "bn" ? "আপনি কি গণনা রিসেট করতে চান?" : "Are you sure you want to reset?")
-    ) {
-      setCount(0);
-      localStorage.setItem("tasbih_count", "0");
-      if (hapticEnabled && navigator.vibrate) navigator.vibrate(50);
-    }
+    if (count === 0) return;
+    setShowResetModal(true);
+  };
+
+  const confirmReset = () => {
+    setCount(0);
+    localStorage.setItem("tasbih_count", "0");
+    setShowResetModal(false);
+    if (hapticEnabled && navigator.vibrate) navigator.vibrate(50);
   };
 
   const selectPreset = (preset: DhikrPreset) => {
@@ -274,7 +359,7 @@ export default function TasbihPage() {
           <button
             type="button"
             onClick={() => setHapticEnabled((v) => !v)}
-            aria-label="Toggle vibration"
+            aria-label="Toggle sound and vibration"
             className={`flex h-12 items-center gap-2 rounded-2xl border px-4 text-xs font-semibold transition ${
               hapticEnabled
                 ? "border-brand-teal/40 bg-brand-teal/15 text-brand-teal"
@@ -282,7 +367,7 @@ export default function TasbihPage() {
             }`}
           >
             {hapticEnabled ? <FiVolume2 className="h-4 w-4" /> : <FiVolumeX className="h-4 w-4" />}
-            <span>{lang === "bn" ? "ভাইব্রেশন" : "Haptic"}</span>
+            <span>{lang === "bn" ? "সাউন্ড" : "Sound"}</span>
           </button>
 
           <button
@@ -295,6 +380,65 @@ export default function TasbihPage() {
           </button>
         </div>
       </div>
+
+      {/* Custom Reset Confirmation Modal */}
+      {showResetModal && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          onClick={() => setShowResetModal(false)}
+          className="fixed inset-0 z-[90] flex items-center justify-center bg-black/80 p-4 backdrop-blur-md"
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            style={{ backgroundColor: "#061816" }}
+            className="relative w-full max-w-sm overflow-hidden rounded-3xl border border-red-500/30 p-6 text-center shadow-[0_24px_80px_rgba(0,0,0,0.9)]"
+          >
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute -top-16 left-1/2 h-32 w-56 -translate-x-1/2 rounded-full bg-red-500/15 blur-2xl"
+            />
+            <div
+              style={{
+                backgroundColor: "rgba(239, 68, 68, 0.15)",
+                borderColor: "rgba(239, 68, 68, 0.4)",
+                color: "#FCA5A5"
+              }}
+              className="relative mx-auto flex h-14 w-14 items-center justify-center rounded-2xl border shadow-inner"
+            >
+              <FiRotateCcw className="h-6 w-6" />
+            </div>
+            <h2 className="relative mt-4 font-display text-xl font-bold text-white">
+              {lang === "bn" ? "তাসবিহ রিসেট করবেন?" : "Reset Tasbih Count?"}
+            </h2>
+            <p className="relative mt-2 text-xs leading-relaxed text-slate-300">
+              {lang === "bn"
+                ? `আপনার বর্তমান গণনা (${toBanglaDigits(count)}) মুছে আবার ০ থেকে শুরু হবে।`
+                : `Your current count (${count}) will be cleared and reset to 0.`}
+            </p>
+            <div className="relative mt-6 grid grid-cols-2 gap-3">
+              <button
+                type="button"
+                onClick={() => setShowResetModal(false)}
+                className="rounded-2xl border border-white/15 bg-white/5 px-4 py-3 text-xs font-semibold text-slate-200 transition hover:bg-white/10 active:scale-[0.98]"
+              >
+                {lang === "bn" ? "বাতিল" : "Cancel"}
+              </button>
+              <button
+                type="button"
+                onClick={confirmReset}
+                style={{
+                  backgroundColor: "#DC2626",
+                  boxShadow: "0 10px 24px -6px rgba(220, 38, 38, 0.55)"
+                }}
+                className="rounded-2xl px-4 py-3 text-xs font-bold text-white transition hover:brightness-110 active:scale-[0.98]"
+              >
+                {lang === "bn" ? "রিসেট করুন" : "Yes, Reset"}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </main>
   );
 }

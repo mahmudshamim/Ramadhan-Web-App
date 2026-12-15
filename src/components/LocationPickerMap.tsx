@@ -16,8 +16,8 @@ const pinIcon = L.divIcon({
   iconAnchor: [17, 42],
   html: `
     <div style="display:flex;flex-direction:column;align-items:center;">
-      <div style="width:30px;height:30px;border-radius:9999px;background:#FCD34D;border:3px solid #071B1B;box-shadow:0 6px 16px rgba(0,0,0,0.55);display:flex;align-items:center;justify-content:center;font-size:14px;">
-        📍
+      <div style="width:30px;height:30px;border-radius:9999px;background:#FCD34D;border:3px solid #071B1B;box-shadow:0 6px 16px rgba(0,0,0,0.55);display:flex;align-items:center;justify-content:center;color:#071B1B;">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"></path><circle cx="12" cy="10" r="3"></circle></svg>
       </div>
       <div style="width:0;height:0;border-left:6px solid transparent;border-right:6px solid transparent;border-top:9px solid #071B1B;margin-top:-2px;"></div>
     </div>
@@ -58,7 +58,7 @@ export default function LocationPickerMap({ coords, onChange }: LocationPickerMa
   );
 
   return (
-    <div className="relative h-44 w-full overflow-hidden rounded-2xl border border-brand-gold/30 bg-brand-deep/80">
+    <div className="relative h-52 w-full overflow-hidden rounded-2xl border border-brand-gold/30 bg-brand-deep/80 sm:h-56">
       <MapContainer
         center={coords}
         zoom={15}

@@ -109,3 +109,58 @@ a {
 .animate-ping-slow {
   animation: pingSlow 2.2s cubic-bezier(0, 0, 0.2, 1) infinite;
 }
+
+@keyframes revealUp3d {
+  0% {
+    opacity: 0;
+    transform: perspective(900px) translateY(16px) rotateX(3deg) scale(0.985);
+  }
+  100% {
+    opacity: 1;
+    transform: perspective(900px) translateY(0) rotateX(0deg) scale(1);
+  }
+}
+
+.animate-reveal-3d {
+  animation: revealUp3d 0.55s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.card-3d {
+  transform: perspective(1000px) translateZ(0);
+  transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.35s ease, border-color 0.35s ease;
+  box-shadow: 0 14px 36px -12px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+}
+
+.card-3d:hover {
+  transform: perspective(1000px) translateY(-4px) rotateX(1.2deg);
+  box-shadow: 0 24px 48px -12px rgba(0, 0, 0, 0.7), 0 0 24px rgba(252, 211, 77, 0.08), inset 0 1px 0 rgba(255, 255, 255, 0.14);
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+.snap-carousel {
+  scroll-snap-type: x mandatory;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+}
+
+.snap-carousel::-webkit-scrollbar {
+  display: none;
+}
+
+.snap-card {
+  scroll-snap-align: start;
+  transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.snap-card:active {
+  transform: scale(0.97);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+}

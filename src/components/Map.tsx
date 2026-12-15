@@ -4,6 +4,7 @@ import { useEffect } from "react";
 import { MapContainer, TileLayer, Marker, Popup, useMap } from "react-leaflet";
 import "leaflet/dist/leaflet.css";
 import L from "leaflet";
+import { FiClock, FiCoffee, FiGift, FiHeart, FiMapPin, FiMoon, FiUsers } from "react-icons/fi";
 import { useLang } from "../lib/i18n";
 
 function ChangeView({ center, places }: { center: [number, number]; places: MapPlace[] }) {
@@ -34,6 +35,7 @@ export type MapPlace = {
   eventDate?: string;
   distributionTime?: string;
   googleMapsUrl?: string;
+  photoUrl?: string;
   availabilityStatus?: "available" | "limited" | "almost_finished" | "completed";
   iftarMenu?: string;
   availableFor?: "everyone" | "students" | "travelers";
@@ -62,12 +64,36 @@ function createPinIcon(bgColor: string, ringColor: string, label: string) {
   });
 }
 
-const mosqueIcon = createPinIcon("#66C3B1", "#E3C17A", "🕌");
-const taraweehIcon = createPinIcon("#FCD34D", "#071B1B", "🌙");
-const iftarIcon = createPinIcon("#34D399", "#FCD34D", "🍲");
-const sehriIcon = createPinIcon("#38BDF8", "#071B1B", "🥣");
-const eventIcon = createPinIcon("#A78BFA", "#071B1B", "🤝");
-const halalIcon = createPinIcon("#F59E0B", "#071B1B", "🍽");
+const mosqueIcon = createPinIcon(
+  "#66C3B1",
+  "#E3C17A",
+  `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"></path><circle cx="12" cy="10" r="3"></circle></svg>`
+);
+const taraweehIcon = createPinIcon(
+  "#FCD34D",
+  "#071B1B",
+  `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path></svg>`
+);
+const iftarIcon = createPinIcon(
+  "#34D399",
+  "#FCD34D",
+  `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 12 20 22 4 22 4 12"></polyline><rect x="2" y="7" width="20" height="5"></rect><line x1="12" y1="22" x2="12" y2="7"></line></svg>`
+);
+const sehriIcon = createPinIcon(
+  "#38BDF8",
+  "#071B1B",
+  `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8h1a4 4 0 0 1 0 8h-1"></path><path d="M2 8h16v9a4 4 0 0 1-4 4H6a4 4 0 0 1-4-4V8z"></path></svg>`
+);
+const eventIcon = createPinIcon(
+  "#A78BFA",
+  "#071B1B",
+  `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle></svg>`
+);
+const halalIcon = createPinIcon(
+  "#F59E0B",
+  "#071B1B",
+  `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"></path></svg>`
+);
 
 const userIcon = L.divIcon({
   className: "",
@@ -132,93 +158,107 @@ export default function Map({ center, places }: MapProps) {
             zIndexOffset={place.type === "free_iftar" ? 1000 : place.verified ? 500 : 0}
           >
             <Popup>
-              <div className="min-w-[210px] max-w-[260px] space-y-1.5 font-sans">
-                <div className="flex flex-wrap items-center gap-1">
-                  <span className="rounded-full bg-emerald-100 px-2 py-0.5 text-[10px] font-bold uppercase text-emerald-800">
-                    {getTypeLabel(place.type)}
-                  </span>
-                  {place.availabilityStatus && place.type === "free_iftar" && (
-                    <span
-                      className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${
-                        place.availabilityStatus === "available"
-                          ? "bg-emerald-600 text-white"
-                          : place.availabilityStatus === "limited" ||
-                              place.availabilityStatus === "almost_finished"
-                            ? "bg-amber-500 text-white"
-                            : "bg-slate-600 text-white"
-                      }`}
-                    >
-                      {place.availabilityStatus === "available"
-                        ? lang === "bn"
-                          ? "Available • ইফতার আছে"
-                          : "Available"
-                        : place.availabilityStatus === "limited" ||
-                            place.availabilityStatus === "almost_finished"
-                          ? lang === "bn"
-                            ? "Limited • খাবার সীমিত"
-                            : "Limited"
-                          : lang === "bn"
-                            ? "Completed • শেষ"
-                            : "Completed"}
-                    </span>
+              <div className="min-w-[235px] max-w-[270px] space-y-2.5 font-sans">
+                <div className="flex items-start gap-2.5">
+                  {place.photoUrl ? (
+                    <img
+                      src={place.photoUrl}
+                      alt={place.name}
+                      className="h-12 w-12 shrink-0 rounded-xl object-cover"
+                    />
+                  ) : (
+                    <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-emerald-900 text-amber-300">
+                      {place.type === "free_iftar" ? (
+                        <FiGift className="h-5 w-5" />
+                      ) : place.type === "free_sehri" ? (
+                        <FiCoffee className="h-5 w-5" />
+                      ) : place.type === "taraweeh" ? (
+                        <FiMoon className="h-5 w-5" />
+                      ) : place.type === "charity_event" ? (
+                        <FiUsers className="h-5 w-5" />
+                      ) : place.type === "halal" ? (
+                        <FiHeart className="h-5 w-5" />
+                      ) : (
+                        <FiMapPin className="h-5 w-5" />
+                      )}
+                    </div>
                   )}
+
+                  <div className="min-w-0 flex-1">
+                    <div className="flex flex-wrap items-center gap-1">
+                      <span className="rounded-full bg-emerald-100 px-2 py-0.5 text-[9px] font-bold uppercase text-emerald-800">
+                        {getTypeLabel(place.type)}
+                      </span>
+                      {place.availabilityStatus && place.type === "free_iftar" && (
+                        <span
+                          className={`rounded-full px-2 py-0.5 text-[9px] font-bold ${
+                            place.availabilityStatus === "available"
+                              ? "bg-emerald-600 text-white"
+                              : place.availabilityStatus === "limited" ||
+                                  place.availabilityStatus === "almost_finished"
+                                ? "bg-amber-500 text-white"
+                                : "bg-slate-600 text-white"
+                          }`}
+                        >
+                          {place.availabilityStatus === "available"
+                            ? "Available"
+                            : place.availabilityStatus === "limited" ||
+                                place.availabilityStatus === "almost_finished"
+                              ? "Limited"
+                              : "Completed"}
+                        </span>
+                      )}
+                    </div>
+
+                    <h3 className="mt-1 line-clamp-2 text-xs font-bold leading-snug text-slate-900">
+                      {place.name} {place.verified ? "✓" : ""}
+                    </h3>
+                  </div>
                 </div>
 
-                <h3 className="text-sm font-bold leading-snug text-slate-900">
-                  {place.name} {place.verified ? "✓" : ""}
-                </h3>
-
-                {place.address && <p className="text-[11px] text-slate-600">{place.address}</p>}
-
-                <p className="text-[11px] font-medium text-slate-700">
-                  {typeof place.distance === "number" ? `📍 ${place.distance.toFixed(1)} km` : ""}
-                  {place.distributionTime ? ` • ⏰ ${place.distributionTime}` : ""}
-                </p>
+                <div className="space-y-0.5 text-[11px] text-slate-600">
+                  {place.address && (
+                    <p className="flex items-center gap-1 truncate">
+                      <FiMapPin className="h-3 w-3 shrink-0 text-emerald-700" />
+                      <span className="truncate">{place.address}</span>
+                    </p>
+                  )}
+                  <p className="flex items-center gap-1 font-medium text-slate-700">
+                    {typeof place.distance === "number" ? <span>{place.distance.toFixed(1)} km</span> : null}
+                    {place.distributionTime ? (
+                      <span className="inline-flex items-center gap-1">
+                        {typeof place.distance === "number" ? "•" : null}
+                        <FiClock className="h-3 w-3 shrink-0 text-emerald-700" />
+                        <span>{place.distributionTime}</span>
+                      </span>
+                    ) : null}
+                  </p>
+                </div>
 
                 {place.iftarMenu && (
-                  <p className="rounded-lg bg-emerald-50 px-2 py-1 text-[11px] font-medium text-emerald-900">
-                    🍽 {place.iftarMenu}
+                  <p className="flex items-center gap-1 truncate rounded-lg bg-emerald-50 px-2 py-1 text-[10px] font-medium text-emerald-900">
+                    <FiGift className="h-3 w-3 shrink-0 text-emerald-700" />
+                    <span className="truncate">{place.iftarMenu}</span>
                   </p>
                 )}
 
-                {place.taraweehTime && (
-                  <p className="text-[11px] font-semibold text-amber-700">
-                    🌙 {lang === "bn" ? "তারাবিহ:" : "Taraweeh:"} {place.taraweehTime}
-                  </p>
-                )}
-
-                {place.iftarNote && <p className="text-[11px] text-slate-700">{place.iftarNote}</p>}
-
-                <div className="flex flex-wrap items-center gap-1 pt-0.5">
-                  {place.availableFor && place.availableFor !== "everyone" && (
-                    <span className="rounded bg-sky-100 px-1.5 py-0.5 text-[10px] font-semibold text-sky-800">
-                      {place.availableFor === "students"
-                        ? lang === "bn"
-                          ? "শিক্ষার্থীদের জন্য"
-                          : "Students"
-                        : lang === "bn"
-                          ? "মুসাফিরদের জন্য"
-                          : "Travelers"}
-                    </span>
-                  )}
-                  {place.volunteerNeeded && (
-                    <span className="rounded bg-amber-100 px-1.5 py-0.5 text-[10px] font-semibold text-amber-800">
-                      🙋 {lang === "bn" ? "স্বেচ্ছাসেবক প্রয়োজন" : "Volunteer Needed"}
-                    </span>
-                  )}
+                <div className="grid grid-cols-2 gap-1.5 pt-0.5">
+                  <span className="inline-flex items-center justify-center rounded-full border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-[11px] font-semibold text-slate-700">
+                    {place.eventDate ? place.eventDate : lang === "bn" ? "প্রতিদিন" : "Daily"}
+                  </span>
+                  <a
+                    href={
+                      place.googleMapsUrl ||
+                      `https://www.google.com/maps/dir/?api=1&destination=${place.lat},${place.lon}`
+                    }
+                    target="_blank"
+                    rel="noreferrer"
+                    style={{ color: "#ffffff" }}
+                    className="inline-flex items-center justify-center rounded-full bg-emerald-700 px-3 py-1.5 text-[11px] font-bold no-underline transition hover:bg-emerald-800"
+                  >
+                    {lang === "bn" ? "দিকনির্দেশনা →" : "Directions →"}
+                  </a>
                 </div>
-
-                <a
-                  href={
-                    place.googleMapsUrl ||
-                    `https://www.google.com/maps/dir/?api=1&destination=${place.lat},${place.lon}`
-                  }
-                  target="_blank"
-                  rel="noreferrer"
-                  className="mt-1 inline-block rounded-lg bg-emerald-700 px-2.5 py-1 text-[11px] font-semibold text-white no-underline hover:bg-emerald-800"
-                >
-                  {lang === "bn" ? "Google Maps দিকনির্দেশনা →" : "Get Directions →"}
-                </a>
               </div>
             </Popup>
           </Marker>
