@@ -8,6 +8,7 @@ import { fetchHijriCalendar, getRamadanCalendarCacheKey, getUpcomingRamadanHijri
 import { BANGLADESH_64_DISTRICTS, findDistrictByName, findNearestDistrict, searchDistricts, type CityOption } from "../../lib/cities";
 import { getOfficialRamadan2027 } from "../../lib/ramadan2027";
 import { useLang } from "../../lib/i18n";
+import { trackEvent } from "../../lib/analytics";
 import { formatTo12Hour, shiftTime } from "../../lib/prayerTime";
 import { toBanglaDigits, translateWeekday } from "../../lib/i18n-utils";
 import Link from "next/link";
@@ -132,6 +133,7 @@ export default function CalendarPage() {
     setSelectedDistrict(district);
     setShowDistrictPicker(false);
     setDistrictQuery("");
+    trackEvent("district_selected", { district: district.name, source: "calendar" });
     const current = loadSettings();
     saveSettings({
       ...current,
@@ -195,6 +197,7 @@ export default function CalendarPage() {
             <a
               href={`/api/cal/${encodeURIComponent(selectedDistrict.name.toLowerCase().replace(/\s+/g, "-"))}?adjust=${moonAdjust}`}
               download={`r-ramadhan-2027-${selectedDistrict.name.toLowerCase().replace(/\s+/g, "-")}.ics`}
+              onClick={() => trackEvent("calendar_ics_downloaded", { district: selectedDistrict.name })}
               className="inline-flex items-center gap-1.5 rounded-2xl border border-white/15 bg-white/5 px-3.5 py-2 text-xs font-semibold text-slate-200 transition hover:border-brand-gold/40 hover:text-white"
             >
               <FiCalendar className="h-3.5 w-3.5 text-brand-gold" />
@@ -205,6 +208,7 @@ export default function CalendarPage() {
             <a
               href={`/api/wallpaper/${encodeURIComponent(selectedDistrict.name.toLowerCase().replace(/\s+/g, "-"))}?adjust=${moonAdjust}`}
               download={`r-ramadhan-2027-${selectedDistrict.name.toLowerCase().replace(/\s+/g, "-")}-wallpaper.png`}
+              onClick={() => trackEvent("wallpaper_downloaded", { district: selectedDistrict.name })}
               className="inline-flex items-center gap-1.5 rounded-2xl border border-white/15 bg-white/5 px-3.5 py-2 text-xs font-semibold text-slate-200 transition hover:border-brand-teal/40 hover:text-white"
             >
               <FiDownload className="h-3.5 w-3.5 text-brand-teal" />

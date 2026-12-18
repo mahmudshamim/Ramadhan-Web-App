@@ -32,6 +32,7 @@ import {
   FiX
 } from "react-icons/fi";
 import { useLang } from "../../lib/i18n";
+import { trackEvent } from "../../lib/analytics";
 import { loadSettings, saveSettings } from "../../lib/settings";
 import { fetchOfflineJSON } from "../../lib/offlineData";
 import { loadJSON } from "../../lib/storage";
@@ -367,6 +368,7 @@ function WidgetHubContent() {
   }, [data]);
 
   const triggerAddToHome = async () => {
+    trackEvent("widget_add_to_home_clicked", { district: district.name });
     const cached = (
       window as unknown as {
         __rramadhanInstallPrompt?: {
@@ -1515,6 +1517,7 @@ Script.complete();`;
             <a
               href={`/api/cal/${encodeURIComponent(district.name.toLowerCase().replace(/\s+/g, "-"))}`}
               download={`r-ramadhan-2027-${district.name.toLowerCase().replace(/\s+/g, "-")}.ics`}
+              onClick={() => trackEvent("calendar_ics_downloaded", { district: district.name, source: "widget" })}
               className="inline-flex w-full items-center justify-center gap-1.5 rounded-xl border border-brand-gold/35 bg-brand-gold/15 px-3 py-2 text-[11px] font-bold text-brand-gold transition hover:bg-brand-gold/25"
             >
               <FiCalendar className="h-3.5 w-3.5" />
@@ -1540,6 +1543,7 @@ Script.complete();`;
             <a
               href={`/api/wallpaper/${encodeURIComponent(district.name.toLowerCase().replace(/\s+/g, "-"))}`}
               download={`r-ramadhan-2027-${district.name.toLowerCase().replace(/\s+/g, "-")}-wallpaper.png`}
+              onClick={() => trackEvent("wallpaper_downloaded", { district: district.name, source: "widget" })}
               className="inline-flex w-full items-center justify-center gap-1.5 rounded-xl border border-brand-teal/35 bg-brand-teal/15 px-3 py-2 text-[11px] font-bold text-brand-teal transition hover:bg-brand-teal/25"
             >
               <FiDownload className="h-3.5 w-3.5" />

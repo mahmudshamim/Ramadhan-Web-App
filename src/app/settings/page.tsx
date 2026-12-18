@@ -14,6 +14,7 @@ import {
 } from "../../lib/pushClient";
 import { saveJSON } from "../../lib/storage";
 import { useLang } from "../../lib/i18n";
+import { trackEvent } from "../../lib/analytics";
 import {
   getLocationCity,
   getLocationLabel,
@@ -371,6 +372,7 @@ export default function SettingsPage() {
                     type="button"
                     onClick={() => {
                       suppressNextLocationSearch.current = true;
+                      trackEvent("district_selected", { district: city.name, source: "settings" });
                       updateAndSaveLocation({
                         city: city.name,
                         locationLabel: `${city.name}, ${city.country}`,
@@ -810,6 +812,7 @@ export default function SettingsPage() {
               if (pushEnabled) {
                 await unsubscribeFromPush();
                 setPushEnabled(false);
+                trackEvent("push_disabled");
                 setPushMessage(
                   lang === "bn" ? "ব্যাকগ্রাউন্ড পুশ বন্ধ করা হয়েছে।" : "Background push disabled."
                 );
@@ -817,6 +820,7 @@ export default function SettingsPage() {
                 const res = await subscribeToPush(settings, lang);
                 if (res.ok) {
                   setPushEnabled(true);
+                  trackEvent("push_enabled");
                   setPushMessage(
                     lang === "bn"
                       ? "ব্যাকগ্রাউন্ড পুশ সফলভাবে চালু হয়েছে!"

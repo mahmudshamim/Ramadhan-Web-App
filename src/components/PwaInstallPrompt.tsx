@@ -5,6 +5,7 @@ import Image from "next/image";
 import { usePathname } from "next/navigation";
 import { FiDownload, FiShare, FiSmartphone, FiX } from "react-icons/fi";
 import { useLang } from "../lib/i18n";
+import { trackEvent } from "../lib/analytics";
 
 type BeforeInstallPromptEvent = Event & {
   prompt: () => Promise<void>;
@@ -96,6 +97,7 @@ export default function PwaInstallPrompt() {
 
   const dismiss = () => {
     localStorage.setItem(DISMISS_KEY, String(Date.now()));
+    trackEvent("pwa_install_dismissed");
     setVisible(false);
   };
 
@@ -103,6 +105,7 @@ export default function PwaInstallPrompt() {
     if (!deferredPrompt) return;
     await deferredPrompt.prompt();
     const choice = await deferredPrompt.userChoice;
+    trackEvent("pwa_install_choice", { outcome: choice.outcome });
     if (choice.outcome === "accepted") {
       setVisible(false);
     }

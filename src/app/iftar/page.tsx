@@ -36,6 +36,7 @@ import {
   FiX
 } from "react-icons/fi";
 import { useLang } from "../../lib/i18n";
+import { trackEvent } from "../../lib/analytics";
 import { loadSettings, type AppSettings } from "../../lib/settings";
 import { CITY_OPTIONS } from "../../lib/cities";
 import { toBanglaDigits } from "../../lib/i18n-utils";
@@ -889,6 +890,7 @@ export default function IftarHubPage() {
       if (!res.ok || !data.ok) {
         setSubmitFeedback({ ok: false, msg: data.error || "Submission failed." });
       } else {
+        trackEvent("iftar_submitted", { category: form.category, autoApproved: Boolean(data.autoApproved) });
         setSubmitFeedback({
           ok: true,
           msg: data.autoApproved
