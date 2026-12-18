@@ -172,17 +172,28 @@ export default function PwaInstallPrompt() {
             <FiSmartphone className="h-3.5 w-3.5 shrink-0" />
             <span>{lang === "bn" ? "iPhone Safari-তে ইনস্টল করার নিয়ম:" : "Install on iPhone Safari:"}</span>
           </p>
-          <p className="mt-1.5 flex flex-wrap items-center gap-1 text-[11px] leading-relaxed text-slate-300">
-            <span>{lang === "bn" ? "১. নিচের" : "1. Tap the"}</span>
-            <span className="inline-flex items-center gap-1 rounded-md border border-white/15 bg-white/10 px-1.5 py-0.5 text-[10px] font-semibold text-white">
-              <FiShare className="h-3 w-3 text-brand-teal" />
-              Share
-            </span>
-            <span>
-              {lang === "bn"
-                ? "বাটনে ট্যাপ করুন → ২. 'Add to Home Screen' সিলেক্ট করুন।"
-                : "button → 2. Select 'Add to Home Screen'."}
-            </span>
+          <p className="mt-1.5 text-[11px] leading-relaxed text-slate-300">
+            {lang === "bn" ? (
+              <>
+                ১. আপনার <strong className="text-white">Safari ব্রাউজারের একদম নিচের বারে</strong> থাকা{" "}
+                <span className="inline-flex items-center gap-1 font-semibold text-brand-teal">
+                  <FiShare className="h-3 w-3" /> Share
+                </span>{" "}
+                আইকনে ট্যাপ করুন (এই পপআপের ভেতরে নয়, স্ক্রিনের নিচে ↓)।
+                <br />
+                ২. এরপর তালিকা থেকে <strong className="text-white">&apos;Add to Home Screen&apos;</strong> সিলেক্ট করুন।
+              </>
+            ) : (
+              <>
+                1. Tap the{" "}
+                <span className="inline-flex items-center gap-1 font-semibold text-brand-teal">
+                  <FiShare className="h-3 w-3" /> Share
+                </span>{" "}
+                icon in <strong className="text-white">Safari&apos;s bottom toolbar ↓</strong> (not inside this popup).
+                <br />
+                2. Scroll down and tap <strong className="text-white">&apos;Add to Home Screen&apos;</strong>.
+              </>
+            )}
           </p>
         </div>
       );
