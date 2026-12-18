@@ -188,10 +188,13 @@ export default function PwaInstallPrompt() {
               lang === "bn" ? (
                 <>
                   <p>
-                    ১. আপনার <strong className="text-white">Chrome-এর উপরের ডানদিকের (↑) Share আইকনে</strong> ট্যাপ করুন।
+                    ১. <strong className="text-white">Chrome-এর উপরের ডানদিকের (↑) Share আইকনে</strong> ট্যাপ করুন।
                   </p>
                   <p>
-                    ২. এরপর <strong className="text-white">&apos;Add to Home Screen&apos;</strong> সিলেক্ট করুন।
+                    ২. মেনু খুললে <strong className="text-white">নিচে স্ক্রল করে &apos;Add to Home Screen&apos;</strong> বা <strong className="text-white">&apos;হোম স্ক্রিনে যোগ করুন&apos;</strong> সিলেক্ট করুন।
+                  </p>
+                  <p className="text-amber-200/90">
+                    টিপস: Chrome-এ অপশন না পেলে লিংকটি <strong>Safari</strong>-তে খুলে নিচের Share (↑) → নিচে স্ক্রল → Add to Home Screen দিন।
                   </p>
                 </>
               ) : (
@@ -201,7 +204,11 @@ export default function PwaInstallPrompt() {
                     <strong className="text-white">top right</strong> of Chrome.
                   </p>
                   <p>
-                    2. Choose <strong className="text-white">&apos;Add to Home Screen&apos;</strong>.
+                    2. <strong className="text-white">Scroll down</strong> in that menu and tap{" "}
+                    <strong className="text-white">&apos;Add to Home Screen&apos;</strong>.
+                  </p>
+                  <p className="text-amber-200/90">
+                    Tip: If you don&apos;t see it in Chrome, open this page in <strong>Safari</strong> → bottom Share (↑) → scroll down → Add to Home Screen.
                   </p>
                 </>
               )
@@ -215,7 +222,7 @@ export default function PwaInstallPrompt() {
                   আইকনে ট্যাপ করুন।
                 </p>
                 <p>
-                  ২. এরপর <strong className="text-white">&apos;Add to Home Screen&apos;</strong> সিলেক্ট করুন।
+                  ২. মেনুতে <strong className="text-white">নিচে স্ক্রল করে &apos;Add to Home Screen&apos;</strong> (বা &apos;হোম স্ক্রিনে যোগ করুন&apos;) সিলেক্ট করুন।
                 </p>
               </>
             ) : (
@@ -228,7 +235,8 @@ export default function PwaInstallPrompt() {
                   icon in <strong className="text-white">Safari&apos;s bottom bar</strong>.
                 </p>
                 <p>
-                  2. Tap <strong className="text-white">&apos;Add to Home Screen&apos;</strong>.
+                  2. <strong className="text-white">Scroll down</strong> and tap{" "}
+                  <strong className="text-white">&apos;Add to Home Screen&apos;</strong>.
                 </p>
               </>
             )}
