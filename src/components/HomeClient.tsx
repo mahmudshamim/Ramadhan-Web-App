@@ -539,7 +539,7 @@ export default function HomeClient() {
 
             <Link
               href="/settings"
-              className="group relative flex w-fit max-w-full items-center gap-3.5 rounded-2xl border border-brand-gold/30 bg-gradient-to-r from-brand-emerald/75 via-brand-deep/85 to-brand-emerald/60 py-2.5 pl-3 pr-3.5 shadow-[0_8px_24px_rgba(0,0,0,0.28)] backdrop-blur-md transition-all duration-300 hover:-translate-y-0.5 hover:border-brand-gold/60 hover:shadow-[0_0_24px_rgba(227,193,122,0.18)]"
+              className="group relative flex w-full items-center gap-3.5 rounded-2xl border border-brand-gold/30 bg-gradient-to-r from-brand-emerald/75 via-brand-deep/85 to-brand-emerald/60 py-2.5 pl-3 pr-3.5 shadow-[0_8px_24px_rgba(0,0,0,0.28)] backdrop-blur-md transition-all duration-300 hover:-translate-y-0.5 hover:border-brand-gold/60 hover:shadow-[0_0_24px_rgba(227,193,122,0.18)] sm:w-fit sm:max-w-full"
             >
               <span className="relative flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-brand-gold/15 text-brand-gold ring-1 ring-brand-gold/35 transition-transform duration-300 group-hover:scale-105">
                 <FiMapPin className="h-4 w-4" />
@@ -555,7 +555,7 @@ export default function HomeClient() {
                 <span className="flex items-center gap-1.5 text-[9px] font-semibold uppercase tracking-[0.22em] text-brand-sand/85">
                   <span>{t(locationModeKey)}</span>
                 </span>
-                <span className="mt-0.5 block max-w-[200px] truncate text-xs font-semibold text-white sm:max-w-xs sm:text-sm">
+                <span className="mt-0.5 block truncate text-xs font-semibold text-white sm:max-w-xs sm:text-sm">
                   {locationLabel || t("home.location.detect")}
                 </span>
               </span>
@@ -565,14 +565,14 @@ export default function HomeClient() {
               </span>
             </Link>
 
-            <div className="flex flex-wrap gap-3 sm:gap-4">
-              <Link href="/calendar" className="flex-1 sm:flex-none">
-                <button className="btn-gold w-full min-w-[140px] rounded-full px-6 py-3.5 text-xs font-bold uppercase tracking-[0.2em] transition-all hover:scale-105 active:scale-95 sm:w-auto sm:min-w-[165px] sm:px-7">
+            <div className="flex w-full flex-col gap-3 sm:w-auto sm:flex-row sm:flex-wrap sm:gap-4">
+              <Link href="/calendar" className="w-full sm:w-auto">
+                <button className="btn-gold w-full whitespace-nowrap rounded-full px-6 py-3.5 text-xs font-bold uppercase tracking-[0.18em] transition-all hover:scale-105 active:scale-95 sm:w-auto sm:min-w-[165px] sm:px-7">
                   {t("home.explore")}
                 </button>
               </Link>
-              <Link href="/dashboard" className="flex-1 sm:flex-none">
-                <button className="w-full min-w-[140px] rounded-full border border-white/10 bg-white/5 px-6 py-3.5 text-xs font-bold uppercase tracking-[0.2em] transition-all hover:bg-white/10 sm:w-auto sm:min-w-[165px] sm:px-7">
+              <Link href="/dashboard" className="w-full sm:w-auto">
+                <button className="w-full whitespace-nowrap rounded-full border border-white/15 bg-white/5 px-6 py-3.5 text-xs font-bold uppercase tracking-[0.18em] text-white transition-all hover:bg-white/10 sm:w-auto sm:min-w-[165px] sm:px-7">
                   {t("home.start")}
                 </button>
               </Link>
