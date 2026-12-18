@@ -20,8 +20,10 @@ export default function PwaInstallPrompt() {
   const pathname = usePathname();
   const [deferredPrompt, setDeferredPrompt] = useState<BeforeInstallPromptEvent | null>(null);
   const [isIOS, setIsIOS] = useState(false);
+  const [isAndroid, setIsAndroid] = useState(false);
   const [isStandalone, setIsStandalone] = useState(true);
   const [visible, setVisible] = useState(false);
+  const [manualOpen, setManualOpen] = useState(false);
 
   useEffect(() => {
     if (typeof window === "undefined") return;
@@ -39,7 +41,14 @@ export default function PwaInstallPrompt() {
 
     const ua = window.navigator.userAgent;
     const iosDevice = /iphone|ipad|ipod/i.test(ua) && !("MSStream" in window);
+    const androidDevice = /android/i.test(ua);
     setIsIOS(iosDevice);
+    setIsAndroid(androidDevice);
+
+    const cachedPrompt = (window as unknown as { __rramadhanInstallPrompt?: BeforeInstallPromptEvent }).__rramadhanInstallPrompt;
+    if (cachedPrompt) {
+      setDeferredPrompt(cachedPrompt);
+    }
 
     const onBeforeInstall = (e: Event) => {
       e.preventDefault();
@@ -54,6 +63,7 @@ export default function PwaInstallPrompt() {
       if (cached) {
         setDeferredPrompt(cached);
       }
+      setManualOpen(true);
       setVisible(true);
     };
 
@@ -90,14 +100,15 @@ export default function PwaInstallPrompt() {
     return null;
   }
 
-  // Only show if Android/Desktop browser is ready OR device is iOS Safari
-  if (!deferredPrompt && !isIOS) {
+  // Auto-show when native prompt is ready, on iOS, on Android mobile, or when manually opened
+  if (!deferredPrompt && !isIOS && !isAndroid && !manualOpen) {
     return null;
   }
 
   const dismiss = () => {
     localStorage.setItem(DISMISS_KEY, String(Date.now()));
     trackEvent("pwa_install_dismissed");
+    setManualOpen(false);
     setVisible(false);
   };
 
@@ -107,6 +118,7 @@ export default function PwaInstallPrompt() {
     const choice = await deferredPrompt.userChoice;
     trackEvent("pwa_install_choice", { outcome: choice.outcome });
     if (choice.outcome === "accepted") {
+      setManualOpen(false);
       setVisible(false);
     }
     setDeferredPrompt(null);
@@ -116,9 +128,9 @@ export default function PwaInstallPrompt() {
     <div
       role="region"
       aria-label="Install app"
-      className="fixed right-3 bottom-20 left-3 z-[65] mx-auto max-w-md lg:right-6 lg:bottom-6 lg:left-auto lg:mx-0"
+      className="fixed right-3 bottom-24 left-3 z-[85] mx-auto max-w-md lg:right-6 lg:bottom-6 lg:left-auto lg:mx-0 lg:w-96"
     >
-      <div className="relative overflow-hidden rounded-3xl border border-brand-gold/40 bg-[#071B1B]/95 p-4 shadow-[0_20px_60px_rgba(0,0,0,0.85)] backdrop-blur-xl">
+      <div className="relative overflow-hidden rounded-3xl border border-brand-gold/40 bg-[#071B1B]/95 p-4 shadow-[0_20px_60px_rgba(0,0,0,0.9)] backdrop-blur-xl">
         <button
           type="button"
           onClick={dismiss}
@@ -168,7 +180,7 @@ export default function PwaInstallPrompt() {
               <span>{lang === "bn" ? "অ্যাপ ইনস্টল করুন" : "Install App"}</span>
             </button>
           </div>
-        ) : (
+        ) : isIOS ? (
           <div className="mt-3 rounded-2xl border border-white/10 bg-white/[0.04] p-2.5 text-[11px] text-slate-200">
             <p className="flex items-center gap-1.5 font-semibold text-brand-gold">
               <FiSmartphone className="h-3.5 w-3.5 shrink-0" />
@@ -185,6 +197,20 @@ export default function PwaInstallPrompt() {
                   ? "বাটনে ট্যাপ করে 'Add to Home Screen' সিলেক্ট করুন।"
                   : "then choose 'Add to Home Screen'."}
               </span>
+            </p>
+          </div>
+        ) : (
+          <div className="mt-3 rounded-2xl border border-white/10 bg-white/[0.04] p-2.5 text-[11px] text-slate-200">
+            <p className="flex items-center gap-1.5 font-semibold text-brand-gold">
+              <FiSmartphone className="h-3.5 w-3.5 shrink-0" />
+              <span>
+                {lang === "bn" ? "ব্রাউজার থেকে ইনস্টল করার নিয়ম:" : "How to install from browser:"}
+              </span>
+            </p>
+            <p className="mt-1 text-slate-300">
+              {lang === "bn"
+                ? "ব্রাউজারের উপরের ৩-ডট (⋮) মেনুতে ট্যাপ করে 'Install app' বা 'Add to Home screen' সিলেক্ট করুন।"
+                : "Tap the browser menu (⋮) and choose 'Install app' or 'Add to Home screen'."}
             </p>
           </div>
         )}
