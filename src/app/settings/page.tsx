@@ -1,8 +1,8 @@
 "use client";
 
 import { useEffect, useRef, useState, type FormEvent } from "react";
-import { FiBell, FiCheck, FiClock, FiGlobe, FiMapPin, FiNavigation, FiSearch, FiSend } from "react-icons/fi";
-import { CITY_OPTIONS } from "../../lib/cities";
+import { FiBell, FiCheck, FiClock, FiDownload, FiGlobe, FiMapPin, FiNavigation, FiSearch, FiSend, FiSmartphone } from "react-icons/fi";
+import { findDistrictByName, findNearestDistrict, searchDistricts } from "../../lib/cities";
 import { AppSettings, defaultSettings, loadSettings, saveSettings } from "../../lib/settings";
 import { cancelReminder } from "../../lib/notifications";
 import {
@@ -28,6 +28,8 @@ export default function SettingsPage() {
   const [statusKey, setStatusKey] = useState<string>("");
   const [dirty, setDirty] = useState(false);
   const [locationQuery, setLocationQuery] = useState("");
+  const [districtSearch, setDistrictSearch] = useState("");
+  const [selectedDivision, setSelectedDivision] = useState("All");
   const [locationResults, setLocationResults] = useState<GeocodedLocation[]>([]);
   const [locationStatusKey, setLocationStatusKey] = useState("");
   const [isSearching, setIsSearching] = useState(false);
@@ -209,7 +211,7 @@ export default function SettingsPage() {
     t(settings.useGPS ? "settings.location.gpsNotDetected" : "settings.location.unset");
 
   return (
-    <main className="mx-auto flex min-h-screen max-w-3xl flex-col gap-5 px-4 py-10 sm:gap-6 sm:px-6 sm:py-16">
+    <main className="mx-auto flex min-h-screen max-w-6xl flex-col gap-5 px-4 py-10 pb-28 sm:gap-6 sm:px-6 sm:py-14">
       <header className="flex flex-col gap-2">
         <p className="text-[10px] font-bold uppercase tracking-[0.3em] text-brand-gold/85">
           {lang === "bn" ? "অ্যাপ ও নামাজ সেটিংস" : "Preferences & Calibration"}
@@ -250,6 +252,21 @@ export default function SettingsPage() {
                   {t("settings.coordinates")}: {coordinatesLabel}
                 </p>
               )}
+              {(() => {
+                const activeDistrict =
+                  findDistrictByName(settings.city) ??
+                  (settings.lat !== undefined && settings.lon !== undefined
+                    ? findNearestDistrict(settings.lat, settings.lon)
+                    : undefined);
+                if (!activeDistrict) return null;
+                return (
+                  <p className="mt-0.5 text-[11px] font-medium text-emerald-300">
+                    {lang === "bn"
+                      ? `ইসলামিক ফাউন্ডেশন জেলা: ${activeDistrict.bnName} (সেহরি ${activeDistrict.sehriOffsetMin >= 0 ? `+${activeDistrict.sehriOffsetMin}` : activeDistrict.sehriOffsetMin}মি, ইফতার ${activeDistrict.iftarOffsetMin >= 0 ? `+${activeDistrict.iftarOffsetMin}` : activeDistrict.iftarOffsetMin}মি)`
+                      : `IFB District: ${activeDistrict.name} (Sehri ${activeDistrict.sehriOffsetMin >= 0 ? `+${activeDistrict.sehriOffsetMin}` : activeDistrict.sehriOffsetMin}m, Iftar ${activeDistrict.iftarOffsetMin >= 0 ? `+${activeDistrict.iftarOffsetMin}` : activeDistrict.iftarOffsetMin}m)`}
+                  </p>
+                );
+              })()}
             </div>
           </div>
           <span className="shrink-0 rounded-full border border-brand-gold/25 bg-brand-gold/10 px-3 py-1 text-[11px] font-semibold text-brand-sand">
@@ -290,41 +307,94 @@ export default function SettingsPage() {
           </div>
         </div>
 
-        {/* Quick 1-Tap Bangladesh Cities */}
-        <div className="flex flex-col gap-2.5">
-          <p className="text-sm font-medium text-slate-200">
-            {lang === "bn" ? "দ্রুত শহর নির্বাচন (বাংলাদেশ)" : "Quick Select City (Bangladesh)"}
-          </p>
-          <div className="flex flex-wrap gap-2">
-            {CITY_OPTIONS.map((city) => {
-              const isSelected = !settings.useGPS && settings.city === city.name;
+        {/* Quick 1-Tap Bangladesh 64 Districts */}
+        <div className="flex flex-col gap-3 rounded-2xl border border-white/10 bg-white/[0.02] p-4">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <p className="text-sm font-semibold text-white">
+                {lang === "bn" ? "বাংলাদেশের ৬৪ জেলা" : "Bangladesh 64 Districts"}
+              </p>
+              <p className="text-[11px] text-slate-400">
+                {lang === "bn"
+                  ? "বিভাগ বা নাম লিখে আপনার জেলা সিলেক্ট করুন"
+                  : "Filter by division or type a district name"}
+              </p>
+            </div>
+            <input
+              type="text"
+              value={districtSearch}
+              onChange={(e) => setDistrictSearch(e.target.value)}
+              placeholder={lang === "bn" ? "জেলা খুঁজুন (যেমন: শরীয়তপুর)..." : "Search district (e.g. Shariatpur)..."}
+              className="h-9 w-full rounded-xl border border-white/15 bg-white/5 px-3 text-xs text-white placeholder:text-slate-500 focus:border-brand-gold/50 focus:outline-none sm:w-56"
+            />
+          </div>
+
+          {/* Division Filter Pills */}
+          <div className="flex gap-1.5 overflow-x-auto pb-1">
+            {[
+              ["All", lang === "bn" ? "সব (৬৪)" : "All (64)"],
+              ["Dhaka", lang === "bn" ? "ঢাকা" : "Dhaka"],
+              ["Chattogram", lang === "bn" ? "চট্টগ্রাম" : "Chattogram"],
+              ["Sylhet", lang === "bn" ? "সিলেট" : "Sylhet"],
+              ["Rajshahi", lang === "bn" ? "রাজশাহী" : "Rajshahi"],
+              ["Khulna", lang === "bn" ? "খুলনা" : "Khulna"],
+              ["Barishal", lang === "bn" ? "বরিশাল" : "Barishal"],
+              ["Rangpur", lang === "bn" ? "রংপুর" : "Rangpur"],
+              ["Mymensingh", lang === "bn" ? "ময়মনসিংহ" : "Mymensingh"]
+            ].map(([divKey, divLabel]) => {
+              const active = selectedDivision === divKey;
               return (
                 <button
-                  key={city.name}
+                  key={divKey}
                   type="button"
-                  onClick={() => {
-                    suppressNextLocationSearch.current = true;
-                    updateAndSaveLocation({
-                      city: city.name,
-                      locationLabel: `${city.name}, ${city.country}`,
-                      lat: city.lat,
-                      lon: city.lon,
-                      useGPS: false
-                    });
-                    setLocationQuery("");
-                    setLocationResults([]);
-                    setLocationStatusKey("");
-                  }}
-                  className={`rounded-full border px-3.5 py-1.5 text-xs font-medium transition ${
-                    isSelected
-                      ? "border-brand-gold bg-brand-gold/20 text-brand-gold shadow-[0_0_16px_rgba(252,211,77,0.18)]"
-                      : "border-white/10 bg-white/5 text-slate-300 hover:border-brand-gold/40 hover:bg-brand-gold/10 hover:text-white"
+                  onClick={() => setSelectedDivision(divKey)}
+                  className={`shrink-0 rounded-full border px-3 py-1 text-[11px] font-semibold transition ${
+                    active
+                      ? "border-brand-gold bg-brand-gold text-brand-deep"
+                      : "border-white/10 bg-white/5 text-slate-300 hover:border-white/25 hover:text-white"
                   }`}
                 >
-                  {city.name}
+                  {divLabel}
                 </button>
               );
             })}
+          </div>
+
+          <div className="grid max-h-48 grid-cols-2 gap-1.5 overflow-y-auto pr-1 sm:grid-cols-3 md:grid-cols-4">
+            {searchDistricts(districtSearch)
+              .filter((city) => selectedDivision === "All" || city.division === selectedDivision)
+              .map((city) => {
+                const isSelected = !settings.useGPS && settings.city === city.name;
+                return (
+                  <button
+                    key={city.name}
+                    type="button"
+                    onClick={() => {
+                      suppressNextLocationSearch.current = true;
+                      updateAndSaveLocation({
+                        city: city.name,
+                        locationLabel: `${city.name}, ${city.country}`,
+                        lat: city.lat,
+                        lon: city.lon,
+                        useGPS: false
+                      });
+                      setLocationQuery("");
+                      setLocationResults([]);
+                      setLocationStatusKey("");
+                    }}
+                    className={`rounded-xl border px-3 py-2 text-left text-xs font-medium transition ${
+                      isSelected
+                        ? "border-brand-gold bg-brand-gold/20 text-brand-gold shadow-[0_0_16px_rgba(252,211,77,0.18)]"
+                        : "border-white/10 bg-white/5 text-slate-300 hover:border-brand-gold/40 hover:bg-brand-gold/10 hover:text-white"
+                    }`}
+                  >
+                    <span className="block truncate">{lang === "bn" ? city.bnName : city.name}</span>
+                    <span className="block truncate text-[10px] text-slate-400">
+                      {lang === "bn" ? city.name : city.bnName}
+                    </span>
+                  </button>
+                );
+              })}
           </div>
         </div>
 
@@ -926,6 +996,48 @@ export default function SettingsPage() {
             </label>
           ))}
         </div>
+      </section>
+
+      {/* Install App (PWA) Card */}
+      <section className="flex flex-col gap-3 rounded-3xl border border-brand-gold/25 bg-brand-deep/75 p-5 shadow-xl sm:flex-row sm:items-center sm:justify-between sm:p-6">
+        <div className="flex items-start gap-3">
+          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl border border-brand-gold/30 bg-brand-gold/15 text-brand-gold">
+            <FiSmartphone className="h-5 w-5" />
+          </div>
+          <div>
+            <h2 className="text-sm font-semibold text-white sm:text-base">
+              {lang === "bn" ? "ফোনে অ্যাপ ইনস্টল করুন (PWA)" : "Install R-Ramadhan App (PWA)"}
+            </h2>
+            <p className="mt-0.5 text-xs text-slate-300">
+              {lang === "bn"
+                ? "আগে ইনস্টল পপআপ কেটে দিয়ে থাকলে এখান থেকে যেকোনো সময় হোম স্ক্রিনে অ্যাপ ইনস্টল করতে পারবেন।"
+                : "Missed or closed the install popup? Install the full-screen app to your Home Screen anytime from here."}
+            </p>
+          </div>
+        </div>
+        <button
+          type="button"
+          onClick={async () => {
+            const cached = (
+              window as unknown as {
+                __rramadhanInstallPrompt?: {
+                  prompt: () => Promise<void>;
+                  userChoice: Promise<{ outcome: "accepted" | "dismissed" }>;
+                };
+              }
+            ).__rramadhanInstallPrompt;
+            if (cached) {
+              await cached.prompt();
+              await cached.userChoice;
+            } else {
+              window.dispatchEvent(new Event("rramadhan:open-install"));
+            }
+          }}
+          className="btn-gold inline-flex shrink-0 items-center justify-center gap-2 rounded-2xl px-4 py-2.5 text-xs font-bold transition active:scale-95"
+        >
+          <FiDownload className="h-4 w-4" />
+          <span>{lang === "bn" ? "অ্যাপ ইনস্টল করুন" : "Install App"}</span>
+        </button>
       </section>
 
       {/* Auto-save Footer & Status */}

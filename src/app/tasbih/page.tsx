@@ -204,7 +204,7 @@ export default function TasbihPage() {
   const ringOffset = ringCircumference * (1 - progressRatio);
 
   return (
-    <main className="mx-auto flex min-h-screen max-w-2xl flex-col items-center justify-center gap-6 px-4 py-10 pb-28 sm:px-6">
+    <main className="mx-auto flex min-h-screen max-w-6xl flex-col items-center justify-center gap-6 px-4 py-10 pb-28 sm:px-6">
       {/* Header */}
       <header className="text-center">
         <p className="text-[10px] font-bold uppercase tracking-[0.3em] text-brand-gold/85">

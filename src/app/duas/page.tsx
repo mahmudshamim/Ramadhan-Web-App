@@ -185,7 +185,7 @@ export default function DuasPage() {
   ];
 
   return (
-    <main className="mx-auto flex min-h-screen max-w-5xl flex-col gap-8 px-4 py-10 pb-28 sm:px-6 sm:py-14">
+    <main className="mx-auto flex min-h-screen max-w-6xl flex-col gap-8 px-4 py-10 pb-28 sm:px-6 sm:py-14">
       {/* Header */}
       <header className="flex flex-col items-center gap-3 text-center">
         <p className="font-arabic text-xl text-brand-sand/85 sm:text-2xl">

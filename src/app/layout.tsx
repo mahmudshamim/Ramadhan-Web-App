@@ -3,6 +3,7 @@ import { Noto_Naskh_Arabic, Playfair_Display, Space_Grotesk } from "next/font/go
 import "./globals.css";
 import NavBar from "../components/NavBar";
 import ServiceWorker from "../components/ServiceWorker";
+import PwaInstallPrompt from "../components/PwaInstallPrompt";
 import SplashScreen from "../components/SplashScreen";
 import SupabaseGuestSession from "../components/SupabaseGuestSession";
 import { I18nProvider } from "../lib/i18n";
@@ -130,6 +131,7 @@ export default function RootLayout({
           <SplashScreen />
           <div className="ramadan-shell ramadan-pattern min-h-screen">
             <ServiceWorker />
+            <PwaInstallPrompt />
             <SupabaseGuestSession />
             <NavBar />
             <div className="pattern min-h-screen">

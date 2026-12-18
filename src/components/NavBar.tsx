@@ -20,7 +20,8 @@ import {
   FiGift,
   FiHelpCircle,
   FiMapPin,
-  FiSettings
+  FiSettings,
+  FiSmartphone
 } from "react-icons/fi";
 import type { IconType } from "react-icons";
 import { useLang } from "../lib/i18n";
@@ -32,7 +33,6 @@ type NavItem = {
 };
 
 const navItems: NavItem[] = [
-  { key: "home", href: "/" },
   { key: "dashboard", href: "/dashboard" },
   {
     key: "menu_ibadah",
@@ -56,6 +56,7 @@ const navItems: NavItem[] = [
     ]
   },
   { key: "iftarHub", href: "/iftar" },
+  { key: "widget", href: "/widget" },
   { key: "settings", href: "/settings" }
 ];
 
@@ -81,6 +82,7 @@ const mobileMoreIcons: Record<string, IconType> = {
   quiz: FiHelpCircle,
   nearby: FiMapPin,
   iftarHub: FiGift,
+  widget: FiSmartphone,
   settings: FiSettings
 };
 
@@ -112,14 +114,18 @@ export default function NavBar() {
 
   const isMoreActive = mobileMoreItems.some((item) => item.href === pathname);
 
-  if (pathname?.startsWith("/admin") || pathname?.startsWith("/nearby/admin")) {
+  if (
+    pathname?.startsWith("/admin") ||
+    pathname?.startsWith("/nearby/admin") ||
+    pathname?.startsWith("/embed")
+  ) {
     return null;
   }
 
   return (
     <>
       <nav className="sticky top-0 z-50 border-b border-brand-gold/10 bg-brand-deep/60 backdrop-blur-xl">
-          <div className="mx-auto flex max-w-7xl items-center justify-between px-6 py-4">
+          <div className="mx-auto flex max-w-6xl items-center justify-between px-4 py-4 sm:px-6">
         {/* Brand */}
           <Link href="/" className="flex items-center gap-2 whitespace-nowrap transition hover:opacity-80 sm:gap-3">
             <div className="flex h-8 w-8 items-center justify-center sm:h-10 sm:w-10">

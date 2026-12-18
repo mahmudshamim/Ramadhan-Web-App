@@ -14,5 +14,42 @@
     { "src": "/icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "maskable" },
     { "src": "/icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
     { "src": "/icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "shortcuts": [
+    {
+      "name": "Sehri & Iftar Calendar",
+      "short_name": "Sehri/Iftar",
+      "description": "2027 Ramadan 64-district Sehri & Iftar timetable",
+      "url": "/calendar",
+      "icons": [{ "src": "/icons/icon-192.png", "sizes": "192x192", "type": "image/png" }]
+    },
+    {
+      "name": "Digital Tasbih",
+      "short_name": "Tasbih",
+      "description": "Tap counter with wooden bead sound",
+      "url": "/tasbih",
+      "icons": [{ "src": "/icons/icon-192.png", "sizes": "192x192", "type": "image/png" }]
+    },
+    {
+      "name": "Al-Quran Reader",
+      "short_name": "Quran",
+      "description": "Read & listen to the Holy Quran",
+      "url": "/quran",
+      "icons": [{ "src": "/icons/icon-192.png", "sizes": "192x192", "type": "image/png" }]
+    },
+    {
+      "name": "Iftar Hub",
+      "short_name": "Iftar Hub",
+      "description": "Find nearby free Iftar spots",
+      "url": "/iftar",
+      "icons": [{ "src": "/icons/icon-192.png", "sizes": "192x192", "type": "image/png" }]
+    },
+    {
+      "name": "Phone Widgets",
+      "short_name": "Widgets",
+      "description": "6-in-1 pocket widgets",
+      "url": "/widget",
+      "icons": [{ "src": "/icons/icon-192.png", "sizes": "192x192", "type": "image/png" }]
+    }
   ]
 }

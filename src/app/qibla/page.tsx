@@ -171,7 +171,7 @@ export default function QiblaPage() {
   const isAligned = relativeAngle !== null && Math.abs(relativeAngle) <= 6;
 
   return (
-    <main className="mx-auto flex min-h-screen max-w-xl flex-col items-center justify-center gap-6 px-4 py-10 pb-28 text-center sm:px-6">
+    <main className="mx-auto flex min-h-screen max-w-6xl flex-col items-center justify-center gap-6 px-4 py-10 pb-28 text-center sm:px-6">
       {/* Header + Location Pill */}
       <header className="flex flex-col items-center gap-3">
         <p className="text-[10px] font-bold uppercase tracking-[0.3em] text-brand-gold/85">

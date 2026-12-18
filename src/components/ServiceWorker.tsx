@@ -10,6 +10,27 @@ export default function ServiceWorker() {
   const [showUpdate, setShowUpdate] = useState(false);
 
   useEffect(() => {
+    const navWithBadge = navigator as Navigator & {
+      setAppBadge?: (contents?: number) => Promise<void>;
+    };
+    if (typeof navWithBadge.setAppBadge === "function") {
+      // Show remaining days until Eid-ul-Fitr (or Ramadan days left) on installed PWA icon
+      const ramadanEndMs = new Date("2027-03-10T23:59:59+06:00").getTime();
+      const ramadanStartMs = new Date("2027-02-09T00:00:00+06:00").getTime();
+      const nowMs = Date.now();
+      let badgeCount = 0;
+      if (nowMs >= ramadanStartMs && nowMs <= ramadanEndMs) {
+        badgeCount = Math.max(1, Math.ceil((ramadanEndMs - nowMs) / 86400000));
+      } else if (nowMs < ramadanStartMs) {
+        badgeCount = Math.max(1, Math.ceil((ramadanStartMs - nowMs) / 86400000));
+      }
+      if (badgeCount > 0) {
+        void navWithBadge.setAppBadge(badgeCount).catch(() => {});
+      }
+    }
+  }, []);
+
+  useEffect(() => {
     if (process.env.NODE_ENV !== "production") return;
     if (!("serviceWorker" in navigator)) return;
 

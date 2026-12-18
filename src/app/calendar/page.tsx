@@ -1,14 +1,17 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { loadJSON, saveJSON } from "../../lib/storage";
 import { loadOfflineJSON, saveOfflineJSON } from "../../lib/offlineData";
 import { defaultSettings, loadSettings, saveSettings } from "../../lib/settings";
 import { fetchHijriCalendar, getRamadanCalendarCacheKey, getUpcomingRamadanHijriYear, type RamadanDay } from "../../lib/hijriCalendar";
+import { BANGLADESH_64_DISTRICTS, findDistrictByName, findNearestDistrict, searchDistricts, type CityOption } from "../../lib/cities";
+import { getOfficialRamadan2027 } from "../../lib/ramadan2027";
 import { useLang } from "../../lib/i18n";
 import { formatTo12Hour, shiftTime } from "../../lib/prayerTime";
 import { toBanglaDigits, translateWeekday } from "../../lib/i18n-utils";
-import { FiSunrise, FiMoon } from "react-icons/fi";
+import Link from "next/link";
+import { FiCalendar, FiCheckCircle, FiDownload, FiMapPin, FiMoon, FiSearch, FiSmartphone, FiSunrise } from "react-icons/fi";
 
 function isToday(dateStr: string) {
   const [day, month, year] = dateStr.split("-").map(Number);
@@ -21,18 +24,45 @@ function isToday(dateStr: string) {
   );
 }
 
+type DisplayRamadanDay = RamadanDay & {
+  sehri?: string;
+};
+
 export default function CalendarPage() {
   const { t, lang } = useLang();
-  const [calendar, setCalendar] = useState<RamadanDay[]>([]);
+  const [calendar, setCalendar] = useState<DisplayRamadanDay[]>([]);
   const [statusKey, setStatusKey] = useState("calendar.status.loading");
   const [imsakOffset, setImsakOffset] = useState(defaultSettings.imsakOffsetMin);
   const [prayerAdjust, setPrayerAdjust] = useState(defaultSettings.prayerAdjustMin);
+  const [selectedDistrict, setSelectedDistrict] = useState<CityOption>(BANGLADESH_64_DISTRICTS[0]);
+  const [districtQuery, setDistrictQuery] = useState("");
+  const [showDistrictPicker, setShowDistrictPicker] = useState(false);
+  const [moonAdjust, setMoonAdjust] = useState<-1 | 0 | 1>(0);
+  const [isOfficialIFB, setIsOfficialIFB] = useState(false);
+
+  const filteredDistricts = useMemo(() => searchDistricts(districtQuery), [districtQuery]);
 
   useEffect(() => {
     const settings = loadSettings();
     const hijriYear = getUpcomingRamadanHijriYear();
     setImsakOffset(settings.imsakOffsetMin ?? defaultSettings.imsakOffsetMin);
     setPrayerAdjust(settings.prayerAdjustMin ?? defaultSettings.prayerAdjustMin);
+
+    // Resolve initial district from saved city or coordinates
+    const matchedDistrict =
+      findDistrictByName(settings.city) ??
+      (settings.lat !== undefined && settings.lon !== undefined
+        ? findNearestDistrict(settings.lat, settings.lon)
+        : BANGLADESH_64_DISTRICTS[0]);
+    setSelectedDistrict(matchedDistrict);
+
+    if (hijriYear === 1448) {
+      setIsOfficialIFB(true);
+      setCalendar(getOfficialRamadan2027(matchedDistrict, moonAdjust));
+      setStatusKey("ramadan.status.updated");
+      return;
+    }
+
     const hijriMonth = 9; // Ramadan
 
     const loadCalendar = async (latitude: number, longitude: number, statusPrefix = "calendar.status.updated") => {
@@ -74,17 +104,17 @@ export default function CalendarPage() {
           (pos) => {
             const lat = pos.coords.latitude;
             const lon = pos.coords.longitude;
+            const nearest = findNearestDistrict(lat, lon);
+            setSelectedDistrict(nearest);
             saveSettings({ ...settings, lat, lon });
             loadCalendar(lat, lon, "status.updated");
           },
           () => {
-            // Fallback to Dhaka if denied
             setStatusKey("ramadan.loc.default");
             loadCalendar(23.8103, 90.4125, "ramadan.loc.default");
           }
         );
       } else {
-        // No geolocation support
         setStatusKey("ramadan.loc.default");
         loadCalendar(23.8103, 90.4125, "ramadan.loc.default");
       }
@@ -96,19 +126,164 @@ export default function CalendarPage() {
     } else {
       detectAndLoad();
     }
-  }, []);
+  }, [moonAdjust]);
+
+  const handleSelectDistrict = (district: CityOption) => {
+    setSelectedDistrict(district);
+    setShowDistrictPicker(false);
+    setDistrictQuery("");
+    const current = loadSettings();
+    saveSettings({
+      ...current,
+      city: district.name,
+      locationLabel: `${district.name}, ${district.country}`,
+      lat: district.lat,
+      lon: district.lon,
+      useGPS: false
+    });
+    if (isOfficialIFB) {
+      setCalendar(getOfficialRamadan2027(district, moonAdjust));
+    }
+  };
 
   return (
-    <main className="mx-auto flex min-h-screen max-w-6xl flex-col gap-6 px-6 py-16">
-      <section className="relative rounded-3xl border border-brand-gold/30 bg-brand-deep/70 p-6 shadow-xl overflow-hidden">
+    <main className="mx-auto flex min-h-screen max-w-6xl flex-col gap-6 px-4 py-10 pb-28 sm:px-6 sm:py-14">
+      <section className="relative rounded-3xl border border-brand-gold/30 bg-brand-deep/70 p-6 shadow-xl">
         {/* Decorative Frame */}
         <div className="ornament-frame absolute -left-10 -top-10 h-40 w-40 opacity-20 pointer-events-none" />
         <div className="ornament-frame absolute -right-10 -bottom-10 h-40 w-40 opacity-20 pointer-events-none rotate-180" />
 
         <div className="relative z-10 flex flex-wrap items-center justify-between gap-4">
-          <h1 className="font-display text-3xl">{t("calendar.title")}</h1>
-          <p className="text-slate-300">{t("calendar.subtitle")}</p>
+          <div>
+            {isOfficialIFB && (
+              <span className="mb-2 inline-flex items-center gap-1.5 rounded-full border border-emerald-400/35 bg-emerald-500/15 px-3 py-1 text-[11px] font-semibold text-emerald-200">
+                <FiCheckCircle className="h-3.5 w-3.5" />
+                {lang === "bn"
+                  ? "ইসলামিক ফাউন্ডেশন বাংলাদেশ • ১৪৪৮ হিজরী (২০২৭)"
+                  : "Islamic Foundation Bangladesh • 1448H (2027)"}
+              </span>
+            )}
+            <h1 className="font-display text-3xl">{t("calendar.title")}</h1>
+            <p className="mt-1 text-sm text-slate-300">{t("calendar.subtitle")}</p>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2.5">
+            {/* 64 District Selector Button */}
+            <button
+              type="button"
+              onClick={() => setShowDistrictPicker((v) => !v)}
+              className="inline-flex items-center gap-2 rounded-2xl border border-brand-gold/40 bg-brand-gold/15 px-4 py-2 text-xs font-semibold text-brand-gold transition hover:bg-brand-gold/25"
+            >
+              <FiMapPin className="h-3.5 w-3.5" />
+              <span>
+                {lang === "bn"
+                  ? `${selectedDistrict.bnName} জেলা`
+                  : `${selectedDistrict.name} District`}
+              </span>
+            </button>
+
+            {/* Phone Widget Link */}
+            <Link
+              href="/widget"
+              className="inline-flex items-center gap-1.5 rounded-2xl border border-brand-teal/40 bg-brand-teal/15 px-3.5 py-2 text-xs font-semibold text-brand-teal transition hover:bg-brand-teal/25"
+            >
+              <FiSmartphone className="h-3.5 w-3.5" />
+              <span>{lang === "bn" ? "ফোন উইজেট" : "Phone Widget"}</span>
+            </Link>
+
+            {/* Calendar .ics Subscription */}
+            <a
+              href={`/api/cal/${encodeURIComponent(selectedDistrict.name.toLowerCase().replace(/\s+/g, "-"))}?adjust=${moonAdjust}`}
+              download={`r-ramadhan-2027-${selectedDistrict.name.toLowerCase().replace(/\s+/g, "-")}.ics`}
+              className="inline-flex items-center gap-1.5 rounded-2xl border border-white/15 bg-white/5 px-3.5 py-2 text-xs font-semibold text-slate-200 transition hover:border-brand-gold/40 hover:text-white"
+            >
+              <FiCalendar className="h-3.5 w-3.5 text-brand-gold" />
+              <span>{lang === "bn" ? "ক্যালেন্ডারে সেভ (.ics)" : "Add to Calendar (.ics)"}</span>
+            </a>
+
+            {/* Download Lock-Screen Wallpaper */}
+            <a
+              href={`/api/wallpaper/${encodeURIComponent(selectedDistrict.name.toLowerCase().replace(/\s+/g, "-"))}?adjust=${moonAdjust}`}
+              download={`r-ramadhan-2027-${selectedDistrict.name.toLowerCase().replace(/\s+/g, "-")}-wallpaper.png`}
+              className="inline-flex items-center gap-1.5 rounded-2xl border border-white/15 bg-white/5 px-3.5 py-2 text-xs font-semibold text-slate-200 transition hover:border-brand-teal/40 hover:text-white"
+            >
+              <FiDownload className="h-3.5 w-3.5 text-brand-teal" />
+              <span>{lang === "bn" ? "ওয়ালপেপার PNG" : "Wallpaper PNG"}</span>
+            </a>
+
+            {/* Moon-Sighting Adjustment */}
+            {isOfficialIFB && (
+              <div className="inline-flex items-center gap-1 rounded-2xl border border-white/10 bg-white/5 p-1 text-[11px] font-semibold">
+                {([-1, 0, 1] as const).map((adj) => (
+                  <button
+                    key={adj}
+                    type="button"
+                    onClick={() => {
+                      setMoonAdjust(adj);
+                      setCalendar(getOfficialRamadan2027(selectedDistrict, adj));
+                    }}
+                    className={`rounded-xl px-2.5 py-1 transition ${
+                      moonAdjust === adj
+                        ? "bg-brand-gold text-brand-deep"
+                        : "text-slate-300 hover:text-white"
+                    }`}
+                  >
+                    {adj === 0
+                      ? lang === "bn"
+                        ? "মূল (৯ ফেব্রু)"
+                        : "Base (9 Feb)"
+                      : adj === -1
+                        ? lang === "bn"
+                          ? "-১ দিন"
+                          : "-1 Day"
+                        : lang === "bn"
+                          ? "+১ দিন"
+                          : "+1 Day"}
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
         </div>
+
+        {/* Searchable 64-District Drawer */}
+        {showDistrictPicker && (
+          <div className="relative z-20 mt-4 rounded-2xl border border-white/15 bg-brand-deep/95 p-4 shadow-2xl">
+            <div className="relative mb-3">
+              <FiSearch className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-slate-400" />
+              <input
+                type="text"
+                value={districtQuery}
+                onChange={(e) => setDistrictQuery(e.target.value)}
+                placeholder={
+                  lang === "bn"
+                    ? "৬৪ জেলার মধ্যে খুঁজুন (যেমন: শরীয়তপুর, ঢাকা, সিলেট)..."
+                    : "Search 64 districts (e.g. Dhaka, Shariatpur, Sylhet)..."
+                }
+                className="h-10 w-full rounded-xl border border-white/15 bg-white/5 pr-3 pl-9 text-xs text-white placeholder:text-slate-500 focus:border-brand-gold/50 focus:outline-none"
+              />
+            </div>
+            <div className="grid max-h-56 grid-cols-2 gap-1.5 overflow-y-auto sm:grid-cols-4 md:grid-cols-6">
+              {filteredDistricts.map((d) => {
+                const active = d.name === selectedDistrict.name;
+                return (
+                  <button
+                    key={d.name}
+                    type="button"
+                    onClick={() => handleSelectDistrict(d)}
+                    className={`rounded-xl border px-2.5 py-2 text-left text-xs transition ${
+                      active
+                        ? "border-brand-gold bg-brand-gold/20 font-bold text-brand-gold"
+                        : "border-white/10 bg-white/[0.03] text-slate-300 hover:border-brand-gold/40 hover:text-white"
+                    }`}
+                  >
+                    {lang === "bn" ? d.bnName : d.name}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        )}
       </section>
 
       <p className="text-xs uppercase tracking-[0.3em] text-slate-400">{t(statusKey)}</p>
@@ -198,7 +373,12 @@ export default function CalendarPage() {
                                   {t("ramadan.col.sehri")}
                                 </div>
                                 <span className="text-2xl sm:text-3xl font-black text-white leading-none">
-                                  {formatTo12Hour(shiftTime(day.fajr, prayerAdjust - imsakOffset), lang)}
+                                  {formatTo12Hour(
+                                    day.sehri
+                                      ? shiftTime(day.sehri, prayerAdjust)
+                                      : shiftTime(day.fajr, prayerAdjust - imsakOffset),
+                                    lang
+                                  )}
                                 </span>
                               </div>
 

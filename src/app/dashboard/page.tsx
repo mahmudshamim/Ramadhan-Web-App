@@ -294,7 +294,7 @@ export default function DashboardPage() {
   const ringOffset = ringCircumference - (completionPercentage / 100) * ringCircumference;
 
   return (
-    <main className="mx-auto flex min-h-screen max-w-7xl flex-col gap-6 px-4 py-8 sm:gap-8 sm:px-6 sm:py-12">
+    <main className="mx-auto flex min-h-screen max-w-6xl flex-col gap-6 px-4 py-8 sm:gap-8 sm:px-6 sm:py-12">
       {/* Top Hero Banner + Next Prayer */}
       <section className="relative overflow-hidden rounded-[2rem] border border-brand-gold/25 bg-gradient-to-br from-brand-emerald/60 via-brand-deep/90 to-brand-deep p-6 shadow-2xl backdrop-blur-xl sm:p-8">
         <div className="pointer-events-none absolute -right-16 -top-16 h-56 w-56 rounded-full bg-brand-gold/10 blur-3xl" />

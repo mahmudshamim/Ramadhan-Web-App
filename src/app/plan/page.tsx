@@ -53,7 +53,7 @@ export default function PlanPage() {
   };
 
   return (
-    <main className="mx-auto flex min-h-screen max-w-4xl flex-col gap-8 px-6 py-16">
+    <main className="mx-auto flex min-h-screen max-w-6xl flex-col gap-8 px-4 py-10 pb-28 sm:px-6 sm:py-14">
       <header className="flex flex-col gap-2">
         <h1 className="font-display text-3xl">{t("plan.title")}</h1>
         <p className="text-slate-300">{t("plan.subtitle")}</p>

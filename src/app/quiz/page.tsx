@@ -198,7 +198,7 @@ export default function QuizPage() {
   const ringOffset = ringCircumference * (1 - accuracy / 100);
 
   return (
-    <main className="mx-auto flex min-h-screen max-w-3xl flex-col gap-6 px-4 py-10 pb-28 sm:px-6 sm:py-14">
+    <main className="mx-auto flex min-h-screen max-w-6xl flex-col gap-6 px-4 py-10 pb-28 sm:px-6 sm:py-14">
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
