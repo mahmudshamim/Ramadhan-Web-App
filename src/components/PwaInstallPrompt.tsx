@@ -21,6 +21,7 @@ export default function PwaInstallPrompt() {
   const [deferredPrompt, setDeferredPrompt] = useState<BeforeInstallPromptEvent | null>(null);
   const [isIOS, setIsIOS] = useState(false);
   const [isAndroid, setIsAndroid] = useState(false);
+  const [isMacSafari, setIsMacSafari] = useState(false);
   const [isStandalone, setIsStandalone] = useState(true);
   const [visible, setVisible] = useState(false);
   const [manualOpen, setManualOpen] = useState(false);
@@ -32,20 +33,20 @@ export default function PwaInstallPrompt() {
       window.matchMedia("(display-mode: standalone)").matches ||
       Boolean((window.navigator as Navigator & { standalone?: boolean }).standalone);
     setIsStandalone(standalone);
-    if (standalone) return;
-
-    const dismissedAt = Number(localStorage.getItem(DISMISS_KEY) || "0");
-    if (dismissedAt && Date.now() - dismissedAt < DISMISS_DAYS * 24 * 60 * 60 * 1000) {
-      return;
-    }
 
     const ua = window.navigator.userAgent;
     const iosDevice = /iphone|ipad|ipod/i.test(ua) && !("MSStream" in window);
     const androidDevice = /android/i.test(ua);
+    const macSafari =
+      /macintosh/i.test(ua) && /safari/i.test(ua) && !/chrome|crios|edg|firefox/i.test(ua);
+
     setIsIOS(iosDevice);
     setIsAndroid(androidDevice);
+    setIsMacSafari(macSafari);
 
-    const cachedPrompt = (window as unknown as { __rramadhanInstallPrompt?: BeforeInstallPromptEvent }).__rramadhanInstallPrompt;
+    const cachedPrompt = (
+      window as unknown as { __rramadhanInstallPrompt?: BeforeInstallPromptEvent }
+    ).__rramadhanInstallPrompt;
     if (cachedPrompt) {
       setDeferredPrompt(cachedPrompt);
     }
@@ -53,13 +54,17 @@ export default function PwaInstallPrompt() {
     const onBeforeInstall = (e: Event) => {
       e.preventDefault();
       const ev = e as BeforeInstallPromptEvent;
-      (window as unknown as { __rramadhanInstallPrompt?: BeforeInstallPromptEvent }).__rramadhanInstallPrompt = ev;
+      (
+        window as unknown as { __rramadhanInstallPrompt?: BeforeInstallPromptEvent }
+      ).__rramadhanInstallPrompt = ev;
       setDeferredPrompt(ev);
     };
 
     const onOpenInstall = () => {
       localStorage.removeItem(DISMISS_KEY);
-      const cached = (window as unknown as { __rramadhanInstallPrompt?: BeforeInstallPromptEvent }).__rramadhanInstallPrompt;
+      const cached = (
+        window as unknown as { __rramadhanInstallPrompt?: BeforeInstallPromptEvent }
+      ).__rramadhanInstallPrompt;
       if (cached) {
         setDeferredPrompt(cached);
       }
@@ -68,8 +73,11 @@ export default function PwaInstallPrompt() {
     };
 
     const onAppInstalled = () => {
-      (window as unknown as { __rramadhanInstallPrompt?: BeforeInstallPromptEvent }).__rramadhanInstallPrompt = undefined;
+      (
+        window as unknown as { __rramadhanInstallPrompt?: BeforeInstallPromptEvent }
+      ).__rramadhanInstallPrompt = undefined;
       setDeferredPrompt(null);
+      setManualOpen(false);
       setVisible(false);
       setIsStandalone(true);
     };
@@ -78,30 +86,40 @@ export default function PwaInstallPrompt() {
     window.addEventListener("rramadhan:open-install", onOpenInstall);
     window.addEventListener("appinstalled", onAppInstalled);
 
-    // Show after user has explored the app briefly (4 seconds)
-    const timer = window.setTimeout(() => {
-      setVisible(true);
-    }, 4000);
+    if (standalone) {
+      return () => {
+        window.removeEventListener("beforeinstallprompt", onBeforeInstall);
+        window.removeEventListener("rramadhan:open-install", onOpenInstall);
+        window.removeEventListener("appinstalled", onAppInstalled);
+      };
+    }
+
+    const dismissedAt = Number(localStorage.getItem(DISMISS_KEY) || "0");
+    let timer: number | undefined;
+    if (!dismissedAt || Date.now() - dismissedAt >= DISMISS_DAYS * 24 * 60 * 60 * 1000) {
+      timer = window.setTimeout(() => {
+        setVisible(true);
+      }, 4000);
+    }
 
     return () => {
-      window.clearTimeout(timer);
+      if (timer) window.clearTimeout(timer);
       window.removeEventListener("beforeinstallprompt", onBeforeInstall);
       window.removeEventListener("rramadhan:open-install", onOpenInstall);
       window.removeEventListener("appinstalled", onAppInstalled);
     };
   }, []);
 
+  if (!visible) return null;
   if (
-    isStandalone ||
-    !visible ||
-    pathname?.startsWith("/admin") ||
-    pathname?.startsWith("/nearby/admin")
+    !manualOpen &&
+    (isStandalone || pathname?.startsWith("/admin") || pathname?.startsWith("/nearby/admin"))
   ) {
     return null;
   }
 
-  // Auto-show when native prompt is ready, on iOS, on Android mobile, or when manually opened
-  if (!deferredPrompt && !isIOS && !isAndroid && !manualOpen) {
+  // Auto-banner only shows when native prompt is ready, or on iOS/Android
+  if (!manualOpen && !deferredPrompt && !isIOS && !isAndroid) {
     return null;
   }
 
@@ -123,6 +141,141 @@ export default function PwaInstallPrompt() {
     }
     setDeferredPrompt(null);
   };
+
+  const renderInstructions = () => {
+    if (deferredPrompt) {
+      return (
+        <div className="mt-3 flex items-center justify-end gap-2">
+          <button
+            type="button"
+            onClick={dismiss}
+            className="rounded-xl px-3 py-2 text-[11px] font-medium text-slate-400 hover:text-white"
+          >
+            {lang === "bn" ? "পরে" : "Later"}
+          </button>
+          <button
+            type="button"
+            onClick={() => void handleInstall()}
+            className="btn-gold inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-bold transition active:scale-95"
+          >
+            <FiDownload className="h-3.5 w-3.5" />
+            <span>{lang === "bn" ? "অ্যাপ ইনস্টল করুন" : "Install App"}</span>
+          </button>
+        </div>
+      );
+    }
+
+    if (isIOS) {
+      return (
+        <div className="mt-3 rounded-2xl border border-white/10 bg-white/[0.04] p-3 text-xs text-slate-200">
+          <p className="flex items-center gap-1.5 font-semibold text-brand-gold">
+            <FiSmartphone className="h-3.5 w-3.5 shrink-0" />
+            <span>{lang === "bn" ? "iPhone Safari-তে ইনস্টল করার নিয়ম:" : "Install on iPhone Safari:"}</span>
+          </p>
+          <p className="mt-1.5 flex flex-wrap items-center gap-1 text-[11px] leading-relaxed text-slate-300">
+            <span>{lang === "bn" ? "১. নিচের" : "1. Tap the"}</span>
+            <span className="inline-flex items-center gap-1 rounded-md border border-white/15 bg-white/10 px-1.5 py-0.5 text-[10px] font-semibold text-white">
+              <FiShare className="h-3 w-3 text-brand-teal" />
+              Share
+            </span>
+            <span>
+              {lang === "bn"
+                ? "বাটনে ট্যাপ করুন → ২. 'Add to Home Screen' সিলেক্ট করুন।"
+                : "button → 2. Select 'Add to Home Screen'."}
+            </span>
+          </p>
+        </div>
+      );
+    }
+
+    if (isMacSafari) {
+      return (
+        <div className="mt-3 rounded-2xl border border-white/10 bg-white/[0.04] p-3 text-xs text-slate-200">
+          <p className="flex items-center gap-1.5 font-semibold text-brand-gold">
+            <FiSmartphone className="h-3.5 w-3.5 shrink-0" />
+            <span>{lang === "bn" ? "Mac Safari-তে ইনস্টল করার নিয়ম:" : "Install on Mac Safari:"}</span>
+          </p>
+          <p className="mt-1.5 text-[11px] leading-relaxed text-slate-300">
+            {lang === "bn"
+              ? "Safari-র উপরের মেনু থেকে File → 'Add to Dock...' (অথবা Share আইকন ↑ → Add to Dock) ক্লিক করুন।"
+              : "In Safari's top menu bar, click File → 'Add to Dock...' (or Share ↑ → Add to Dock)."}
+          </p>
+        </div>
+      );
+    }
+
+    return (
+      <div className="mt-3 rounded-2xl border border-white/10 bg-white/[0.04] p-3 text-xs text-slate-200">
+        <p className="flex items-center gap-1.5 font-semibold text-brand-gold">
+          <FiSmartphone className="h-3.5 w-3.5 shrink-0" />
+          <span>{lang === "bn" ? "ব্রাউজার থেকে ইনস্টল করার নিয়ম:" : "How to install from browser:"}</span>
+        </p>
+        <p className="mt-1.5 text-[11px] leading-relaxed text-slate-300">
+          {lang === "bn"
+            ? "ব্রাউজারের উপরের ৩-ডট (⋮) মেনুতে ট্যাপ করে 'Install app' বা 'Add to Home screen' সিলেক্ট করুন।"
+            : "Tap your browser menu (⋮) and choose 'Install app' or 'Add to Home screen'."}
+        </p>
+      </div>
+    );
+  };
+
+  // When manually triggered from Settings/Widget without native prompt, show a clear centered modal
+  if (manualOpen && !deferredPrompt) {
+    return (
+      <div
+        role="dialog"
+        aria-modal="true"
+        onClick={dismiss}
+        className="fixed inset-0 z-[95] flex items-center justify-center bg-black/75 p-4 backdrop-blur-md"
+      >
+        <div
+          onClick={(e) => e.stopPropagation()}
+          className="relative w-full max-w-sm rounded-3xl border border-brand-gold/40 bg-[#071B1B] p-5 shadow-[0_24px_80px_rgba(0,0,0,0.9)]"
+        >
+          <button
+            type="button"
+            onClick={dismiss}
+            aria-label="Close install prompt"
+            className="absolute top-3.5 right-3.5 flex h-7 w-7 items-center justify-center rounded-full border border-white/10 bg-white/5 text-slate-300 hover:text-white"
+          >
+            <FiX className="h-3.5 w-3.5" />
+          </button>
+
+          <div className="flex items-start gap-3 pr-6">
+            <div className="relative h-11 w-11 shrink-0 overflow-hidden rounded-2xl border border-brand-gold/40 bg-brand-emerald/30">
+              <Image
+                src="/assets/ramadhan-logo-v2.png"
+                alt="R-Ramadhan"
+                fill
+                sizes="44px"
+                className="object-cover"
+              />
+            </div>
+            <div>
+              <p className="text-sm font-bold text-white">
+                {lang === "bn" ? "ফোনে R-Ramadhan অ্যাপ ইনস্টল করুন" : "Install R-Ramadhan App"}
+              </p>
+              <p className="mt-0.5 text-[11px] text-slate-300">
+                {lang === "bn"
+                  ? "হোম স্ক্রিন থেকে ফুল-স্ক্রিনে খুলুন"
+                  : "Launch full-screen from your Home Screen"}
+              </p>
+            </div>
+          </div>
+
+          {renderInstructions()}
+
+          <button
+            type="button"
+            onClick={dismiss}
+            className="mt-4 w-full rounded-2xl border border-white/15 bg-white/5 py-2.5 text-xs font-semibold text-slate-200 hover:bg-white/10"
+          >
+            {lang === "bn" ? "বুঝেছি" : "Got it"}
+          </button>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div
@@ -162,58 +315,7 @@ export default function PwaInstallPrompt() {
           </div>
         </div>
 
-        {deferredPrompt ? (
-          <div className="mt-3 flex items-center justify-end gap-2">
-            <button
-              type="button"
-              onClick={dismiss}
-              className="rounded-xl px-3 py-2 text-[11px] font-medium text-slate-400 hover:text-white"
-            >
-              {lang === "bn" ? "পরে" : "Later"}
-            </button>
-            <button
-              type="button"
-              onClick={() => void handleInstall()}
-              className="btn-gold inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-bold transition active:scale-95"
-            >
-              <FiDownload className="h-3.5 w-3.5" />
-              <span>{lang === "bn" ? "অ্যাপ ইনস্টল করুন" : "Install App"}</span>
-            </button>
-          </div>
-        ) : isIOS ? (
-          <div className="mt-3 rounded-2xl border border-white/10 bg-white/[0.04] p-2.5 text-[11px] text-slate-200">
-            <p className="flex items-center gap-1.5 font-semibold text-brand-gold">
-              <FiSmartphone className="h-3.5 w-3.5 shrink-0" />
-              <span>{lang === "bn" ? "iPhone-এ সেট করার নিয়ম:" : "How to install on iPhone:"}</span>
-            </p>
-            <p className="mt-1 flex flex-wrap items-center gap-1 text-slate-300">
-              <span>{lang === "bn" ? "নিচের" : "Tap"}</span>
-              <span className="inline-flex items-center gap-1 rounded-md border border-white/15 bg-white/10 px-1.5 py-0.5 text-[10px] font-semibold text-white">
-                <FiShare className="h-3 w-3 text-brand-teal" />
-                {lang === "bn" ? "Share" : "Share"}
-              </span>
-              <span>
-                {lang === "bn"
-                  ? "বাটনে ট্যাপ করে 'Add to Home Screen' সিলেক্ট করুন।"
-                  : "then choose 'Add to Home Screen'."}
-              </span>
-            </p>
-          </div>
-        ) : (
-          <div className="mt-3 rounded-2xl border border-white/10 bg-white/[0.04] p-2.5 text-[11px] text-slate-200">
-            <p className="flex items-center gap-1.5 font-semibold text-brand-gold">
-              <FiSmartphone className="h-3.5 w-3.5 shrink-0" />
-              <span>
-                {lang === "bn" ? "ব্রাউজার থেকে ইনস্টল করার নিয়ম:" : "How to install from browser:"}
-              </span>
-            </p>
-            <p className="mt-1 text-slate-300">
-              {lang === "bn"
-                ? "ব্রাউজারের উপরের ৩-ডট (⋮) মেনুতে ট্যাপ করে 'Install app' বা 'Add to Home screen' সিলেক্ট করুন।"
-                : "Tap the browser menu (⋮) and choose 'Install app' or 'Add to Home screen'."}
-            </p>
-          </div>
-        )}
+        {renderInstructions()}
       </div>
     </div>
   );
