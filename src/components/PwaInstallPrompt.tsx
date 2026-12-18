@@ -20,6 +20,7 @@ export default function PwaInstallPrompt() {
   const pathname = usePathname();
   const [deferredPrompt, setDeferredPrompt] = useState<BeforeInstallPromptEvent | null>(null);
   const [isIOS, setIsIOS] = useState(false);
+  const [isIOSChrome, setIsIOSChrome] = useState(false);
   const [isAndroid, setIsAndroid] = useState(false);
   const [isMacSafari, setIsMacSafari] = useState(false);
   const [isStandalone, setIsStandalone] = useState(true);
@@ -36,11 +37,13 @@ export default function PwaInstallPrompt() {
 
     const ua = window.navigator.userAgent;
     const iosDevice = /iphone|ipad|ipod/i.test(ua) && !("MSStream" in window);
+    const iosChrome = iosDevice && /crios/i.test(ua);
     const androidDevice = /android/i.test(ua);
     const macSafari =
       /macintosh/i.test(ua) && /safari/i.test(ua) && !/chrome|crios|edg|firefox/i.test(ua);
 
     setIsIOS(iosDevice);
+    setIsIOSChrome(iosChrome);
     setIsAndroid(androidDevice);
     setIsMacSafari(macSafari);
 
@@ -167,48 +170,83 @@ export default function PwaInstallPrompt() {
 
     if (isIOS) {
       return (
-        <div className="mt-3 rounded-2xl border border-white/10 bg-white/[0.04] p-3 text-xs text-slate-200">
-          <p className="flex items-center gap-1.5 font-semibold text-brand-gold">
-            <FiSmartphone className="h-3.5 w-3.5 shrink-0" />
-            <span>{lang === "bn" ? "iPhone Safari-তে ইনস্টল করার নিয়ম:" : "Install on iPhone Safari:"}</span>
+        <div className="mt-3.5 rounded-2xl border border-white/10 bg-white/[0.05] p-3.5 text-xs text-slate-200 sm:text-sm">
+          <p className="flex items-center gap-2 text-xs font-bold text-brand-gold sm:text-sm">
+            <FiSmartphone className="h-4 w-4 shrink-0" />
+            <span>
+              {isIOSChrome
+                ? lang === "bn"
+                  ? "iPhone Chrome-এ ইনস্টল করার নিয়ম:"
+                  : "Install on iPhone Chrome:"
+                : lang === "bn"
+                  ? "iPhone Safari-তে ইনস্টল করার নিয়ম:"
+                  : "Install on iPhone Safari:"}
+            </span>
           </p>
-          <p className="mt-1.5 text-[11px] leading-relaxed text-slate-300">
-            {lang === "bn" ? (
+          <div className="mt-2 space-y-1.5 text-xs leading-relaxed text-slate-200 sm:text-sm">
+            {isIOSChrome ? (
+              lang === "bn" ? (
+                <>
+                  <p>
+                    ১. আপনার <strong className="text-white">Chrome-এর উপরের ডানদিকের (↑) Share আইকনে</strong> ট্যাপ করুন।
+                  </p>
+                  <p>
+                    ২. এরপর <strong className="text-white">&apos;Add to Home Screen&apos;</strong> সিলেক্ট করুন।
+                  </p>
+                </>
+              ) : (
+                <>
+                  <p>
+                    1. Tap the <strong className="text-white">Share icon (↑)</strong> at the{" "}
+                    <strong className="text-white">top right</strong> of Chrome.
+                  </p>
+                  <p>
+                    2. Choose <strong className="text-white">&apos;Add to Home Screen&apos;</strong>.
+                  </p>
+                </>
+              )
+            ) : lang === "bn" ? (
               <>
-                ১. আপনার <strong className="text-white">Safari ব্রাউজারের একদম নিচের বারে</strong> থাকা{" "}
-                <span className="inline-flex items-center gap-1 font-semibold text-brand-teal">
-                  <FiShare className="h-3 w-3" /> Share
-                </span>{" "}
-                আইকনে ট্যাপ করুন (এই পপআপের ভেতরে নয়, স্ক্রিনের নিচে ↓)।
-                <br />
-                ২. এরপর তালিকা থেকে <strong className="text-white">&apos;Add to Home Screen&apos;</strong> সিলেক্ট করুন।
+                <p>
+                  ১. <strong className="text-white">Safari-র নিচের বারে</strong> থাকা{" "}
+                  <span className="inline-flex items-center gap-1 font-semibold text-brand-teal">
+                    <FiShare className="h-3.5 w-3.5" /> Share
+                  </span>{" "}
+                  আইকনে ট্যাপ করুন।
+                </p>
+                <p>
+                  ২. এরপর <strong className="text-white">&apos;Add to Home Screen&apos;</strong> সিলেক্ট করুন।
+                </p>
               </>
             ) : (
               <>
-                1. Tap the{" "}
-                <span className="inline-flex items-center gap-1 font-semibold text-brand-teal">
-                  <FiShare className="h-3 w-3" /> Share
-                </span>{" "}
-                icon in <strong className="text-white">Safari&apos;s bottom toolbar ↓</strong> (not inside this popup).
-                <br />
-                2. Scroll down and tap <strong className="text-white">&apos;Add to Home Screen&apos;</strong>.
+                <p>
+                  1. Tap the{" "}
+                  <span className="inline-flex items-center gap-1 font-semibold text-brand-teal">
+                    <FiShare className="h-3.5 w-3.5" /> Share
+                  </span>{" "}
+                  icon in <strong className="text-white">Safari&apos;s bottom bar</strong>.
+                </p>
+                <p>
+                  2. Tap <strong className="text-white">&apos;Add to Home Screen&apos;</strong>.
+                </p>
               </>
             )}
-          </p>
+          </div>
         </div>
       );
     }
 
     if (isMacSafari) {
       return (
-        <div className="mt-3 rounded-2xl border border-white/10 bg-white/[0.04] p-3 text-xs text-slate-200">
-          <p className="flex items-center gap-1.5 font-semibold text-brand-gold">
-            <FiSmartphone className="h-3.5 w-3.5 shrink-0" />
+        <div className="mt-3.5 rounded-2xl border border-white/10 bg-white/[0.05] p-3.5 text-xs text-slate-200 sm:text-sm">
+          <p className="flex items-center gap-2 text-xs font-bold text-brand-gold sm:text-sm">
+            <FiSmartphone className="h-4 w-4 shrink-0" />
             <span>{lang === "bn" ? "Mac Safari-তে ইনস্টল করার নিয়ম:" : "Install on Mac Safari:"}</span>
           </p>
-          <p className="mt-1.5 text-[11px] leading-relaxed text-slate-300">
+          <p className="mt-2 text-xs leading-relaxed text-slate-200 sm:text-sm">
             {lang === "bn"
-              ? "Safari-র উপরের মেনু থেকে File → 'Add to Dock...' (অথবা Share আইকন ↑ → Add to Dock) ক্লিক করুন।"
+              ? "Safari-র উপরের মেনু থেকে File → 'Add to Dock...' (অথবা Share ↑ → Add to Dock) ক্লিক করুন।"
               : "In Safari's top menu bar, click File → 'Add to Dock...' (or Share ↑ → Add to Dock)."}
           </p>
         </div>
@@ -216,12 +254,12 @@ export default function PwaInstallPrompt() {
     }
 
     return (
-      <div className="mt-3 rounded-2xl border border-white/10 bg-white/[0.04] p-3 text-xs text-slate-200">
-        <p className="flex items-center gap-1.5 font-semibold text-brand-gold">
-          <FiSmartphone className="h-3.5 w-3.5 shrink-0" />
+      <div className="mt-3.5 rounded-2xl border border-white/10 bg-white/[0.05] p-3.5 text-xs text-slate-200 sm:text-sm">
+        <p className="flex items-center gap-2 text-xs font-bold text-brand-gold sm:text-sm">
+          <FiSmartphone className="h-4 w-4 shrink-0" />
           <span>{lang === "bn" ? "ব্রাউজার থেকে ইনস্টল করার নিয়ম:" : "How to install from browser:"}</span>
         </p>
-        <p className="mt-1.5 text-[11px] leading-relaxed text-slate-300">
+        <p className="mt-2 text-xs leading-relaxed text-slate-200 sm:text-sm">
           {lang === "bn"
             ? "ব্রাউজারের উপরের ৩-ডট (⋮) মেনুতে ট্যাপ করে 'Install app' বা 'Add to Home screen' সিলেক্ট করুন।"
             : "Tap your browser menu (⋮) and choose 'Install app' or 'Add to Home screen'."}
@@ -263,10 +301,10 @@ export default function PwaInstallPrompt() {
               />
             </div>
             <div>
-              <p className="text-sm font-bold text-white">
+              <p className="text-sm font-bold text-white sm:text-base">
                 {lang === "bn" ? "ফোনে R-Ramadhan অ্যাপ ইনস্টল করুন" : "Install R-Ramadhan App"}
               </p>
-              <p className="mt-0.5 text-[11px] text-slate-300">
+              <p className="mt-0.5 text-xs text-slate-300">
                 {lang === "bn"
                   ? "হোম স্ক্রিন থেকে ফুল-স্ক্রিনে খুলুন"
                   : "Launch full-screen from your Home Screen"}
@@ -315,10 +353,10 @@ export default function PwaInstallPrompt() {
             />
           </div>
           <div className="min-w-0 flex-1">
-            <p className="text-xs font-bold text-white">
+            <p className="text-sm font-bold text-white">
               {lang === "bn" ? "ফোনে R-Ramadhan অ্যাপ ইনস্টল করুন" : "Install R-Ramadhan App"}
             </p>
-            <p className="mt-0.5 text-[11px] leading-relaxed text-slate-300">
+            <p className="mt-0.5 text-xs leading-relaxed text-slate-300">
               {lang === "bn"
                 ? "হোম স্ক্রিন থেকে ফুল-স্ক্রিনে দ্রুত খুলুন — অফলাইন ক্যালেন্ডার ও নোটিফিকেশনসহ।"
                 : "Launch full-screen from your Home Screen with offline calendar & alerts."}
