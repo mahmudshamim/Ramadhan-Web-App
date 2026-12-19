@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import confetti from "canvas-confetti";
+import PageHero from "../../components/PageHero";
 import {
   FiAward,
   FiCheckCircle,
@@ -205,35 +206,37 @@ export default function QuizPage() {
       />
 
       {/* Header */}
-      <header className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
-        <div>
-          <p className="inline-flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-[0.28em] text-brand-gold/85">
-            <FiShuffle className="h-3.5 w-3.5" />
-            {lang === "bn"
-              ? `${toBanglaDigits(bank.length)}+ প্রশ্নের র‍্যান্ডম কুইজ`
-              : `${bank.length}-Question Randomized Bank`}
-          </p>
-          <h1 className="mt-1 font-display text-3xl font-bold text-white sm:text-4xl">
-            {lang === "bn" ? "ইসলামিক কুইজ" : "Islamic Quiz"}
-          </h1>
-        </div>
-
-        <div className="flex items-center gap-2">
-          <span className="inline-flex items-center gap-1.5 rounded-full border border-brand-gold/25 bg-brand-gold/10 px-3.5 py-1.5 text-xs font-semibold text-brand-sand">
-            <FiAward className="h-3.5 w-3.5 text-brand-gold" />
-            {lang === "bn" ? "সর্বোচ্চ স্কোর:" : "Best:"}{" "}
-            {lang === "bn" ? toBanglaDigits(bestScore) : bestScore}
-          </span>
-          <button
-            type="button"
-            onClick={() => startNewRound()}
-            className="inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-white/5 px-3.5 py-1.5 text-xs font-medium text-slate-200 transition hover:border-brand-gold/40 hover:text-white"
-          >
-            <FiRefreshCw className="h-3.5 w-3.5" />
-            <span>{lang === "bn" ? "নতুন সেট" : "New Set"}</span>
-          </button>
-        </div>
-      </header>
+      <PageHero
+        badge={
+          lang === "bn"
+            ? `${toBanglaDigits(bank.length)}+ প্রশ্নের র‍্যান্ডম কুইজ`
+            : `${bank.length}-Question Randomized Bank`
+        }
+        badgeIcon={<FiShuffle className="h-3.5 w-3.5" />}
+        title={lang === "bn" ? "ইসলামিক কুইজ" : "Islamic Quiz"}
+        subtitle={
+          lang === "bn"
+            ? "রমজান, কুরআন ও সিরাহ সম্পর্কে মজার প্রশ্নের উত্তর দিয়ে নিজের জ্ঞান যাচাই করুন।"
+            : "Test your knowledge of Ramadan, Quran, and Seerah with randomized questions."
+        }
+        actions={
+          <>
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-brand-gold/25 bg-brand-gold/10 px-3.5 py-2 text-xs font-semibold text-brand-sand">
+              <FiAward className="h-3.5 w-3.5 text-brand-gold" />
+              {lang === "bn" ? "সর্বোচ্চ স্কোর:" : "Best:"}{" "}
+              {lang === "bn" ? toBanglaDigits(bestScore) : bestScore}
+            </span>
+            <button
+              type="button"
+              onClick={() => startNewRound()}
+              className="inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-white/5 px-3.5 py-2 text-xs font-medium text-slate-200 transition hover:border-brand-gold/40 hover:text-white"
+            >
+              <FiRefreshCw className="h-3.5 w-3.5" />
+              <span>{lang === "bn" ? "নতুন সেট" : "New Set"}</span>
+            </button>
+          </>
+        }
+      />
 
       {/* Topic & Round Length Controls */}
       <section className="flex flex-col gap-3 rounded-3xl border border-brand-gold/20 bg-brand-deep/60 p-4 shadow-xl backdrop-blur">

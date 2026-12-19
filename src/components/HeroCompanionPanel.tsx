@@ -8,9 +8,11 @@ import {
   FiCalendar,
   FiCheckCircle,
   FiClock,
+  FiCloud,
   FiCompass,
   FiHeart,
   FiMoon,
+  FiRefreshCw,
   FiStar,
   FiSun,
   FiSunrise,
@@ -21,6 +23,7 @@ import { formatTo12Hour, toLocalDateTime, type PrayerTimes } from "../lib/prayer
 import { computeStreak, loadIbadat, getTodayKey } from "../lib/tracker";
 import { useLang } from "../lib/i18n";
 import { toBanglaDigits } from "../lib/i18n-utils";
+import WatchFacesWidget from "./WatchFacesWidget";
 
 type HeroCompanionPanelProps = {
   todayTimes: PrayerTimes;
@@ -39,6 +42,11 @@ type PrayerSlot = {
   time?: string;
   icon: typeof FiSunrise;
 };
+
+type ClockStyle = "digital" | "flip" | "ring" | "compact";
+
+const CLOCK_STYLES: ClockStyle[] = ["digital", "flip", "ring", "compact"];
+const CLOCK_STYLE_KEY = "rramadhan_clock_style";
 
 function formatCountdown(ms: number) {
   const totalSeconds = Math.max(0, Math.floor(ms / 1000));
@@ -64,6 +72,28 @@ export default function HeroCompanionPanel({
   const [now, setNow] = useState(() => new Date());
   const [ibadahDone, setIbadahDone] = useState(0);
   const [streak, setStreak] = useState(0);
+  const [clockStyle, setClockStyle] = useState<ClockStyle>("digital");
+
+  useEffect(() => {
+    try {
+      const saved = localStorage.getItem(CLOCK_STYLE_KEY) as ClockStyle | null;
+      if (saved && CLOCK_STYLES.includes(saved)) {
+        setClockStyle(saved);
+      }
+    } catch {
+      // Ignore storage error
+    }
+  }, []);
+
+  const cycleClockStyle = () => {
+    const next = CLOCK_STYLES[(CLOCK_STYLES.indexOf(clockStyle) + 1) % CLOCK_STYLES.length];
+    setClockStyle(next);
+    try {
+      localStorage.setItem(CLOCK_STYLE_KEY, next);
+    } catch {
+      // Ignore storage error
+    }
+  };
 
   useEffect(() => {
     const id = setInterval(() => setNow(new Date()), 1000);
@@ -86,7 +116,7 @@ export default function HeroCompanionPanel({
     () => [
       { key: "Fajr", labelKey: "prayer.fajr", time: todayTimes.Fajr, icon: FiSunrise },
       { key: "Dhuhr", labelKey: "prayer.dhuhr", time: todayTimes.Dhuhr, icon: FiSun },
-      { key: "Asr", labelKey: "prayer.asr", time: todayTimes.Asr, icon: FiSun },
+      { key: "Asr", labelKey: "prayer.asr", time: todayTimes.Asr, icon: FiCloud },
       { key: "Maghrib", labelKey: "prayer.maghrib", time: todayTimes.Maghrib, icon: FiSunset },
       { key: "Isha", labelKey: "prayer.isha", time: todayTimes.Isha, icon: FiMoon }
     ],
@@ -107,8 +137,23 @@ export default function HeroCompanionPanel({
   }, [mounted, now, prayerSlots]);
 
   const targetMs = useMemo(() => new Date(countdownTarget).getTime(), [countdownTarget]);
-  const countdownText = mounted ? formatCountdown(targetMs - now.getTime()) : "--:--:--";
+  const remainingMs = Math.max(0, targetMs - now.getTime());
+  const countdownText = mounted ? formatCountdown(remainingMs) : "--:--:--";
   const displayCountdown = lang === "bn" ? toBanglaDigits(countdownText) : countdownText;
+  const [hhPart = "--", mmPart = "--", ssPart = "--"] = displayCountdown.split(":");
+  const totalSecLeft = Math.floor(remainingMs / 1000);
+  const compactHrs = Math.floor(totalSecLeft / 3600);
+  const compactMins = Math.floor((totalSecLeft % 3600) / 60);
+  const compactLabel = mounted
+    ? lang === "bn"
+      ? `${toBanglaDigits(compactHrs)}ঘ ${toBanglaDigits(compactMins)}মি`
+      : `${compactHrs}h ${compactMins}m`
+    : "--h --m";
+  // Approximate 14h window for ring progress visualization
+  const ringProgress = mounted
+    ? Math.max(0.06, Math.min(1, 1 - remainingMs / (14 * 3600 * 1000)))
+    : 0.5;
+  const ringCircumference = 2 * Math.PI * 10;
 
   const quickLinks = [
     { href: "/quran", label: t("nav.quran"), icon: FiBookOpen },
@@ -122,39 +167,42 @@ export default function HeroCompanionPanel({
   const progressPercent = Math.round((ibadahDone / 3) * 100);
 
   return (
-    <div className="relative flex w-full min-w-0 flex-col gap-4 rounded-3xl border border-brand-gold/25 bg-brand-emerald/45 p-4 shadow-2xl backdrop-blur-md sm:p-6">
-      {/* Header + Live Countdown Pill */}
-      <div className="flex flex-wrap items-center justify-between gap-2.5">
-        <div className="min-w-0">
+    <div className="relative flex w-full min-w-0 flex-col gap-3.5 overflow-hidden rounded-3xl border border-brand-gold/25 bg-brand-emerald/45 p-4 shadow-2xl backdrop-blur-md sm:gap-4 sm:p-6">
+      {/* Header + Top-Right Corner Live Watch */}
+      <div className="flex items-center justify-between gap-3">
+        <div className="min-w-0 flex-1">
           <p className="text-[10px] font-bold uppercase tracking-[0.24em] text-brand-gold/80">
             {t("home.todayOverview")}
           </p>
           <p className="mt-0.5 text-xs text-slate-300">{t("home.prayerTimes")}</p>
-        </div>
-        <div className="flex w-full items-center justify-between gap-2 rounded-full border border-brand-gold/30 bg-brand-deep/80 px-3.5 py-1.5 shadow-inner sm:w-auto sm:justify-start">
-          <span className="flex items-center gap-2 min-w-0">
-            <FiClock className="h-3.5 w-3.5 shrink-0 text-brand-gold" />
-            <span className="truncate text-[10px] uppercase tracking-[0.15em] text-brand-sand">
-              {t(countdownLabelKey)}
+          <div className="mt-2.5 inline-flex flex-col items-start gap-0.5 rounded-2xl border border-brand-gold/30 bg-brand-deep/80 px-3.5 py-2 shadow-inner sm:flex-row sm:items-center sm:gap-2 sm:rounded-full sm:py-1.5">
+            <span className="flex items-center gap-1.5 whitespace-nowrap text-[9px] font-semibold uppercase tracking-[0.14em] text-brand-sand sm:text-[10px]">
+              <FiClock className="h-3 w-3 shrink-0 text-brand-gold sm:h-3.5 sm:w-3.5" />
+              <span>{t(countdownLabelKey)}</span>
             </span>
-          </span>
-          <span className="shrink-0 font-mono text-xs font-bold text-white">{displayCountdown}</span>
+            <span className="font-mono text-base font-extrabold leading-none text-white sm:text-sm">
+              {displayCountdown}
+            </span>
+          </div>
+        </div>
+
+        <div className="sm:pr-4">
+          <WatchFacesWidget micro />
         </div>
       </div>
 
       {/* 5 Daily Prayer Times Strip */}
-      <div className="grid grid-cols-6 gap-2 sm:grid-cols-5">
-        {prayerSlots.map((slot, index) => {
+      <div className="flex snap-x snap-mandatory gap-2 overflow-x-auto pb-1 sm:grid sm:grid-cols-5 sm:overflow-visible sm:pb-0">
+        {prayerSlots.map((slot) => {
           const Icon = slot.icon;
           const isNext = slot.key === nextPrayerKey;
           const formatted = slot.time ? formatTo12Hour(slot.time, lang) : "--:--";
           const [timePart, periodPart] = formatted.split(" ");
-          const spanClass = index < 3 ? "col-span-2 sm:col-span-1" : "col-span-3 sm:col-span-1";
 
           return (
             <div
               key={slot.key}
-              className={`${spanClass} flex min-w-0 flex-col items-center justify-between rounded-2xl border px-2 py-2.5 text-center transition-all ${
+              className={`flex min-w-[76px] flex-1 snap-start flex-col items-center justify-between rounded-2xl border px-2 py-2 text-center transition-all sm:min-w-0 sm:py-2.5 ${
                 isNext
                   ? "border-brand-gold/70 bg-brand-gold/15 shadow-[0_0_20px_rgba(252,211,77,0.18)]"
                   : "border-white/10 bg-brand-deep/60 hover:border-brand-gold/25"
@@ -221,18 +269,18 @@ export default function HeroCompanionPanel({
       </Link>
 
       {/* Quick Access Grid */}
-      <div>
+      <div className="min-w-0 w-full">
         <p className="mb-2 text-[10px] font-bold uppercase tracking-[0.25em] text-slate-400">
           {t("home.quickAccess")}
         </p>
-        <div className="grid grid-cols-3 gap-2 sm:grid-cols-6">
+        <div className="flex w-full min-w-0 snap-x snap-mandatory gap-2 overflow-x-auto pb-1 sm:grid sm:grid-cols-6 sm:overflow-visible sm:pb-0">
           {quickLinks.map((item) => {
             const Icon = item.icon;
             return (
               <Link
                 key={item.href}
                 href={item.href}
-                className="group flex min-w-0 flex-col items-center justify-center gap-1.5 rounded-2xl border border-white/10 bg-brand-deep/55 px-1.5 py-2.5 text-center transition hover:border-brand-gold/40 hover:bg-brand-gold/10 sm:px-2"
+                className="group flex min-w-[68px] shrink-0 snap-start flex-col items-center justify-center gap-1.5 rounded-2xl border border-white/10 bg-brand-deep/55 px-2 py-2 text-center transition hover:border-brand-gold/40 hover:bg-brand-gold/10 sm:min-w-0 sm:py-2.5"
               >
                 <Icon className="h-4 w-4 text-brand-sand transition group-hover:scale-110 group-hover:text-brand-gold" />
                 <span className="w-full truncate text-[11px] font-medium text-slate-200 group-hover:text-white">

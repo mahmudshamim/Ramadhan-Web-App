@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { FiBookmark, FiCheck, FiCopy, FiSearch, FiStar } from "react-icons/fi";
+import PageHero from "../../components/PageHero";
 import { useLang } from "../../lib/i18n";
 import { fetchOfflineJSON } from "../../lib/offlineData";
 import { loadJSON, saveJSON } from "../../lib/storage";
@@ -81,19 +82,17 @@ export default function NamesPage() {
   return (
     <main className="mx-auto flex min-h-screen max-w-6xl flex-col gap-8 px-4 py-10 pb-28 sm:px-6 sm:py-14">
       {/* Header */}
-      <header className="flex flex-col items-center gap-3 text-center">
-        <p className="font-arabic text-2xl text-brand-sand/85 sm:text-3xl">
-          أَسْمَاءُ اللَّهِ الْحُسْنَى
-        </p>
-        <h1 className="font-display text-4xl font-bold tracking-tight text-white sm:text-5xl">
-          {lang === "bn" ? "আসমাউল হুসনা" : "Asma Ul Husna"}
-        </h1>
-        <p className="max-w-xl text-sm text-slate-300 sm:text-base">
-          {lang === "bn"
+      <PageHero
+        badge={lang === "bn" ? "আল্লাহর ৯৯ নাম" : "99 Names of Allah"}
+        badgeIcon={<FiStar className="h-3.5 w-3.5" />}
+        arabic="أَسْمَاءُ اللَّهِ الْحُسْنَى"
+        title={lang === "bn" ? "আসমাউল হুসনা" : "Asma Ul Husna"}
+        subtitle={
+          lang === "bn"
             ? "আল্লাহ তাআলার ৯৯টি গুণবাচক নাম, আরবি উচ্চারণ ও অর্থ।"
-            : "Reflect on the 99 Beautiful Names of Allah and their meanings."}
-        </p>
-      </header>
+            : "Reflect on the 99 Beautiful Names of Allah and their meanings."
+        }
+      />
 
       {/* Featured Name of the Day */}
       {nameOfDay && (

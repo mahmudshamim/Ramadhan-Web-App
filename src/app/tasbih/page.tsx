@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { FiMinus, FiRotateCcw, FiVolume2, FiVolumeX } from "react-icons/fi";
+import PageHero from "../../components/PageHero";
 import { useLang } from "../../lib/i18n";
 import { toBanglaDigits } from "../../lib/i18n-utils";
 
@@ -206,14 +207,15 @@ export default function TasbihPage() {
   return (
     <main className="mx-auto flex min-h-screen max-w-6xl flex-col items-center justify-center gap-6 px-4 py-10 pb-28 sm:px-6">
       {/* Header */}
-      <header className="text-center">
-        <p className="text-[10px] font-bold uppercase tracking-[0.3em] text-brand-gold/85">
-          {lang === "bn" ? "ডিজিটাল তাসবিহ" : "Digital Dhikr Counter"}
-        </p>
-        <h1 className="mt-1 font-display text-4xl font-bold text-white sm:text-5xl">
-          {lang === "bn" ? "তাসবিহ" : "Tasbih"}
-        </h1>
-      </header>
+      <PageHero
+        badge={lang === "bn" ? "ডিজিটাল তাসবিহ" : "Digital Dhikr Counter"}
+        title={lang === "bn" ? "তাসবিহ" : "Tasbih"}
+        subtitle={
+          lang === "bn"
+            ? "শান্ত সাউন্ড ও ভাইব্রেশনসহ প্রতিদিনের যিকির গণনা করুন।"
+            : "Count your daily dhikr with gentle sound and tactile feedback."
+        }
+      />
 
       {/* Dhikr Selector Pills */}
       <div className="flex w-full flex-wrap items-center justify-center gap-2">

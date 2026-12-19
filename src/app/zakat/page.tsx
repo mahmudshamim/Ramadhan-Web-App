@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import PageHero from "../../components/PageHero";
 import {
   FiActivity,
   FiBriefcase,
@@ -143,32 +144,27 @@ export default function ZakatPage() {
   return (
     <main className="mx-auto flex min-h-screen max-w-6xl flex-col gap-8 px-4 py-10 pb-28 sm:px-6 sm:py-14">
       {/* Header */}
-      <header className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
-        <div>
-          <p className="text-[10px] font-bold uppercase tracking-[0.3em] text-brand-gold/85">
-            {lang === "bn" ? "যাকাত আল-মাল • ২.৫%" : "Zakat Al-Mal • 2.5%"}
-          </p>
-          <h1 className="mt-1 font-display text-3xl font-bold text-white sm:text-4xl lg:text-5xl">
-            {lang === "bn" ? "যাকাত ক্যালকুলেটর" : "Zakat Calculator"}
-          </h1>
-          <p className="mt-1 max-w-2xl text-sm text-slate-300 sm:text-base">
-            {lang === "bn"
-              ? "আপনার মোট সম্পদ ও স্বল্পমেয়াদী দায়ের হিসাব করে নিসাব অনুযায়ী সঠিক যাকাত নির্ণয় করুন।"
-              : "Calculate your exact 2.5% Zakat liability based on your net zakatable assets and current Nisab."}
-          </p>
-        </div>
-
-        {hasAnyInput && (
-          <button
-            type="button"
-            onClick={resetAll}
-            className="inline-flex w-fit items-center gap-1.5 rounded-full border border-white/15 bg-white/5 px-4 py-2 text-xs font-medium text-slate-300 transition hover:border-brand-gold/40 hover:text-white"
-          >
-            <FiRotateCcw className="h-3.5 w-3.5" />
-            <span>{lang === "bn" ? "রিসেট করুন" : "Reset all"}</span>
-          </button>
-        )}
-      </header>
+      <PageHero
+        badge={lang === "bn" ? "যাকাত আল-মাল • ২.৫%" : "Zakat Al-Mal • 2.5%"}
+        title={lang === "bn" ? "যাকাত ক্যালকুলেটর" : "Zakat Calculator"}
+        subtitle={
+          lang === "bn"
+            ? "আপনার মোট সম্পদ ও স্বল্পমেয়াদী দায়ের হিসাব করে নিসাব অনুযায়ী সঠিক যাকাত নির্ণয় করুন।"
+            : "Calculate your exact 2.5% Zakat liability based on your net zakatable assets and current Nisab."
+        }
+        actions={
+          hasAnyInput ? (
+            <button
+              type="button"
+              onClick={resetAll}
+              className="inline-flex w-fit items-center gap-1.5 rounded-full border border-white/15 bg-white/5 px-4 py-2 text-xs font-medium text-slate-300 transition hover:border-brand-gold/40 hover:text-white"
+            >
+              <FiRotateCcw className="h-3.5 w-3.5" />
+              <span>{lang === "bn" ? "রিসেট করুন" : "Reset all"}</span>
+            </button>
+          ) : undefined
+        }
+      />
 
       <div className="grid gap-6 lg:grid-cols-[1.45fr_1fr] lg:items-start">
         {/* Left Column: Input Tabs */}

@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import PageHero from "../../components/PageHero";
 import {
   FiActivity,
   FiCheck,
@@ -173,15 +174,12 @@ export default function HealthPage() {
   return (
     <main className="mx-auto flex min-h-screen max-w-6xl flex-col gap-6 px-4 py-10 pb-28 sm:gap-8 sm:px-6 sm:py-14">
       {/* Header */}
-      <header className="flex flex-col gap-2">
-        <p className="text-[10px] font-bold uppercase tracking-[0.3em] text-brand-gold/85">
-          {lang === "bn" ? "রমাদান সুস্থতা ও পুষ্টি" : "Ramadan Wellness & Hydration"}
-        </p>
-        <h1 className="font-display text-3xl font-bold text-white sm:text-4xl lg:text-5xl">
-          {t("health.title")}
-        </h1>
-        <p className="max-w-2xl text-sm text-slate-300 sm:text-base">{t("health.subtitle")}</p>
-      </header>
+      <PageHero
+        badge={lang === "bn" ? "রমাদান সুস্থতা ও পুষ্টি" : "Ramadan Wellness & Hydration"}
+        badgeIcon={<FiActivity className="h-3.5 w-3.5" />}
+        title={t("health.title")}
+        subtitle={t("health.subtitle")}
+      />
 
       {/* 3-Card Unified KPI Strip */}
       <section className="grid gap-4 sm:grid-cols-3">

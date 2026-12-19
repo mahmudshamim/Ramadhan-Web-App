@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import PageHero from "../../components/PageHero";
 import {
   FiBookmark,
   FiCheck,
@@ -187,15 +188,13 @@ export default function DuasPage() {
   return (
     <main className="mx-auto flex min-h-screen max-w-6xl flex-col gap-8 px-4 py-10 pb-28 sm:px-6 sm:py-14">
       {/* Header */}
-      <header className="flex flex-col items-center gap-3 text-center">
-        <p className="font-arabic text-xl text-brand-sand/85 sm:text-2xl">
-          رَبَّنَا تَقَبَّلْ مِنَّا ۖ إِنَّكَ أَنْتَ السَّمِيعُ الْعَلِيمُ
-        </p>
-        <h1 className="font-display text-4xl font-bold tracking-tight text-white sm:text-5xl">
-          {t("duas.title")}
-        </h1>
-        <p className="max-w-xl text-sm text-slate-300 sm:text-base">{t("duas.subtitle")}</p>
-      </header>
+      <PageHero
+        badge={lang === "bn" ? "মাসনূন দোয়া ও যিকির" : "Authentic Duas & Adhkar"}
+        badgeIcon={<FiHeart className="h-3.5 w-3.5" />}
+        arabic="رَبَّنَا تَقَبَّلْ مِنَّا ۖ إِنَّكَ أَنْتَ السَّمِيعُ الْعَلِيمُ"
+        title={t("duas.title")}
+        subtitle={t("duas.subtitle")}
+      />
 
       {/* Search & Category Filter Bar */}
       <section className="flex flex-col gap-3 rounded-3xl border border-brand-gold/20 bg-brand-deep/60 p-4 shadow-xl backdrop-blur sm:p-5">

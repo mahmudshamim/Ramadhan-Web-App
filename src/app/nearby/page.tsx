@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import dynamic from "next/dynamic";
+import PageHero from "../../components/PageHero";
 import {
   FiCompass,
   FiExternalLink,
@@ -259,51 +260,47 @@ export default function NearbyPage() {
 
   return (
     <main className="mx-auto flex min-h-screen max-w-6xl flex-col gap-6 overflow-x-hidden px-4 py-10 pb-28 sm:px-6 sm:py-14">
-      <header className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
-        <div>
-          <p className="text-[10px] font-bold uppercase tracking-[0.3em] text-brand-gold/85">
-            {lang === "bn" ? "মসজিদ ও হালাল খাবার" : "Mosques & Halal Finder"}
-          </p>
-          <h1 className="mt-1 font-display text-3xl font-bold text-white sm:text-4xl lg:text-5xl">
-            {lang === "bn" ? "কাছাকাছি মসজিদ" : "Nearby Places"}
-          </h1>
-          <p className="mt-1 text-sm text-slate-300 sm:text-base">
-            {lang === "bn"
-              ? "আপনার আশেপাশের মসজিদ এবং হালাল খাবার জায়গা ম্যাপে দেখুন।"
-              : "Find nearby mosques and halal food spots around your current location."}
-          </p>
-        </div>
+      <PageHero
+        badge={lang === "bn" ? "মসজিদ ও হালাল খাবার" : "Mosques & Halal Finder"}
+        badgeIcon={<FiCompass className="h-3.5 w-3.5" />}
+        title={lang === "bn" ? "কাছাকাছি মসজিদ" : "Nearby Places"}
+        subtitle={
+          lang === "bn"
+            ? "আপনার আশেপাশের মসজিদ এবং হালাল খাবার জায়গা ম্যাপে দেখুন।"
+            : "Find nearby mosques and halal food spots around your current location."
+        }
+        actions={
+          <>
+            <Link
+              href="/iftar"
+              className="inline-flex items-center gap-1.5 rounded-full border border-emerald-400/40 bg-emerald-500/15 px-4 py-2 text-xs font-bold text-emerald-200 transition hover:bg-emerald-500 hover:text-brand-deep"
+            >
+              <FiGift className="h-3.5 w-3.5" />
+              <span>{lang === "bn" ? "ইফতার হাব" : "Iftar Hub"}</span>
+            </Link>
 
-        <div className="flex flex-wrap items-center gap-2">
-          <Link
-            href="/iftar"
-            className="inline-flex items-center gap-1.5 rounded-full border border-emerald-400/40 bg-emerald-500/15 px-4 py-2 text-xs font-bold text-emerald-200 transition hover:bg-emerald-500 hover:text-brand-deep"
-          >
-            <FiGift className="h-3.5 w-3.5" />
-            <span>{lang === "bn" ? "ইফতার হাব" : "Iftar Hub"}</span>
-          </Link>
+            <Link
+              href="/settings"
+              className="inline-flex items-center gap-1.5 rounded-full border border-brand-gold/25 bg-brand-deep/75 px-3.5 py-2 text-xs font-medium text-brand-sand transition hover:border-brand-gold/50 hover:text-white"
+            >
+              <FiMapPin className="h-3.5 w-3.5 text-brand-gold" />
+              <span className="max-w-[140px] truncate">
+                {locationLabel || (lang === "bn" ? "লোকেশন..." : "Locating...")}
+              </span>
+            </Link>
 
-          <Link
-            href="/settings"
-            className="inline-flex items-center gap-1.5 rounded-full border border-brand-gold/25 bg-brand-deep/75 px-3.5 py-2 text-xs font-medium text-brand-sand transition hover:border-brand-gold/50 hover:text-white"
-          >
-            <FiMapPin className="h-3.5 w-3.5 text-brand-gold" />
-            <span className="max-w-[140px] truncate">
-              {locationLabel || (lang === "bn" ? "লোকেশন..." : "Locating...")}
-            </span>
-          </Link>
-
-          <button
-            type="button"
-            onClick={() => userCoords && void fetchNearbyOsm(userCoords, radiusKm)}
-            disabled={loading}
-            aria-label="Refresh nearby places"
-            className="inline-flex items-center justify-center rounded-full border border-white/15 bg-white/5 p-2 text-slate-200 transition hover:border-brand-gold/40 hover:text-white disabled:opacity-50"
-          >
-            <FiRefreshCw className={`h-3.5 w-3.5 ${loading ? "animate-spin" : ""}`} />
-          </button>
-        </div>
-      </header>
+            <button
+              type="button"
+              onClick={() => userCoords && void fetchNearbyOsm(userCoords, radiusKm)}
+              disabled={loading}
+              aria-label="Refresh nearby places"
+              className="inline-flex items-center justify-center rounded-full border border-white/15 bg-white/5 p-2 text-slate-200 transition hover:border-brand-gold/40 hover:text-white disabled:opacity-50"
+            >
+              <FiRefreshCw className={`h-3.5 w-3.5 ${loading ? "animate-spin" : ""}`} />
+            </button>
+          </>
+        }
+      />
 
       <section className="relative h-[360px] w-full sm:h-[420px]">
         {mapCenter ? (

@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { FiBell, FiCheck, FiClock, FiDownload, FiGlobe, FiMapPin, FiNavigation, FiSearch, FiSend, FiSmartphone } from "react-icons/fi";
+import PageHero from "../../components/PageHero";
 import { findDistrictByName, findNearestDistrict, searchDistricts } from "../../lib/cities";
 import { AppSettings, defaultSettings, loadSettings, saveSettings } from "../../lib/settings";
 import { cancelReminder } from "../../lib/notifications";
@@ -213,15 +214,11 @@ export default function SettingsPage() {
 
   return (
     <main className="mx-auto flex min-h-screen max-w-6xl flex-col gap-5 px-4 py-10 pb-28 sm:gap-6 sm:px-6 sm:py-14">
-      <header className="flex flex-col gap-2">
-        <p className="text-[10px] font-bold uppercase tracking-[0.3em] text-brand-gold/85">
-          {lang === "bn" ? "অ্যাপ ও নামাজ সেটিংস" : "Preferences & Calibration"}
-        </p>
-        <h1 className="font-display text-3xl font-bold text-white sm:text-4xl lg:text-5xl">
-          {t("settings.title")}
-        </h1>
-        <p className="max-w-2xl text-sm text-slate-300 sm:text-base">{t("settings.subtitle")}</p>
-      </header>
+      <PageHero
+        badge={lang === "bn" ? "অ্যাপ ও নামাজ সেটিংস" : "Preferences & Calibration"}
+        title={t("settings.title")}
+        subtitle={t("settings.subtitle")}
+      />
 
       <section className="flex flex-col gap-5 rounded-3xl border border-brand-gold/20 bg-brand-deep/60 p-4 shadow-xl backdrop-blur sm:p-6">
         <div className="flex flex-wrap items-start justify-between gap-2">

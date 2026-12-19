@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { FiCheckCircle, FiCompass, FiMapPin, FiNavigation } from "react-icons/fi";
+import PageHero from "../../components/PageHero";
 import { useLang } from "../../lib/i18n";
 import { loadSettings } from "../../lib/settings";
 import { CITY_OPTIONS } from "../../lib/cities";
@@ -173,21 +174,26 @@ export default function QiblaPage() {
   return (
     <main className="mx-auto flex min-h-screen max-w-6xl flex-col items-center justify-center gap-6 px-4 py-10 pb-28 text-center sm:px-6">
       {/* Header + Location Pill */}
-      <header className="flex flex-col items-center gap-3">
-        <p className="text-[10px] font-bold uppercase tracking-[0.3em] text-brand-gold/85">
-          {lang === "bn" ? "কাবা অভিমুখ" : "Kaaba Direction Finder"}
-        </p>
-        <h1 className="font-display text-4xl font-bold text-white sm:text-5xl">
-          {lang === "bn" ? "কিবলা কম্পাস" : "Qibla Compass"}
-        </h1>
-        <Link
-          href="/settings"
-          className="inline-flex items-center gap-2 rounded-full border border-brand-gold/25 bg-brand-deep/75 px-4 py-1.5 text-xs font-medium text-brand-sand transition hover:border-brand-gold/50 hover:text-white"
-        >
-          <FiMapPin className="h-3.5 w-3.5 text-brand-gold" />
-          <span>{locationName || (lang === "bn" ? "লোকেশন শনাক্ত হচ্ছে..." : "Detecting location...")}</span>
-        </Link>
-      </header>
+      <PageHero
+        badge={lang === "bn" ? "কাবা অভিমুখ" : "Kaaba Direction Finder"}
+        badgeIcon={<FiCompass className="h-3.5 w-3.5" />}
+        title={lang === "bn" ? "কিবলা কম্পাস" : "Qibla Compass"}
+        subtitle={
+          lang === "bn"
+            ? "আপনার বর্তমান অবস্থান অনুযায়ী সঠিক কিবলার দিক নির্ণয় করুন।"
+            : "Find the exact direction toward the Kaaba from your current location."
+        }
+        className="text-left"
+        actions={
+          <Link
+            href="/settings"
+            className="inline-flex items-center gap-2 rounded-full border border-brand-gold/30 bg-brand-deep/80 px-4 py-2 text-xs font-medium text-brand-sand transition hover:border-brand-gold/55 hover:text-white"
+          >
+            <FiMapPin className="h-3.5 w-3.5 text-brand-gold" />
+            <span>{locationName || (lang === "bn" ? "লোকেশন শনাক্ত হচ্ছে..." : "Detecting location...")}</span>
+          </Link>
+        }
+      />
 
       {/* Main Compass Dial */}
       <div

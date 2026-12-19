@@ -10,6 +10,7 @@ import {
   FiCheckCircle,
   FiCircle,
   FiClock,
+  FiCloud,
   FiCompass,
   FiGift,
   FiHeart,
@@ -52,7 +53,7 @@ const CHECKLIST_TOTAL = 11;
 const prayerIcons: Record<PrayerName, typeof FiMoon> = {
   fajr: FiSunrise,
   dhuhr: FiSun,
-  asr: FiSun,
+  asr: FiCloud,
   maghrib: FiSunset,
   isha: FiMoon
 };

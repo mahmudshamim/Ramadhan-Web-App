@@ -8,6 +8,7 @@ import {
   FiCheck,
   FiChevronDown,
   FiClock,
+  FiCloud,
   FiCode,
   FiCompass,
   FiCopy,
@@ -27,6 +28,7 @@ import {
   FiStar,
   FiSun,
   FiSunrise,
+  FiSunset,
   FiVolume2,
   FiVolumeX,
   FiX
@@ -45,6 +47,7 @@ import {
 } from "../../lib/cities";
 import { formatTo12Hour, toLocalDateTime } from "../../lib/prayerTime";
 import { toBanglaDigits } from "../../lib/i18n-utils";
+import WatchFacesWidget from "../../components/WatchFacesWidget";
 
 type WidgetType =
   | "prayers"
@@ -56,7 +59,8 @@ type WidgetType =
   | "journey"
   | "qibla"
   | "health"
-  | "quiz";
+  | "quiz"
+  | "watch";
 
 type CategoryFilter = "all" | "prayer" | "worship" | "lifestyle";
 
@@ -615,6 +619,26 @@ sub.textColor = new Color("#5EEAD4");
 Script.setWidget(w);
 Script.complete();`;
 
+      case "watch":
+        return `${base}
+w.url = "${originUrl}/widget";
+const now = new Date();
+const hh = String(now.getHours()).padStart(2, "0");
+const mm = String(now.getMinutes()).padStart(2, "0");
+const title = w.addText(now.toDateString().toUpperCase());
+title.font = Font.boldSystemFont(10);
+title.textColor = new Color("#FCD34D");
+w.addSpacer(4);
+const clk = w.addText(hh + ":" + mm);
+clk.font = Font.boldSystemFont(34);
+clk.textColor = Color.white();
+w.addSpacer(4);
+const sub = w.addText(data.nextEvent.label + ": " + data.nextEvent.targetTime12);
+sub.font = Font.systemFont(11);
+sub.textColor = new Color("#5EEAD4");
+Script.setWidget(w);
+Script.complete();`;
+
       case "ramadan":
       default:
         return `${base}
@@ -680,7 +704,8 @@ Script.complete();`;
     names: "worship",
     journey: "lifestyle",
     health: "lifestyle",
-    quiz: "lifestyle"
+    quiz: "lifestyle",
+    watch: "lifestyle"
   };
 
   const showWidget = (t: WidgetType) => {
@@ -699,7 +724,7 @@ Script.complete();`;
           <div>
             <span className="inline-flex items-center gap-1.5 rounded-full border border-brand-gold/35 bg-brand-gold/10 px-3 py-1 text-[10px] font-bold uppercase tracking-wider text-brand-gold sm:text-[11px]">
               <FiSmartphone className="h-3.5 w-3.5" />
-              {lang === "bn" ? "১০-ইন-১ পকেট উইজেট স্টুডিও" : "10-in-1 Pocket Widget Studio"}
+              {lang === "bn" ? "১১-ইন-১ পকেট উইজেট স্টুডিও" : "11-in-1 Pocket Widget Studio"}
             </span>
             <h1 className="mt-2.5 font-display text-2xl font-bold text-white sm:text-4xl">
               {lang === "bn" ? "ফোন উইজেট কালেকশন" : "Phone Widgets"}
@@ -737,7 +762,7 @@ Script.complete();`;
         <div className="mt-4 grid grid-cols-2 gap-2 border-t border-white/10 pt-4 sm:mt-5 sm:flex sm:flex-wrap">
           {(
             [
-              ["all", lang === "bn" ? "সব উইজেট (১০)" : "All Widgets (10)"],
+              ["all", lang === "bn" ? "সব উইজেট (১১)" : "All Widgets (11)"],
               ["prayer", lang === "bn" ? "নামাজ, কিবলা ও ইফতার" : "Prayer, Qibla & Iftar"],
               ["worship", lang === "bn" ? "তাসবিহ, দোয়া ও ৯৯ নাম" : "Tasbih, Dua & Names"],
               ["lifestyle", lang === "bn" ? "জার্নি, হেলথ ও কুইজ" : "Journey, Health & Quiz"]
@@ -865,13 +890,13 @@ Script.complete();`;
                   key: "asr",
                   label: lang === "bn" ? "আসর" : "ASR",
                   time: data?.timings.asr ?? "16:20",
-                  icon: FiSun
+                  icon: FiCloud
                 },
                 {
                   key: "maghrib",
                   label: lang === "bn" ? "মাগরিব" : "MAGHRIB",
                   time: data?.timings.iftar ?? "17:55",
-                  icon: FiSunrise
+                  icon: FiSunset
                 },
                 {
                   key: "isha",
@@ -1651,6 +1676,47 @@ Script.complete();`;
             </Link>
           </section>
         )}
+
+        {/* 10. Luxury Smart Watch Faces Widget */}
+        {showWidget("watch") && (
+          <section className={cardShellClass}>
+            <div className="space-y-3">
+              <div className="flex items-center justify-between gap-2">
+                <span className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-widest text-brand-gold">
+                  <FiClock className="h-3.5 w-3.5" />
+                  {lang === "bn" ? "স্মার্ট ওয়াচ ফেস" : "Watch Faces"}
+                </span>
+                <div className="flex items-center gap-1.5">
+                  {renderIosCodeBtn("watch")}
+                  <button
+                    type="button"
+                    onClick={() => void triggerAddToHome()}
+                    title={lang === "bn" ? "হোম স্ক্রিনে সেভ" : "Add to Home Screen"}
+                    className="flex h-7 w-7 items-center justify-center rounded-full border border-brand-gold/35 bg-brand-gold/10 text-brand-gold hover:bg-brand-gold/25"
+                  >
+                    <FiSmartphone className="h-3.5 w-3.5" />
+                  </button>
+                </div>
+              </div>
+
+              <WatchFacesWidget
+                compact
+                countdownLabel={
+                  data
+                    ? lang === "bn"
+                      ? data.nextEvent.type === "sehri"
+                        ? "সেহরি বাকি"
+                        : "ইফতার বাকি"
+                      : data.nextEvent.type === "sehri"
+                        ? "Time to Sehri"
+                        : "Time to Iftar"
+                    : undefined
+                }
+                countdownValue={lang === "bn" ? toBanglaDigits(countdown) : countdown}
+              />
+            </div>
+          </section>
+        )}
       </div>
 
       {/* Home Screen, Calendar .ics & Wallpaper Tools */}
@@ -1900,6 +1966,7 @@ Script.complete();`;
                     <option value="qibla">Qibla Compass</option>
                     <option value="health">Hydration & Health</option>
                     <option value="quiz">Daily Islamic Quiz</option>
+                    <option value="watch">Smart Watch Faces</option>
                   </select>
                 </div>
                 <button

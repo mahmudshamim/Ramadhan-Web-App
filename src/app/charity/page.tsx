@@ -1,6 +1,7 @@
 "use client";
 
 import { useLang } from "../../lib/i18n";
+import PageHero from "../../components/PageHero";
 
 const charities = [
   {
@@ -27,10 +28,11 @@ export default function CharityPage() {
   const { t, lang } = useLang();
   return (
     <main className="mx-auto flex min-h-screen max-w-6xl flex-col gap-8 px-4 py-10 pb-28 sm:px-6 sm:py-14">
-      <header className="flex flex-col gap-2">
-        <h1 className="font-display text-3xl">{t("charity.title")}</h1>
-        <p className="text-slate-300">{t("charity.subtitle")}</p>
-      </header>
+      <PageHero
+        badge={lang === "bn" ? "দান ও সাদাকাহ" : "Charity & Sadaqah"}
+        title={t("charity.title")}
+        subtitle={t("charity.subtitle")}
+      />
 
       <section className="grid gap-4">
         {charities.map((charity) => (

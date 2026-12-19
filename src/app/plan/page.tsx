@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import PageHero from "../../components/PageHero";
 import { loadJSON, saveJSON } from "../../lib/storage";
 import { useLang } from "../../lib/i18n";
 
@@ -15,7 +16,7 @@ type PlanData = {
 };
 
 export default function PlanPage() {
-  const { t } = useLang();
+  const { t, lang } = useLang();
   const [form, setForm] = useState<Omit<PlanData, "planText">>({
     quranTarget: "plan.target.juz1",
     sleepPattern: "plan.sleep.taraweeh",
@@ -54,10 +55,11 @@ export default function PlanPage() {
 
   return (
     <main className="mx-auto flex min-h-screen max-w-6xl flex-col gap-8 px-4 py-10 pb-28 sm:px-6 sm:py-14">
-      <header className="flex flex-col gap-2">
-        <h1 className="font-display text-3xl">{t("plan.title")}</h1>
-        <p className="text-slate-300">{t("plan.subtitle")}</p>
-      </header>
+      <PageHero
+        badge={lang === "bn" ? "ব্যক্তিগত রমাদান প্ল্যান" : "Personal Ramadan Plan"}
+        title={t("plan.title")}
+        subtitle={t("plan.subtitle")}
+      />
 
       <section className="grid gap-4 rounded-3xl border border-white/10 bg-white/5 p-6 md:grid-cols-2">
         <label className="flex flex-col gap-2 text-sm text-slate-300">

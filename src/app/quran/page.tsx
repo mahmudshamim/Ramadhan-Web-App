@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState, useRef } from "react";
+import PageHero from "../../components/PageHero";
 import {
   FiBookOpen,
   FiBookmark,
@@ -295,20 +296,20 @@ export default function QuranPage() {
   return (
     <main className="mx-auto flex min-h-screen max-w-6xl flex-col gap-8 px-4 py-10 pb-32 sm:px-6 sm:py-14">
       {/* Header */}
-      <header className="flex flex-col items-center gap-3 text-center">
-        <p className="font-arabic text-xl text-brand-sand/85 sm:text-2xl">
-          بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ
-        </p>
-        <h1 className="font-display text-4xl font-bold tracking-tight text-white sm:text-5xl">
-          {t("quran.title")}
-        </h1>
-        <p className="max-w-2xl text-sm text-slate-300 sm:text-base">{t("quran.subtitle")}</p>
-        {audioError && (
-          <div className="mt-1 max-w-md rounded-xl border border-amber-500/30 bg-amber-500/10 px-4 py-2 text-xs text-amber-200">
-            {audioError}
-          </div>
-        )}
-      </header>
+      <PageHero
+        badge={lang === "bn" ? "আল-কুরআন • ১১৪ সূরা" : "Al-Quran • 114 Surahs"}
+        badgeIcon={<FiBookOpen className="h-3.5 w-3.5" />}
+        arabic="بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ"
+        title={t("quran.title")}
+        subtitle={t("quran.subtitle")}
+        extra={
+          audioError ? (
+            <div className="max-w-md rounded-xl border border-amber-500/30 bg-amber-500/10 px-4 py-2 text-xs text-amber-200">
+              {audioError}
+            </div>
+          ) : undefined
+        }
+      />
 
       {/* Ayah of the Day Spotlight */}
       {ayahOfDay ? (
