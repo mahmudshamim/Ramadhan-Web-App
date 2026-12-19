@@ -602,7 +602,7 @@ export default function HomeClient() {
           {/* Today's Sehri & Iftar */}
           <div className="relative overflow-hidden rounded-3xl border border-brand-gold/25 bg-gradient-to-br from-brand-emerald/60 via-brand-deep/85 to-brand-deep/95 p-5 shadow-xl backdrop-blur">
             <div className="flex items-center justify-between">
-              <span className="rounded-full border border-brand-gold/30 bg-brand-gold/10 px-3 py-1 text-[10px] font-bold uppercase tracking-[0.22em] text-brand-gold">
+              <span className="rounded-full border border-brand-gold/40 bg-brand-gold/15 px-4 py-1.5 text-sm font-extrabold uppercase tracking-[0.18em] text-brand-gold shadow-[0_0_16px_rgba(252,211,77,0.18)]">
                 {lang === "bn" ? "আজকের সময়সূচি" : "Today"}
               </span>
               <span className="text-[11px] text-slate-400">{t("prayer.sehriLastTime")}</span>
@@ -634,7 +634,7 @@ export default function HomeClient() {
           {/* Tomorrow's Sehri & Iftar */}
           <div className="relative overflow-hidden rounded-3xl border border-white/10 bg-brand-deep/70 p-5 shadow-xl backdrop-blur">
             <div className="flex items-center justify-between">
-              <span className="rounded-full border border-white/15 bg-white/5 px-3 py-1 text-[10px] font-bold uppercase tracking-[0.22em] text-slate-300">
+              <span className="rounded-full border border-white/15 bg-white/5 px-3.5 py-1.5 text-xs font-bold uppercase tracking-[0.18em] text-slate-300">
                 {lang === "bn" ? "আগামীকাল" : "Tomorrow"}
               </span>
               <span className="text-[11px] text-slate-500">{t("prayer.maghribTime")}</span>
@@ -687,18 +687,29 @@ export default function HomeClient() {
       </div>
 
       {/* Iftar Near Me – Share. Find. Help. */}
-      <section className="relative overflow-hidden rounded-[2rem] border border-emerald-400/40 bg-gradient-to-br from-emerald-950/90 via-brand-deep/95 to-brand-emerald/75 p-6 shadow-[0_20px_56px_rgba(0,0,0,0.45)] backdrop-blur-xl sm:p-8">
+      <section className="relative overflow-hidden rounded-[2rem] border border-emerald-400/40 bg-gradient-to-br from-emerald-950/90 via-brand-deep/95 to-brand-emerald/75 p-5 shadow-[0_20px_56px_rgba(0,0,0,0.45)] backdrop-blur-xl sm:p-8">
         <div className="pointer-events-none absolute -right-12 -top-12 h-48 w-48 rounded-full bg-emerald-400/15 blur-3xl" />
         <div className="pointer-events-none absolute -bottom-12 left-1/4 h-40 w-40 rounded-full bg-brand-gold/15 blur-3xl" />
 
-        <div className="relative z-10 flex flex-col gap-6">
+        <div className="relative z-10 flex flex-col gap-5 sm:gap-6">
           <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
-            <div className="flex items-start gap-4">
-              <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl border border-emerald-400/40 bg-emerald-500/20 text-emerald-300 shadow-[0_0_24px_rgba(52,211,153,0.25)]">
-                <FiGift className="h-7 w-7" />
+            <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:gap-4">
+              <div className="flex items-center gap-3 sm:block">
+                <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl border border-emerald-400/40 bg-emerald-500/20 text-emerald-300 shadow-[0_0_24px_rgba(52,211,153,0.25)] sm:h-14 sm:w-14">
+                  <FiGift className="h-6 w-6 sm:h-7 sm:w-7" />
+                </div>
+                <div className="flex flex-wrap items-center gap-1.5 sm:hidden">
+                  <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-400/45 bg-emerald-500/20 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-[0.18em] text-emerald-200">
+                    <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-emerald-300" />
+                    {lang === "bn" ? "রমজান কমিউনিটি" : "Ramadan Community"}
+                  </span>
+                  <span className="rounded-full border border-brand-gold/35 bg-brand-gold/10 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-[0.15em] text-brand-gold">
+                    Share. Find. Help.
+                  </span>
+                </div>
               </div>
               <div>
-                <div className="flex flex-wrap items-center gap-2">
+                <div className="hidden flex-wrap items-center gap-2 sm:flex">
                   <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-400/45 bg-emerald-500/20 px-3 py-0.5 text-[10px] font-bold uppercase tracking-[0.22em] text-emerald-200">
                     <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-emerald-300" />
                     {lang === "bn" ? "রমজান কমিউনিটি" : "Ramadan Community"}
@@ -707,12 +718,12 @@ export default function HomeClient() {
                     Share. Find. Help.
                   </span>
                 </div>
-                <h2 className="mt-2 font-display text-2xl font-bold text-white sm:text-3xl">
+                <h2 className="font-display text-2xl font-bold leading-snug text-white sm:mt-2 sm:text-3xl">
                   {lang === "bn"
                     ? "Iftar Hub – খুঁজুন, শেয়ার করুন, সাহায্য করুন"
                     : "Iftar Hub – Share. Find. Help."}
                 </h2>
-                <p className="mt-1 max-w-2xl text-xs leading-relaxed text-slate-300 sm:text-sm">
+                <p className="mt-1.5 max-w-2xl text-xs leading-relaxed text-slate-300 sm:mt-1 sm:text-sm">
                   {lang === "bn"
                     ? "আজ ও আগামীকাল কোথায় ফ্রি ইফতার হচ্ছে লাইভ স্ট্যাটাসসহ দেখুন, আপনার এলাকার আয়োজন যোগ করুন এবং স্বেচ্ছাসেবক হিসেবে পাশে দাঁড়ান।"
                     : "Discover live free Iftar spots near you with real-time availability, share local initiatives, and support organizers."}
@@ -720,19 +731,19 @@ export default function HomeClient() {
               </div>
             </div>
 
-            <div className="flex flex-wrap items-center gap-2.5 md:shrink-0">
+            <div className="flex flex-col gap-2.5 sm:flex-row sm:flex-wrap sm:items-center md:shrink-0">
               <Link
                 href="/iftar"
-                className="inline-flex flex-1 items-center justify-center gap-2 rounded-full border border-brand-teal bg-brand-teal px-5 py-3 text-xs font-bold uppercase tracking-wider text-brand-deep shadow-[0_0_24px_rgba(102,195,177,0.35)] transition hover:scale-[1.02] hover:opacity-90 sm:flex-none"
+                className="inline-flex w-full items-center justify-center gap-2 whitespace-nowrap rounded-full border border-brand-teal bg-brand-teal px-5 py-3 text-xs font-bold uppercase tracking-wider text-brand-deep shadow-[0_0_24px_rgba(102,195,177,0.35)] transition hover:scale-[1.02] hover:opacity-90 sm:w-auto"
               >
-                <FiMapPin className="h-4 w-4" />
+                <FiMapPin className="h-4 w-4 shrink-0" />
                 <span>{lang === "bn" ? "ইফতার হাব দেখুন" : "Explore Iftar Hub"}</span>
               </Link>
               <Link
                 href="/iftar?submit=1"
-                className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-full border border-brand-gold/45 bg-brand-gold/15 px-5 py-3 text-xs font-bold uppercase tracking-wider text-brand-gold transition hover:bg-brand-gold hover:text-brand-deep sm:flex-none"
+                className="inline-flex w-full items-center justify-center gap-1.5 whitespace-nowrap rounded-full border border-brand-gold/45 bg-brand-gold/15 px-5 py-3 text-xs font-bold uppercase tracking-wider text-brand-gold transition hover:bg-brand-gold hover:text-brand-deep sm:w-auto"
               >
-                <FiPlus className="h-4 w-4" />
+                <FiPlus className="h-4 w-4 shrink-0" />
                 <span>{lang === "bn" ? "ইফতার যোগ করুন" : "Add Initiative"}</span>
               </Link>
             </div>

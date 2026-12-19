@@ -203,8 +203,11 @@ export async function GET(req: NextRequest) {
         iftar,
         iftar12: formatTo12Hour(iftar, "en"),
         dhuhr,
+        dhuhr12: dhuhr ? formatTo12Hour(dhuhr, "en") : "12:12 PM",
         asr,
-        isha
+        asr12: asr ? formatTo12Hour(asr, "en") : "4:20 PM",
+        isha,
+        isha12: isha ? formatTo12Hour(isha, "en") : "7:22 PM"
       },
       nextEvent: {
         type: nextType,
