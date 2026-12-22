@@ -273,17 +273,17 @@ export default function HeroCompanionPanel({
         <p className="mb-2 text-[10px] font-bold uppercase tracking-[0.25em] text-slate-400">
           {t("home.quickAccess")}
         </p>
-        <div className="flex w-full min-w-0 snap-x snap-mandatory gap-2 overflow-x-auto pb-1 sm:grid sm:grid-cols-6 sm:overflow-visible sm:pb-0">
+        <div className="flex w-full min-w-0 snap-x snap-mandatory gap-2 overflow-x-auto pb-1 sm:grid sm:grid-cols-6 sm:gap-1.5 sm:overflow-visible sm:pb-0">
           {quickLinks.map((item) => {
             const Icon = item.icon;
             return (
               <Link
                 key={item.href}
                 href={item.href}
-                className="group flex min-w-[68px] shrink-0 snap-start flex-col items-center justify-center gap-1.5 rounded-2xl border border-white/10 bg-brand-deep/55 px-2 py-2 text-center transition hover:border-brand-gold/40 hover:bg-brand-gold/10 sm:min-w-0 sm:py-2.5"
+                className="group flex min-w-[70px] shrink-0 snap-start flex-col items-center justify-center gap-1.5 rounded-2xl border border-white/10 bg-brand-deep/55 px-1.5 py-2 text-center transition hover:border-brand-gold/40 hover:bg-brand-gold/10 sm:min-w-0 sm:px-1 sm:py-2.5"
               >
                 <Icon className="h-4 w-4 text-brand-sand transition group-hover:scale-110 group-hover:text-brand-gold" />
-                <span className="w-full truncate text-[11px] font-medium text-slate-200 group-hover:text-white">
+                <span className="w-full whitespace-nowrap text-[10px] font-medium tracking-tight text-slate-200 group-hover:text-white">
                   {item.label}
                 </span>
               </Link>

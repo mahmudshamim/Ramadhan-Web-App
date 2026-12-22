@@ -172,6 +172,13 @@ export default function HomeClient() {
           } else if (result.state === "prompt") {
             setPermissionType("location");
             setShowPermissionModal(true);
+            if (manualCoords) {
+              setStatusKey("status.usingCity");
+              setCoords({ lat: manualCoords.lat, lon: manualCoords.lon });
+              fetchWithCoords(manualCoords.lat, manualCoords.lon);
+            } else {
+              fetchWithCoords(23.8103, 90.4125);
+            }
           } else {
             setStatusKey("status.permissionDenied");
             fallbackToManualOrDefault();
@@ -789,22 +796,22 @@ export default function HomeClient() {
             </div>
 
             <div className="mt-3 grid grid-cols-1 gap-2 sm:mt-4 sm:grid-cols-2 sm:gap-3">
-              <div className="flex items-center justify-between rounded-2xl border border-white/10 bg-brand-deep/65 px-2.5 py-2 sm:block sm:p-3.5">
+              <div className="flex items-center justify-between rounded-2xl border border-white/10 bg-brand-deep/65 px-2.5 py-2 sm:block sm:p-3">
                 <div className="flex items-center gap-1 text-[10px] font-semibold uppercase tracking-[0.14em] text-brand-sand/80 sm:gap-1.5 sm:tracking-[0.18em]">
                   <FiSunrise className="h-3.5 w-3.5 text-brand-gold" />
                   <span>{lang === "bn" ? "সেহরি" : "Sehri"}</span>
                 </div>
-                <p className="font-display text-sm font-bold text-white sm:mt-1.5 sm:text-2xl">
+                <p className="whitespace-nowrap font-display text-sm font-bold text-white sm:mt-1.5 sm:text-lg xl:text-xl">
                   {formatTo12Hour(shiftTime(adjustedTodayTimes.Fajr, -imsakOffset), lang)}
                 </p>
               </div>
 
-              <div className="flex items-center justify-between rounded-2xl border border-white/10 bg-brand-deep/65 px-2.5 py-2 sm:block sm:p-3.5">
+              <div className="flex items-center justify-between rounded-2xl border border-white/10 bg-brand-deep/65 px-2.5 py-2 sm:block sm:p-3">
                 <div className="flex items-center gap-1 text-[10px] font-semibold uppercase tracking-[0.14em] text-brand-sand/80 sm:gap-1.5 sm:tracking-[0.18em]">
                   <FiSunset className="h-3.5 w-3.5 text-brand-teal" />
                   <span>{lang === "bn" ? "ইফতার" : "Iftar"}</span>
                 </div>
-                <p className="font-display text-sm font-bold text-white sm:mt-1.5 sm:text-2xl">
+                <p className="whitespace-nowrap font-display text-sm font-bold text-white sm:mt-1.5 sm:text-lg xl:text-xl">
                   {formatTo12Hour(adjustedTodayTimes.Maghrib, lang)}
                 </p>
               </div>
@@ -821,22 +828,22 @@ export default function HomeClient() {
             </div>
 
             <div className="mt-3 grid grid-cols-1 gap-2 sm:mt-4 sm:grid-cols-2 sm:gap-3">
-              <div className="flex items-center justify-between rounded-2xl border border-white/10 bg-brand-deep/55 px-2.5 py-2 sm:block sm:p-3.5">
+              <div className="flex items-center justify-between rounded-2xl border border-white/10 bg-brand-deep/55 px-2.5 py-2 sm:block sm:p-3">
                 <div className="flex items-center gap-1 text-[10px] font-semibold uppercase tracking-[0.14em] text-slate-400 sm:gap-1.5 sm:tracking-[0.18em]">
                   <FiSunrise className="h-3.5 w-3.5 text-brand-sand/80" />
                   <span>{lang === "bn" ? "সেহরি" : "Sehri"}</span>
                 </div>
-                <p className="font-display text-sm font-bold text-slate-100 sm:mt-1.5 sm:text-2xl">
+                <p className="whitespace-nowrap font-display text-sm font-bold text-slate-100 sm:mt-1.5 sm:text-lg xl:text-xl">
                   {formatTo12Hour(shiftTime(adjustedTomorrowTimes.Fajr, -imsakOffset), lang)}
                 </p>
               </div>
 
-              <div className="flex items-center justify-between rounded-2xl border border-white/10 bg-brand-deep/55 px-2.5 py-2 sm:block sm:p-3.5">
+              <div className="flex items-center justify-between rounded-2xl border border-white/10 bg-brand-deep/55 px-2.5 py-2 sm:block sm:p-3">
                 <div className="flex items-center gap-1 text-[10px] font-semibold uppercase tracking-[0.14em] text-slate-400 sm:gap-1.5 sm:tracking-[0.18em]">
                   <FiSunset className="h-3.5 w-3.5 text-brand-teal/80" />
                   <span>{lang === "bn" ? "ইফতার" : "Iftar"}</span>
                 </div>
-                <p className="font-display text-sm font-bold text-slate-100 sm:mt-1.5 sm:text-2xl">
+                <p className="whitespace-nowrap font-display text-sm font-bold text-slate-100 sm:mt-1.5 sm:text-lg xl:text-xl">
                   {formatTo12Hour(adjustedTomorrowTimes.Maghrib, lang)}
                 </p>
               </div>

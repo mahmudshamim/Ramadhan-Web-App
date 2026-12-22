@@ -31,7 +31,7 @@ export default function WatchFacesWidget({
   micro = false
 }: WatchFacesWidgetProps) {
   const { lang } = useLang();
-  const [now, setNow] = useState(() => new Date());
+  const [now, setNow] = useState<Date | null>(null);
   const [face, setFace] = useState<WatchFaceId>("minimal-analog");
 
   useEffect(() => {
@@ -46,6 +46,7 @@ export default function WatchFacesWidget({
   }, []);
 
   useEffect(() => {
+    setNow(new Date());
     const id = window.setInterval(() => setNow(new Date()), 1000);
     return () => window.clearInterval(id);
   }, []);
@@ -64,34 +65,36 @@ export default function WatchFacesWidget({
     selectFace(WATCH_FACES[(idx + 1) % WATCH_FACES.length].id);
   };
 
-  const hours24 = now.getHours();
+  const hours24 = now ? now.getHours() : 0;
   const hours12 = hours24 % 12 || 12;
-  const minutes = now.getMinutes();
-  const seconds = now.getSeconds();
+  const minutes = now ? now.getMinutes() : 0;
+  const seconds = now ? now.getSeconds() : 0;
 
-  const hhStr = String(hours12).padStart(2, "0");
-  const hh24Str = String(hours24).padStart(2, "0");
-  const mmStr = String(minutes).padStart(2, "0");
+  const hhStr = now ? String(hours12).padStart(2, "0") : "--";
+  const hh24Str = now ? String(hours24).padStart(2, "0") : "--";
+  const mmStr = now ? String(minutes).padStart(2, "0") : "--";
 
-  const displayHh = lang === "bn" ? toBanglaDigits(hhStr) : hhStr;
-  const displayHh24 = lang === "bn" ? toBanglaDigits(hh24Str) : hh24Str;
-  const displayMm = lang === "bn" ? toBanglaDigits(mmStr) : mmStr;
+  const displayHh = now && lang === "bn" ? toBanglaDigits(hhStr) : hhStr;
+  const displayHh24 = now && lang === "bn" ? toBanglaDigits(hh24Str) : hh24Str;
+  const displayMm = now && lang === "bn" ? toBanglaDigits(mmStr) : mmStr;
 
   const weekdayShort = now
-    .toLocaleDateString("en-US", { weekday: "short" })
-    .toUpperCase();
+    ? now.toLocaleDateString("en-US", { weekday: "short" }).toUpperCase()
+    : "---";
   const weekdayLong = now
-    .toLocaleDateString("en-US", { weekday: "long" })
-    .toUpperCase();
+    ? now.toLocaleDateString("en-US", { weekday: "long" }).toUpperCase()
+    : "-----";
   const dateMonthShort = now
-    .toLocaleDateString("en-US", { month: "short", day: "numeric" })
-    .toUpperCase();
-  const dayNum = String(now.getDate()).padStart(2, "0");
-  const monthUpper = now.toLocaleDateString("en-US", { month: "short" }).toUpperCase();
+    ? now.toLocaleDateString("en-US", { month: "short", day: "numeric" }).toUpperCase()
+    : "--- --";
+  const dayNum = now ? String(now.getDate()).padStart(2, "0") : "--";
+  const monthUpper = now
+    ? now.toLocaleDateString("en-US", { month: "short" }).toUpperCase()
+    : "---";
 
-  const secDeg = seconds * 6;
-  const minDeg = minutes * 6 + seconds * 0.1;
-  const hourDeg = (hours24 % 12) * 30 + minutes * 0.5;
+  const secDeg = now ? seconds * 6 : 0;
+  const minDeg = now ? minutes * 6 + seconds * 0.1 : 0;
+  const hourDeg = now ? (hours24 % 12) * 30 + minutes * 0.5 : 0;
 
   const renderDial = (isMicro: boolean) => {
     const boxSize = isMicro ? "h-24 w-24 rounded-[1.5rem] sm:h-32 sm:w-32 sm:rounded-[1.85rem]" : compact ? "h-44 w-44 rounded-[2rem]" : "h-48 w-48 rounded-[2rem]";
