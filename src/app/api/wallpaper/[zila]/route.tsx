@@ -322,7 +322,11 @@ export async function GET(
     ),
     {
       width: 1080,
-      height: 1920
+      height: 1920,
+      // Timetable is fixed for the season; let the CDN keep the rendered PNG
+      headers: {
+        "Cache-Control": "public, s-maxage=86400, stale-while-revalidate=604800"
+      }
     }
   );
 }

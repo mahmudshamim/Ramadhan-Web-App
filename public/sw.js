@@ -1,4 +1,4 @@
-const CACHE_VERSION = "v12";
+const CACHE_VERSION = "v13";
 const CACHE_NAME = `rramadhan-static-${CACHE_VERSION}`;
 const RUNTIME_CACHE = `rramadhan-runtime-${CACHE_VERSION}`;
 
@@ -16,6 +16,10 @@ const STATIC_ASSETS = [
   "/zakat",
   "/quiz",
   "/nearby",
+  "/widget",
+  "/iftar",
+  "/plan",
+  "/charity",
   "/settings",
   "/manifest.json",
   "/favicon.png",

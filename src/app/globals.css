@@ -159,8 +159,136 @@ html {
   transform: scale(0.97);
 }
 
+/* ───────── Site-wide motion layer (driven by components/SiteFx.tsx) ─────────
+   Rules only apply once JS adds html.fx-on. Nothing is scroll-driven or hides content.
+   Anything that transforms or backdrop-filters a container is guarded with
+   :not(:has(.fixed)) because that would trap inline modals inside the container. */
+
+/* Ambient glow drifting behind all content, brand palette only */
+.fx-ambient {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.fx-orb {
+  position: absolute;
+  border-radius: 9999px;
+  will-change: transform;
+}
+
+.fx-orb-a {
+  top: -18vmax;
+  left: -14vmax;
+  width: 52vmax;
+  height: 52vmax;
+  background: radial-gradient(circle, rgba(252, 211, 77, 0.1), rgba(252, 211, 77, 0) 62%);
+  animation: fxFloatA 22s ease-in-out infinite alternate;
+}
+
+.fx-orb-b {
+  top: 38vh;
+  right: -20vmax;
+  width: 58vmax;
+  height: 58vmax;
+  background: radial-gradient(circle, rgba(102, 195, 177, 0.1), rgba(102, 195, 177, 0) 62%);
+  animation: fxFloatB 28s ease-in-out infinite alternate;
+}
+
+.fx-orb-c {
+  top: 120vh;
+  left: 10vw;
+  width: 44vmax;
+  height: 44vmax;
+  background: radial-gradient(circle, rgba(227, 193, 122, 0.08), rgba(227, 193, 122, 0) 62%);
+  animation: fxFloatA 34s ease-in-out infinite alternate-reverse;
+}
+
+@keyframes fxFloatA {
+  from {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  to {
+    transform: translate3d(6vw, 4vh, 0) scale(1.14);
+  }
+}
+
+@keyframes fxFloatB {
+  from {
+    transform: translate3d(0, 0, 0) scale(1.08);
+  }
+  to {
+    transform: translate3d(-7vw, -5vh, 0) scale(0.94);
+  }
+}
+
+/* Glass depth: lit top edge, inner rim, soft floor shadow. Colours untouched. */
+html.fx-on [data-glass] {
+  box-shadow:
+    0 20px 44px -22px rgba(0, 0, 0, 0.7),
+    inset 0 1px 0 rgba(255, 255, 255, 0.11),
+    inset 0 0 0 1px rgba(255, 255, 255, 0.025),
+    inset 0 -26px 38px -32px rgba(0, 0, 0, 0.5);
+}
+
+@media (min-width: 768px) {
+  html.fx-on [data-glass="blur"]:not(:has(.fixed)) {
+    -webkit-backdrop-filter: blur(14px) saturate(150%);
+    backdrop-filter: blur(14px) saturate(150%);
+  }
+}
+
+/* Pointer tilt with a light that follows the cursor (mouse only) */
+@media (hover: hover) and (pointer: fine) {
+  html.fx-on [data-tilt]:not(:has(.fixed)) {
+    transition:
+      transform 0.55s cubic-bezier(0.22, 1, 0.36, 1),
+      box-shadow 0.55s ease,
+      border-color 0.35s ease,
+      background-color 0.35s ease;
+  }
+
+  html.fx-on [data-tilt][data-tilting]:not(:has(.fixed)) {
+    transform: perspective(900px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg))
+      translate3d(0, -5px, 0) scale(1.015);
+    transition-duration: 0.12s, 0.3s, 0.35s, 0.35s;
+  }
+
+  html.fx-on [data-glass][data-tilting]:not(:has(.fixed)) {
+    box-shadow:
+      var(--sx, 0px) calc(var(--sy, 0px) + 28px) 54px -20px rgba(0, 0, 0, 0.75),
+      inset 0 1px 0 rgba(255, 255, 255, 0.18),
+      inset 0 0 0 1px rgba(255, 255, 255, 0.04);
+  }
+
+  html.fx-on [data-glare]::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 0.35s ease;
+    background: radial-gradient(
+      420px circle at var(--mx, 50%) var(--my, 50%),
+      rgba(255, 255, 255, 0.11),
+      rgba(255, 255, 255, 0) 46%
+    );
+  }
+
+  html.fx-on [data-glare][data-tilting]::after {
+    opacity: 1;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;
+  }
+
+  .fx-orb {
+    animation: none;
   }
 }

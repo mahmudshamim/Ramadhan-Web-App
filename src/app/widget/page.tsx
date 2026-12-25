@@ -35,9 +35,11 @@ import {
 } from "react-icons/fi";
 import { useLang } from "../../lib/i18n";
 import { trackEvent } from "../../lib/analytics";
+import { SITE_URL } from "../../lib/site";
 import { loadSettings, saveSettings } from "../../lib/settings";
 import { fetchOfflineJSON } from "../../lib/offlineData";
 import { loadJSON } from "../../lib/storage";
+import { getDateKey, loadWater, updateToday } from "../../lib/water";
 import {
   BANGLADESH_64_DISTRICTS,
   findDistrictByName,
@@ -48,19 +50,14 @@ import {
 import { formatTo12Hour, toLocalDateTime } from "../../lib/prayerTime";
 import { toBanglaDigits } from "../../lib/i18n-utils";
 import WatchFacesWidget from "../../components/WatchFacesWidget";
+import {
+  buildScriptableCode,
+  computeQiblaAngle,
+  SCRIPTABLE_WIDGET_NAMES,
+  type ScriptableWidgetType
+} from "../../lib/scriptableWidgets";
 
-type WidgetType =
-  | "prayers"
-  | "ramadan"
-  | "tasbih"
-  | "dua"
-  | "names"
-  | "iftar"
-  | "journey"
-  | "qibla"
-  | "health"
-  | "quiz"
-  | "watch";
+type WidgetType = ScriptableWidgetType;
 
 type CategoryFilter = "all" | "prayer" | "worship" | "lifestyle";
 
@@ -159,6 +156,20 @@ const WIDGET_DUAS: DuaItem[] = [
   }
 ];
 
+const WIDGET_OPTIONS: Array<[ScriptableWidgetType, string]> = [
+  ["ramadan", "Sehri & Iftar Countdown"],
+  ["prayers", "Today at a Glance (5 Prayers)"],
+  ["watch", "Live Clock + Next Event"],
+  ["dua", "Daily Dua"],
+  ["names", "99 Names (Asmaul Husna)"],
+  ["tasbih", "Pocket Tasbih"],
+  ["iftar", "Free Iftar Hub"],
+  ["journey", "30-Day Ramadan Journey"],
+  ["qibla", "Qibla Compass"],
+  ["health", "Hydration & Health"],
+  ["quiz", "Daily Islamic Quiz"]
+];
+
 const TASBIH_DHIKRS = [
   { label: "SubhanAllah", arabic: "سُبْحَانَ اللَّهِ" },
   { label: "Alhamdulillah", arabic: "الْحَمْدُ لِلَّهِ" },
@@ -197,19 +208,6 @@ const WIDGET_QUIZZES = [
   }
 ];
 
-function computeQiblaAngle(lat: number, lon: number): number {
-  const makkahLat = (21.4225 * Math.PI) / 180;
-  const makkahLon = (39.8262 * Math.PI) / 180;
-  const phi1 = (lat * Math.PI) / 180;
-  const deltaLon = makkahLon - (lon * Math.PI) / 180;
-  const y = Math.sin(deltaLon) * Math.cos(makkahLat);
-  const x =
-    Math.cos(phi1) * Math.sin(makkahLat) -
-    Math.sin(phi1) * Math.cos(makkahLat) * Math.cos(deltaLon);
-  const deg = (Math.atan2(y, x) * 180) / Math.PI;
-  return Math.round((deg + 360) % 360);
-}
-
 function WidgetHubContent() {
   const { lang } = useLang();
   const [category, setCategory] = useState<CategoryFilter>("all");
@@ -224,6 +222,12 @@ function WidgetHubContent() {
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
   const [showAdvancedTools, setShowAdvancedTools] = useState(false);
   const [scriptWidgetType, setScriptWidgetType] = useState<WidgetType>("ramadan");
+  // Which phone the setup guide + calendar/widget links target (auto-detected, user can switch)
+  const [phone, setPhone] = useState<"ios" | "android">("android");
+
+  useEffect(() => {
+    if (/iPhone|iPad|iPod|Macintosh/i.test(navigator.userAgent)) setPhone("ios");
+  }, []);
 
   // Tasbih state
   const [tasbihCount, setTasbihCount] = useState(0);
@@ -320,12 +324,9 @@ function WidgetHubContent() {
       if (!Number.isNaN(parsed)) setTasbihCount(parsed);
     }
 
-    const todayKey = new Date().toISOString().slice(0, 10);
-    const savedWater = localStorage.getItem(`rramadhan_water_${todayKey}`);
-    if (savedWater) {
-      const parsed = parseInt(savedWater, 10);
-      if (!Number.isNaN(parsed)) setWaterGlasses(parsed);
-    }
+    // Same store as the Health page, so both stay in sync
+    const todayWater = loadWater().find((entry) => entry.date === getDateKey());
+    if (todayWater) setWaterGlasses(todayWater.glasses);
 
     fetchOfflineJSON<NameItem[]>("asma-ul-husna-v1", "/data/names.json")
       .then((list) => {
@@ -336,10 +337,16 @@ function WidgetHubContent() {
       })
       .catch(() => {});
 
-    const journey = loadJSON<Record<string, string>>("rramadhan_30day_journey_v1") ?? {};
-    const vals = Object.values(journey);
-    const fasted = vals.filter((v) => v === "fasted").length;
-    const qaza = vals.filter((v) => v === "qaza").length;
+    // Shape written by the Journey page: per-day status plus manual qaza counters
+    const journey = loadJSON<{
+      days?: Record<string, string>;
+      extraQaza?: number;
+      completedQaza?: number;
+    }>("rramadhan_30day_journey_v1");
+    const dayStatuses = Object.values(journey?.days ?? {});
+    const fasted = dayStatuses.filter((v) => v === "fasted").length;
+    const missed = dayStatuses.filter((v) => v === "missed").length;
+    const qaza = Math.max(0, missed + (journey?.extraQaza ?? 0) - (journey?.completedQaza ?? 0));
     const eidTarget = new Date("2027-03-11T00:00:00+06:00").getTime();
     const eidDaysLeft = Math.max(0, Math.ceil((eidTarget - Date.now()) / (1000 * 60 * 60 * 24)));
     setJourneyStats({ fasted, qaza, eidDaysLeft });
@@ -428,12 +435,11 @@ function WidgetHubContent() {
   const updateWater = (delta: number) => {
     const next = Math.max(0, Math.min(12, waterGlasses + delta));
     setWaterGlasses(next);
-    const todayKey = new Date().toISOString().slice(0, 10);
-    localStorage.setItem(`rramadhan_water_${todayKey}`, String(next));
+    updateToday(next);
   };
 
   const originUrl = useMemo(() => {
-    return typeof window !== "undefined" ? window.location.origin : "https://r-ramadhan.vercel.app";
+    return typeof window !== "undefined" ? window.location.origin : SITE_URL;
   }, []);
 
   const districtSlug = useMemo(
@@ -443,7 +449,7 @@ function WidgetHubContent() {
 
   const webcalUrl = useMemo(() => {
     const host =
-      typeof window !== "undefined" ? window.location.host : "r-ramadhan.vercel.app";
+      typeof window !== "undefined" ? window.location.host : new URL(SITE_URL).host;
     return `webcal://${host}/api/cal/${districtSlug}`;
   }, [districtSlug]);
 
@@ -451,213 +457,16 @@ function WidgetHubContent() {
     return `${originUrl}/api/widget/today?district=${encodeURIComponent(district.name)}`;
   }, [originUrl, district.name]);
 
-  const getScriptableCode = (type: WidgetType) => {
-    const base = `const req = new Request("${apiUrl}");
-const data = await req.loadJSON();
-const w = new ListWidget();
-w.backgroundColor = new Color("#071B1B");`;
+  // Android has no webcal:// handler, so hand the feed to Google Calendar instead
+  const calendarHref =
+    phone === "android"
+      ? `https://calendar.google.com/calendar/render?cid=${encodeURIComponent(webcalUrl)}`
+      : webcalUrl;
 
-    switch (type) {
-      case "prayers":
-        return `${base}
-w.url = "${originUrl}/widget";
-const title = w.addText("Daily Prayers • " + data.district.name);
-title.font = Font.boldSystemFont(12);
-title.textColor = new Color("#FCD34D");
-w.addSpacer(6);
-const r1 = w.addText("Fajr " + data.timings.fajr12 + "  •  Dhuhr " + (data.timings.dhuhr12 || "12:12 PM"));
-r1.font = Font.mediumSystemFont(11);
-r1.textColor = Color.white();
-w.addSpacer(3);
-const r2 = w.addText("Asr " + (data.timings.asr12 || "4:20 PM") + "  •  Maghrib " + data.timings.iftar12);
-r2.font = Font.mediumSystemFont(11);
-r2.textColor = Color.white();
-w.addSpacer(3);
-const r3 = w.addText("Isha " + (data.timings.isha12 || "7:22 PM"));
-r3.font = Font.mediumSystemFont(11);
-r3.textColor = new Color("#5EEAD4");
-Script.setWidget(w);
-Script.complete();`;
+  const scriptableFileUrl = (type: WidgetType) =>
+    `/api/widget/scriptable/${type}?district=${encodeURIComponent(district.name)}`;
 
-      case "tasbih":
-        return `const w = new ListWidget();
-w.backgroundColor = new Color("#071B1B");
-w.url = "${originUrl}/tasbih";
-const title = w.addText("R-Ramadhan • Pocket Tasbih");
-title.font = Font.boldSystemFont(12);
-title.textColor = new Color("#FCD34D");
-w.addSpacer(6);
-const ar = w.addText("سُبْحَانَ اللَّهِ • الْحَمْدُ لِلَّهِ");
-ar.font = Font.boldSystemFont(15);
-ar.textColor = Color.white();
-w.addSpacer(4);
-const sub = w.addText("اللَّهُ أَكْبَرُ (33x) — Tap to count");
-sub.font = Font.systemFont(11);
-sub.textColor = new Color("#5EEAD4");
-Script.setWidget(w);
-Script.complete();`;
-
-      case "dua":
-        return `${base}
-w.url = "${originUrl}/duas";
-const title = w.addText("R-Ramadhan • " + (data.dailyDua?.title?.en || "Daily Dua"));
-title.font = Font.boldSystemFont(12);
-title.textColor = new Color("#FCD34D");
-w.addSpacer(6);
-const ar = w.addText(data.dailyDua?.arabic || "");
-ar.font = Font.boldSystemFont(14);
-ar.textColor = Color.white();
-w.addSpacer(4);
-const tr = w.addText(data.dailyDua?.translation?.en || "");
-tr.font = Font.systemFont(11);
-tr.textColor = new Color("#CBD5E1");
-Script.setWidget(w);
-Script.complete();`;
-
-      case "names":
-        return `${base}
-w.url = "${originUrl}/names";
-const title = w.addText("Asmaul Husna • #" + (data.dailyName?.id || 1));
-title.font = Font.boldSystemFont(12);
-title.textColor = new Color("#FCD34D");
-w.addSpacer(6);
-const ar = w.addText((data.dailyName?.arabic || "") + " — " + (data.dailyName?.transliteration || ""));
-ar.font = Font.boldSystemFont(15);
-ar.textColor = Color.white();
-w.addSpacer(4);
-const mean = w.addText(data.dailyName?.en_meaning || "");
-mean.font = Font.systemFont(11);
-mean.textColor = new Color("#CBD5E1");
-Script.setWidget(w);
-Script.complete();`;
-
-      case "iftar":
-        return `${base}
-w.url = "${originUrl}/iftar";
-const title = w.addText("Free Iftar Hub • " + data.district.name);
-title.font = Font.boldSystemFont(12);
-title.textColor = new Color("#FCD34D");
-w.addSpacer(6);
-const main = w.addText("Iftar Today: " + data.timings.iftar12);
-main.font = Font.boldSystemFont(15);
-main.textColor = Color.white();
-w.addSpacer(4);
-const sub = w.addText("Tap to find or share Free Iftar spots nearby");
-sub.font = Font.systemFont(11);
-sub.textColor = new Color("#5EEAD4");
-Script.setWidget(w);
-Script.complete();`;
-
-      case "journey":
-        return `${base}
-w.url = "${originUrl}/journey";
-const title = w.addText("30-Day Ramadan Journey");
-title.font = Font.boldSystemFont(12);
-title.textColor = new Color("#FCD34D");
-w.addSpacer(6);
-const dayTxt = data.date?.ramadanDay ? "Ramadan Day " + data.date.ramadanDay + " / 30" : data.date.weekday + " • " + data.date.gregorian;
-const main = w.addText(dayTxt);
-main.font = Font.boldSystemFont(15);
-main.textColor = Color.white();
-w.addSpacer(4);
-const sub = w.addText("Tap to log fasting, prayers & Quran");
-sub.font = Font.systemFont(11);
-sub.textColor = new Color("#5EEAD4");
-Script.setWidget(w);
-Script.complete();`;
-
-      case "qibla":
-        return `const w = new ListWidget();
-w.backgroundColor = new Color("#071B1B");
-w.url = "${originUrl}/qibla";
-const title = w.addText("Qibla Compass • ${district.name}");
-title.font = Font.boldSystemFont(12);
-title.textColor = new Color("#FCD34D");
-w.addSpacer(6);
-const deg = w.addText("${computeQiblaAngle(district.lat, district.lon)}° from North");
-deg.font = Font.boldSystemFont(18);
-deg.textColor = Color.white();
-w.addSpacer(4);
-const sub = w.addText("Tap to open live Qibla compass");
-sub.font = Font.systemFont(11);
-sub.textColor = new Color("#5EEAD4");
-Script.setWidget(w);
-Script.complete();`;
-
-      case "health":
-        return `${base}
-w.url = "${originUrl}/health";
-const title = w.addText("Hydration & Sunnah Health");
-title.font = Font.boldSystemFont(12);
-title.textColor = new Color("#FCD34D");
-w.addSpacer(6);
-const main = w.addText("Goal: 8 Glasses (Iftar to Sehri)");
-main.font = Font.boldSystemFont(13);
-main.textColor = Color.white();
-w.addSpacer(4);
-const sub = w.addText("Iftar: " + data.timings.iftar12 + " • Sehri: " + data.timings.sehriEnd12);
-sub.font = Font.systemFont(11);
-sub.textColor = new Color("#5EEAD4");
-Script.setWidget(w);
-Script.complete();`;
-
-      case "quiz":
-        return `const w = new ListWidget();
-w.backgroundColor = new Color("#071B1B");
-w.url = "${originUrl}/quiz";
-const title = w.addText("R-Ramadhan • Daily Quiz");
-title.font = Font.boldSystemFont(12);
-title.textColor = new Color("#FCD34D");
-w.addSpacer(6);
-const q = w.addText("Test your Islamic & Ramadan knowledge");
-q.font = Font.boldSystemFont(13);
-q.textColor = Color.white();
-w.addSpacer(4);
-const sub = w.addText("Tap to play today's quick quiz");
-sub.font = Font.systemFont(11);
-sub.textColor = new Color("#5EEAD4");
-Script.setWidget(w);
-Script.complete();`;
-
-      case "watch":
-        return `${base}
-w.url = "${originUrl}/widget";
-const now = new Date();
-const hh = String(now.getHours()).padStart(2, "0");
-const mm = String(now.getMinutes()).padStart(2, "0");
-const title = w.addText(now.toDateString().toUpperCase());
-title.font = Font.boldSystemFont(10);
-title.textColor = new Color("#FCD34D");
-w.addSpacer(4);
-const clk = w.addText(hh + ":" + mm);
-clk.font = Font.boldSystemFont(34);
-clk.textColor = Color.white();
-w.addSpacer(4);
-const sub = w.addText(data.nextEvent.label + ": " + data.nextEvent.targetTime12);
-sub.font = Font.systemFont(11);
-sub.textColor = new Color("#5EEAD4");
-Script.setWidget(w);
-Script.complete();`;
-
-      case "ramadan":
-      default:
-        return `${base}
-w.url = "${originUrl}/widget";
-const title = w.addText("R-Ramadhan • " + data.district.name);
-title.font = Font.boldSystemFont(12);
-title.textColor = new Color("#FCD34D");
-w.addSpacer(6);
-const next = w.addText(data.nextEvent.label + ": " + data.nextEvent.targetTime12);
-next.font = Font.boldSystemFont(15);
-next.textColor = Color.white();
-w.addSpacer(4);
-const times = w.addText("Sehri: " + data.timings.sehriEnd12 + " | Iftar: " + data.timings.iftar12);
-times.font = Font.systemFont(11);
-times.textColor = new Color("#CBD5E1");
-Script.setWidget(w);
-Script.complete();`;
-    }
-  };
+  const getScriptableCode = (type: WidgetType) => buildScriptableCode(type, originUrl, district);
 
   const copyText = async (text: string, key: string) => {
     try {
@@ -669,23 +478,20 @@ Script.complete();`;
     }
   };
 
+  // Per-card shortcut: iPhone only, downloads the ready-made Scriptable widget file
   const renderIosCodeBtn = (type: WidgetType) => {
-    const key = `script-${type}`;
-    const isCopied = copiedKey === key;
+    if (phone !== "ios") return null;
     return (
-      <button
-        type="button"
-        onClick={() => void copyText(getScriptableCode(type), key)}
-        title={lang === "bn" ? "iPhone Scriptable কোড কপি" : "Copy iOS Scriptable Code"}
-        className={`inline-flex h-7 items-center gap-1 rounded-full border px-2 text-[10px] font-bold transition ${
-          isCopied
-            ? "border-emerald-400/50 bg-emerald-500/20 text-emerald-200"
-            : "border-brand-teal/35 bg-brand-teal/10 text-brand-teal hover:bg-brand-teal/25"
-        }`}
+      <a
+        href={scriptableFileUrl(type)}
+        download={`${SCRIPTABLE_WIDGET_NAMES[type]}.scriptable`}
+        onClick={() => trackEvent("widget_scriptable_downloaded", { type, district: district.name })}
+        title={lang === "bn" ? "iPhone উইজেট ফাইল ডাউনলোড" : "Download iPhone widget file"}
+        className="inline-flex h-7 items-center gap-1 rounded-full border border-brand-teal/35 bg-brand-teal/10 px-2 text-[10px] font-bold text-brand-teal transition hover:bg-brand-teal/25"
       >
-        {isCopied ? <FiCheck className="h-3 w-3" /> : <FiCode className="h-3 w-3" />}
-        <span>{isCopied ? (lang === "bn" ? "কপিড" : "Copied") : "iOS"}</span>
-      </button>
+        <FiDownload className="h-3 w-3" />
+        <span>iOS</span>
+      </a>
     );
   };
 
@@ -731,8 +537,8 @@ Script.complete();`;
             </h1>
             <p className="mt-1 max-w-2xl text-xs leading-relaxed text-slate-300 sm:text-sm">
               {lang === "bn"
-                ? "রমযানের সব দরকারি ফিচার এখন মিনি-উইজেট আকারে এক জায়গায়। প্রতিটি কার্ডের ছোট আইকনে ট্যাপ করেই হোম স্ক্রিনে সেভ, ক্যালেন্ডার সিঙ্ক বা ওয়ালপেপার ডাউনলোড করুন।"
-                : "Every essential Ramadan tool in one place. Use the quick icons on each card to save to Home Screen, sync calendar, or download wallpaper."}
+                ? "রমযানের সব দরকারি ফিচার মিনি-উইজেট আকারে এক জায়গায়। নিচের ৩ ধাপের গাইড দেখে ফোনের হোম স্ক্রিনে সেহরি-ইফতার উইজেট বসান।"
+                : "Every essential Ramadan tool in one place. Follow the 3-step guide below to put Sehri & Iftar on your phone's Home Screen."}
             </p>
           </div>
           <div className="grid w-full grid-cols-2 gap-2.5 sm:flex sm:w-auto sm:flex-wrap sm:items-center">
@@ -742,7 +548,7 @@ Script.complete();`;
               className="btn-gold inline-flex items-center justify-center gap-1.5 rounded-full px-4 py-2.5 text-xs font-bold transition active:scale-95 sm:py-2"
             >
               <FiSmartphone className="h-3.5 w-3.5 shrink-0" />
-              <span>{lang === "bn" ? "হোম স্ক্রিনে সেভ" : "Add to Home"}</span>
+              <span>{lang === "bn" ? "অ্যাপ ইনস্টল" : "Install App"}</span>
             </button>
             <button
               type="button"
@@ -784,6 +590,253 @@ Script.complete();`;
         </div>
       </section>
 
+      {/* 3-step "put it on your phone" guide — tabs follow the detected phone */}
+      <section className="rounded-3xl border border-brand-gold/30 bg-gradient-to-br from-[#0B2B2B] via-[#071B1B] to-[#051313] p-5 shadow-2xl sm:p-6">
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+          <div>
+            <h2 className="flex items-center gap-2 font-display text-lg font-bold text-white sm:text-xl">
+              <FiSmartphone className="h-4 w-4 text-brand-gold" />
+              <span>{lang === "bn" ? "ফোনে উইজেট বসান — ৩ ধাপে" : "Put a widget on your phone — 3 steps"}</span>
+            </h2>
+            <p className="mt-1 text-xs text-slate-300">
+              {lang === "bn"
+                ? `${district.bnName} জেলার সময় অনুযায়ী। আপনার ফোন বেছে নিন, তারপর যেকোনো একটি উপায় অনুসরণ করুন।`
+                : `Set for ${district.name}. Pick your phone, then follow any one option.`}
+            </p>
+          </div>
+          <div className="grid grid-cols-2 gap-1 rounded-full border border-white/10 bg-white/5 p-1">
+            {(["android", "ios"] as const).map((p) => (
+              <button
+                key={p}
+                type="button"
+                onClick={() => setPhone(p)}
+                aria-pressed={phone === p}
+                className={`rounded-full px-4 py-1.5 text-xs font-bold transition ${
+                  phone === p ? "bg-brand-gold text-brand-deep" : "text-slate-300 hover:text-white"
+                }`}
+              >
+                {p === "ios" ? "iPhone" : "Android"}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        <div className="mt-4 grid grid-cols-1 gap-3 lg:grid-cols-3">
+          {/* Option 1: built-in Calendar widget, no extra app */}
+          <div className="flex flex-col justify-between gap-3 rounded-2xl border border-brand-gold/30 bg-brand-gold/[0.06] p-4">
+            <div>
+              <p className="flex flex-wrap items-center gap-2 text-sm font-bold text-white">
+                <FiCalendar className="h-4 w-4 text-brand-gold" />
+                <span>{lang === "bn" ? "ক্যালেন্ডার উইজেট" : "Calendar widget"}</span>
+                <span className="rounded-full bg-brand-gold px-2 py-0.5 text-[10px] font-bold text-brand-deep">
+                  {lang === "bn" ? "সবচেয়ে সহজ" : "Easiest"}
+                </span>
+              </p>
+              <p className="mt-1 text-[11px] text-slate-400">
+                {lang === "bn"
+                  ? "বাড়তি কোনো অ্যাপ লাগে না। পরের সেহরি/ইফতার হোম স্ক্রিনে দেখাবে।"
+                  : "No extra app. Shows the next Sehri/Iftar on your Home Screen."}
+              </p>
+              <ol className="mt-3 list-decimal space-y-1.5 pl-4 text-xs leading-relaxed text-slate-200">
+                {(phone === "ios"
+                  ? lang === "bn"
+                    ? [
+                        "নিচের বাটনে ট্যাপ করে “Subscribe” দিন।",
+                        "হোম স্ক্রিনের ফাঁকা জায়গায় চেপে ধরুন, উপরে “Edit” → “Add Widget” এ ট্যাপ করুন।",
+                        "“Calendar” → “Up Next” বেছে “Add Widget” দিন।"
+                      ]
+                    : [
+                        "Tap the button below, then “Subscribe”.",
+                        "Long-press an empty spot on the Home Screen, tap “Edit” → “Add Widget”.",
+                        "Choose “Calendar” → “Up Next” → “Add Widget”."
+                      ]
+                  : lang === "bn"
+                    ? [
+                        "নিচের বাটনে ট্যাপ করে Google Calendar-এ “Add” দিন।",
+                        "হোম স্ক্রিনের ফাঁকা জায়গায় চেপে ধরে “Widgets” এ ট্যাপ করুন।",
+                        "“Calendar” → “Schedule” উইজেট টেনে হোম স্ক্রিনে বসান।"
+                      ]
+                    : [
+                        "Tap the button below, then “Add” in Google Calendar.",
+                        "Long-press an empty spot on the Home Screen and tap “Widgets”.",
+                        "Drag “Calendar” → “Schedule” onto the Home Screen."
+                      ]
+                ).map((step) => (
+                  <li key={step}>{step}</li>
+                ))}
+              </ol>
+              {phone === "android" && (
+                <p className="mt-2 text-[11px] leading-relaxed text-slate-400">
+                  {lang === "bn"
+                    ? "Google Calendar-এ সময়গুলো আসতে ১ দিন পর্যন্ত লাগতে পারে।"
+                    : "Google Calendar can take up to a day to show the times."}
+                </p>
+              )}
+            </div>
+            <a
+              href={calendarHref}
+              target={phone === "android" ? "_blank" : undefined}
+              rel="noopener noreferrer"
+              onClick={() => trackEvent("calendar_webcal_subscribed", { district: district.name, source: "widget_guide", phone })}
+              className="btn-gold inline-flex w-full items-center justify-center gap-1.5 rounded-xl px-3 py-2.5 text-xs font-bold transition active:scale-95"
+            >
+              <FiCalendar className="h-3.5 w-3.5" />
+              <span>
+                {phone === "ios"
+                  ? lang === "bn" ? "ক্যালেন্ডারে সাবস্ক্রাইব" : "Subscribe in Calendar"
+                  : lang === "bn" ? "Google Calendar-এ যোগ করুন" : "Add to Google Calendar"}
+              </span>
+            </a>
+          </div>
+
+          {/* Option 2: iPhone = Scriptable live widget, Android = lock-screen wallpaper */}
+          {phone === "ios" ? (
+            <div className="flex flex-col justify-between gap-3 rounded-2xl border border-brand-teal/30 bg-brand-teal/[0.06] p-4">
+              <div>
+                <p className="flex items-center gap-2 text-sm font-bold text-white">
+                  <FiClock className="h-4 w-4 text-brand-teal" />
+                  <span>{lang === "bn" ? "লাইভ কাউন্টডাউন উইজেট" : "Live countdown widget"}</span>
+                </p>
+                <p className="mt-1 text-[11px] text-slate-400">
+                  {lang === "bn"
+                    ? "R-Ramadhan ডিজাইনের আসল উইজেট। ফ্রি Scriptable অ্যাপ লাগে।"
+                    : "A real R-Ramadhan styled widget. Needs the free Scriptable app."}
+                </p>
+                <ol className="mt-3 list-decimal space-y-1.5 pl-4 text-xs leading-relaxed text-slate-200">
+                  <li>
+                    <a
+                      href="https://apps.apple.com/app/scriptable/id1405459188"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="font-semibold text-brand-teal underline underline-offset-2"
+                    >
+                      {lang === "bn" ? "App Store থেকে Scriptable ইনস্টল করুন" : "Install Scriptable from the App Store"}
+                    </a>
+                    .
+                  </li>
+                  <li>
+                    {lang === "bn"
+                      ? "নিচে উইজেট বেছে ডাউনলোড করুন, ফাইলটি খুলে “Add to My Scripts” দিন।"
+                      : "Pick a widget below and download it, open the file and tap “Add to My Scripts”."}
+                  </li>
+                  <li>
+                    {lang === "bn"
+                      ? "হোম স্ক্রিনে চেপে ধরে “Edit” → “Add Widget” → “Scriptable” যোগ করুন, তারপর উইজেটে চেপে ধরে “Edit Widget” → Script-এ R-Ramadhan বেছে নিন।"
+                      : "Long-press the Home Screen → “Edit” → “Add Widget” → “Scriptable”, then long-press the widget → “Edit Widget” → Script: pick R-Ramadhan."}
+                  </li>
+                </ol>
+                <select
+                  value={scriptWidgetType}
+                  onChange={(e) => setScriptWidgetType(e.target.value as WidgetType)}
+                  aria-label="Select iPhone widget"
+                  className="mt-3 w-full rounded-xl border border-white/15 bg-brand-deep px-2.5 py-2 text-xs font-semibold text-white outline-none focus:border-brand-teal"
+                >
+                  {WIDGET_OPTIONS.map(([value, label]) => (
+                    <option key={value} value={value}>
+                      {label}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <div className="space-y-1.5">
+                <a
+                  href={scriptableFileUrl(scriptWidgetType)}
+                  download={`${SCRIPTABLE_WIDGET_NAMES[scriptWidgetType]}.scriptable`}
+                  onClick={() => trackEvent("widget_scriptable_downloaded", { type: scriptWidgetType, district: district.name })}
+                  className="inline-flex w-full items-center justify-center gap-1.5 rounded-xl border border-brand-teal/40 bg-brand-teal/20 px-3 py-2.5 text-xs font-bold text-brand-teal transition hover:bg-brand-teal/30"
+                >
+                  <FiDownload className="h-3.5 w-3.5" />
+                  <span>{lang === "bn" ? "উইজেট ফাইল ডাউনলোড" : "Download widget file"}</span>
+                </a>
+                <button
+                  type="button"
+                  onClick={() => void copyText(getScriptableCode(scriptWidgetType), "guide-script")}
+                  className="block w-full text-center text-[10px] font-medium text-slate-400 underline-offset-2 hover:text-slate-200 hover:underline"
+                >
+                  {copiedKey === "guide-script"
+                    ? lang === "bn" ? "কোড কপি হয়েছে" : "Code copied"
+                    : lang === "bn" ? "ফাইল না খুললে কোড কপি করে Scriptable-এ পেস্ট করুন" : "File won't open? Copy the code and paste it into Scriptable"}
+                </button>
+              </div>
+            </div>
+          ) : (
+            <div className="flex flex-col justify-between gap-3 rounded-2xl border border-brand-teal/30 bg-brand-teal/[0.06] p-4">
+              <div>
+                <p className="flex items-center gap-2 text-sm font-bold text-white">
+                  <FiDownload className="h-4 w-4 text-brand-teal" />
+                  <span>{lang === "bn" ? "লক-স্ক্রিন সময়সূচি" : "Lock-screen timetable"}</span>
+                </p>
+                <p className="mt-1 text-[11px] text-slate-400">
+                  {lang === "bn"
+                    ? "ফোন না খুলেই ৩০ দিনের সেহরি-ইফতার দেখুন।"
+                    : "See all 30 days of Sehri & Iftar without unlocking."}
+                </p>
+                <ol className="mt-3 list-decimal space-y-1.5 pl-4 text-xs leading-relaxed text-slate-200">
+                  {(lang === "bn"
+                    ? [
+                        "নিচের বাটনে ট্যাপ করে ছবিটি ডাউনলোড করুন।",
+                        "Gallery/Photos-এ ছবিটি খুলে ⋮ মেনুতে “Set as wallpaper” দিন।",
+                        "“Lock screen” বেছে নিন।"
+                      ]
+                    : [
+                        "Tap the button below to download the image.",
+                        "Open it in Gallery/Photos, tap ⋮ → “Set as wallpaper”.",
+                        "Choose “Lock screen”."
+                      ]
+                  ).map((step) => (
+                    <li key={step}>{step}</li>
+                  ))}
+                </ol>
+              </div>
+              <a
+                href={`/api/wallpaper/${districtSlug}`}
+                download={`r-ramadhan-2027-${district.name.toLowerCase().replace(/\s+/g, "-")}-wallpaper.png`}
+                onClick={() => trackEvent("wallpaper_downloaded", { district: district.name, source: "widget_guide" })}
+                className="inline-flex w-full items-center justify-center gap-1.5 rounded-xl border border-brand-teal/40 bg-brand-teal/20 px-3 py-2.5 text-xs font-bold text-brand-teal transition hover:bg-brand-teal/30"
+              >
+                <FiDownload className="h-3.5 w-3.5" />
+                <span>{lang === "bn" ? "ওয়ালপেপার ডাউনলোড" : "Download wallpaper"}</span>
+              </a>
+            </div>
+          )}
+
+          {/* Option 3: install the app (an icon, not a widget — say so) */}
+          <div className="flex flex-col justify-between gap-3 rounded-2xl border border-white/10 bg-white/[0.04] p-4">
+            <div>
+              <p className="flex items-center gap-2 text-sm font-bold text-white">
+                <FiSmartphone className="h-4 w-4 text-slate-200" />
+                <span>{lang === "bn" ? "অ্যাপ আইকন" : "App icon"}</span>
+              </p>
+              <p className="mt-1 text-[11px] text-slate-400">
+                {lang === "bn"
+                  ? "এটি উইজেট নয় — হোম স্ক্রিনে একটি আইকন, ১ ট্যাপে এই পেজ খুলবে।"
+                  : "Not a widget — a Home Screen icon that opens this page in 1 tap."}
+              </p>
+              <ol className="mt-3 list-decimal space-y-1.5 pl-4 text-xs leading-relaxed text-slate-200">
+                {(phone === "ios"
+                  ? lang === "bn"
+                    ? ["Safari-তে এই পেজ খুলুন।", "নিচের Share বাটনে ট্যাপ করুন।", "“Add to Home Screen” → “Add” দিন।"]
+                    : ["Open this page in Safari.", "Tap the Share button at the bottom.", "Tap “Add to Home Screen” → “Add”."]
+                  : lang === "bn"
+                    ? ["নিচের বাটনে ট্যাপ করুন।", "“Install” দিন।", "হোম স্ক্রিনে R-Ramadhan আইকন চলে আসবে।"]
+                    : ["Tap the button below.", "Tap “Install”.", "The R-Ramadhan icon appears on your Home Screen."]
+                ).map((step) => (
+                  <li key={step}>{step}</li>
+                ))}
+              </ol>
+            </div>
+            <button
+              type="button"
+              onClick={() => void triggerAddToHome()}
+              className="inline-flex w-full items-center justify-center gap-1.5 rounded-xl border border-white/15 bg-white/10 px-3 py-2.5 text-xs font-bold text-white transition hover:border-brand-gold/40"
+            >
+              <FiSmartphone className="h-3.5 w-3.5" />
+              <span>{lang === "bn" ? "অ্যাপ ইনস্টল করুন" : "Install App"}</span>
+            </button>
+          </div>
+        </div>
+      </section>
+
       {/* Multi-Widget Bento Grid */}
       <div className="grid grid-cols-1 gap-5 md:grid-cols-2 lg:grid-cols-3">
         {/* 0. Today at a Glance — 5 Daily Prayers Widget */}
@@ -803,7 +856,7 @@ Script.complete();`;
                 </div>
                 <div className="flex flex-wrap items-center gap-2 sm:hidden">
                   <a
-                    href={webcalUrl}
+                    href={calendarHref}
                     title={lang === "bn" ? "১-ট্যাপে ক্যালেন্ডার সাবস্ক্রাইব" : "1-Tap Subscribe Calendar"}
                     className="inline-flex h-8 items-center gap-1.5 rounded-full border border-white/10 bg-white/5 px-3 text-[11px] font-semibold text-slate-200 hover:border-brand-gold/40 hover:text-brand-gold"
                   >
@@ -820,14 +873,6 @@ Script.complete();`;
                     <span>PNG</span>
                   </a>
                   {renderIosCodeBtn("prayers")}
-                  <button
-                    type="button"
-                    onClick={() => void triggerAddToHome()}
-                    title={lang === "bn" ? "হোম স্ক্রিনে সেভ" : "Add to Home Screen"}
-                    className="flex h-8 w-8 items-center justify-center rounded-full border border-brand-gold/35 bg-brand-gold/10 text-brand-gold hover:bg-brand-gold/25"
-                  >
-                    <FiSmartphone className="h-3.5 w-3.5" />
-                  </button>
                 </div>
               </div>
 
@@ -844,7 +889,7 @@ Script.complete();`;
                 </span>
                 <div className="hidden items-center gap-1.5 sm:flex">
                   <a
-                    href={webcalUrl}
+                    href={calendarHref}
                     title={lang === "bn" ? "১-ট্যাপে ক্যালেন্ডার সাবস্ক্রাইব" : "1-Tap Subscribe Calendar"}
                     className="flex h-7 w-7 items-center justify-center rounded-full border border-white/10 bg-white/5 text-slate-300 hover:border-brand-gold/40 hover:text-brand-gold"
                   >
@@ -859,14 +904,6 @@ Script.complete();`;
                     <FiDownload className="h-3.5 w-3.5" />
                   </a>
                   {renderIosCodeBtn("prayers")}
-                  <button
-                    type="button"
-                    onClick={() => void triggerAddToHome()}
-                    title={lang === "bn" ? "হোম স্ক্রিনে সেভ" : "Add to Home Screen"}
-                    className="flex h-7 w-7 items-center justify-center rounded-full border border-brand-gold/35 bg-brand-gold/10 text-brand-gold hover:bg-brand-gold/25"
-                  >
-                    <FiSmartphone className="h-3.5 w-3.5" />
-                  </button>
                 </div>
               </div>
             </div>
@@ -1009,7 +1046,7 @@ Script.complete();`;
                 </button>
                 <div className="flex items-center gap-1.5">
                   <a
-                    href={webcalUrl}
+                    href={calendarHref}
                     title={lang === "bn" ? "১-ট্যাপে ক্যালেন্ডার সাবস্ক্রাইব" : "1-Tap Subscribe Calendar"}
                     className="flex h-7 w-7 items-center justify-center rounded-full border border-white/10 bg-white/5 text-slate-300 hover:border-brand-gold/40 hover:text-brand-gold"
                   >
@@ -1024,14 +1061,6 @@ Script.complete();`;
                     <FiDownload className="h-3.5 w-3.5" />
                   </a>
                   {renderIosCodeBtn("ramadan")}
-                  <button
-                    type="button"
-                    onClick={() => void triggerAddToHome()}
-                    title={lang === "bn" ? "হোম স্ক্রিনে সেভ" : "Add to Home Screen"}
-                    className="flex h-7 w-7 items-center justify-center rounded-full border border-brand-gold/35 bg-brand-gold/10 text-brand-gold hover:bg-brand-gold/25"
-                  >
-                    <FiSmartphone className="h-3.5 w-3.5" />
-                  </button>
                 </div>
 
                 {districtMenuOpen && (
@@ -1193,14 +1222,6 @@ Script.complete();`;
                   <FiRotateCcw className="h-3.5 w-3.5" />
                 </button>
                 {renderIosCodeBtn("tasbih")}
-                <button
-                  type="button"
-                  onClick={() => void triggerAddToHome()}
-                  title={lang === "bn" ? "হোম স্ক্রিনে সেভ" : "Add to Home Screen"}
-                  className="flex h-7 w-7 items-center justify-center rounded-full border border-brand-gold/35 bg-brand-gold/10 text-brand-gold hover:bg-brand-gold/25"
-                >
-                  <FiSmartphone className="h-3.5 w-3.5" />
-                </button>
               </div>
             </div>
 
@@ -1265,14 +1286,6 @@ Script.complete();`;
                     {lang === "bn" ? "পরেরটি →" : "Next →"}
                   </button>
                   {renderIosCodeBtn("dua")}
-                  <button
-                    type="button"
-                    onClick={() => void triggerAddToHome()}
-                    title={lang === "bn" ? "হোম স্ক্রিনে সেভ" : "Add to Home Screen"}
-                    className="flex h-7 w-7 items-center justify-center rounded-full border border-brand-gold/35 bg-brand-gold/10 text-brand-gold hover:bg-brand-gold/25"
-                  >
-                    <FiSmartphone className="h-3.5 w-3.5" />
-                  </button>
                 </div>
               </div>
               <p className="font-arabic pt-1 text-right text-xl leading-loose text-white">
@@ -1326,14 +1339,6 @@ Script.complete();`;
                   {lang === "bn" ? "পরের নাম →" : "Next →"}
                 </button>
                 {renderIosCodeBtn("names")}
-                <button
-                  type="button"
-                  onClick={() => void triggerAddToHome()}
-                  title={lang === "bn" ? "হোম স্ক্রিনে সেভ" : "Add to Home Screen"}
-                  className="flex h-7 w-7 items-center justify-center rounded-full border border-brand-gold/35 bg-brand-gold/10 text-brand-gold hover:bg-brand-gold/25"
-                >
-                  <FiSmartphone className="h-3.5 w-3.5" />
-                </button>
               </div>
             </div>
 
@@ -1374,14 +1379,6 @@ Script.complete();`;
                 </span>
                 <div className="flex items-center gap-1.5">
                   {renderIosCodeBtn("iftar")}
-                  <button
-                    type="button"
-                    onClick={() => void triggerAddToHome()}
-                    title={lang === "bn" ? "হোম স্ক্রিনে সেভ" : "Add to Home Screen"}
-                    className="flex h-7 w-7 items-center justify-center rounded-full border border-brand-gold/35 bg-brand-gold/10 text-brand-gold hover:bg-brand-gold/25"
-                  >
-                    <FiSmartphone className="h-3.5 w-3.5" />
-                  </button>
                 </div>
               </div>
 
@@ -1441,14 +1438,6 @@ Script.complete();`;
                 </span>
                 <div className="flex items-center gap-1.5">
                   {renderIosCodeBtn("journey")}
-                  <button
-                    type="button"
-                    onClick={() => void triggerAddToHome()}
-                    title={lang === "bn" ? "হোম স্ক্রিনে সেভ" : "Add to Home Screen"}
-                    className="flex h-7 w-7 items-center justify-center rounded-full border border-brand-gold/35 bg-brand-gold/10 text-brand-gold hover:bg-brand-gold/25"
-                  >
-                    <FiSmartphone className="h-3.5 w-3.5" />
-                  </button>
                 </div>
               </div>
 
@@ -1503,14 +1492,6 @@ Script.complete();`;
               </span>
               <div className="flex items-center gap-1.5">
                 {renderIosCodeBtn("qibla")}
-                <button
-                  type="button"
-                  onClick={() => void triggerAddToHome()}
-                  title={lang === "bn" ? "হোম স্ক্রিনে সেভ" : "Add to Home Screen"}
-                  className="flex h-7 w-7 items-center justify-center rounded-full border border-brand-gold/35 bg-brand-gold/10 text-brand-gold hover:bg-brand-gold/25"
-                >
-                  <FiSmartphone className="h-3.5 w-3.5" />
-                </button>
               </div>
             </div>
 
@@ -1554,14 +1535,6 @@ Script.complete();`;
               </span>
               <div className="flex items-center gap-1.5">
                 {renderIosCodeBtn("health")}
-                <button
-                  type="button"
-                  onClick={() => void triggerAddToHome()}
-                  title={lang === "bn" ? "হোম স্ক্রিনে সেভ" : "Add to Home Screen"}
-                  className="flex h-7 w-7 items-center justify-center rounded-full border border-brand-gold/35 bg-brand-gold/10 text-brand-gold hover:bg-brand-gold/25"
-                >
-                  <FiSmartphone className="h-3.5 w-3.5" />
-                </button>
               </div>
             </div>
 
@@ -1628,14 +1601,6 @@ Script.complete();`;
                     {lang === "bn" ? "পরের প্রশ্ন →" : "Next →"}
                   </button>
                   {renderIosCodeBtn("quiz")}
-                  <button
-                    type="button"
-                    onClick={() => void triggerAddToHome()}
-                    title={lang === "bn" ? "হোম স্ক্রিনে সেভ" : "Add to Home Screen"}
-                    className="flex h-7 w-7 items-center justify-center rounded-full border border-brand-gold/35 bg-brand-gold/10 text-brand-gold hover:bg-brand-gold/25"
-                  >
-                    <FiSmartphone className="h-3.5 w-3.5" />
-                  </button>
                 </div>
               </div>
 
@@ -1688,14 +1653,6 @@ Script.complete();`;
                 </span>
                 <div className="flex items-center gap-1.5">
                   {renderIosCodeBtn("watch")}
-                  <button
-                    type="button"
-                    onClick={() => void triggerAddToHome()}
-                    title={lang === "bn" ? "হোম স্ক্রিনে সেভ" : "Add to Home Screen"}
-                    className="flex h-7 w-7 items-center justify-center rounded-full border border-brand-gold/35 bg-brand-gold/10 text-brand-gold hover:bg-brand-gold/25"
-                  >
-                    <FiSmartphone className="h-3.5 w-3.5" />
-                  </button>
                 </div>
               </div>
 
@@ -1750,7 +1707,7 @@ Script.complete();`;
                 <FiSmartphone className="h-4 w-4" />
               </div>
               <p className="mt-2.5 text-xs font-bold text-white">
-                {lang === "bn" ? "হোম স্ক্রিনে সেভ করুন" : "Add to Home Screen"}
+                {lang === "bn" ? "অ্যাপ ইনস্টল করুন" : "Install the App"}
               </p>
               <p className="mt-0.5 text-[11px] leading-relaxed text-slate-300">
                 {lang === "bn"
@@ -1779,7 +1736,7 @@ Script.complete();`;
               className="btn-gold inline-flex w-full items-center justify-center gap-1.5 rounded-xl px-3 py-2 text-[11px] font-bold transition active:scale-95"
             >
               <FiSmartphone className="h-3.5 w-3.5" />
-              <span>{lang === "bn" ? "হোম স্ক্রিনে যোগ করুন" : "Add to Home Screen"}</span>
+              <span>{lang === "bn" ? "অ্যাপ ইনস্টল করুন" : "Install App"}</span>
             </button>
           </div>
 
@@ -1794,13 +1751,13 @@ Script.complete();`;
               </p>
               <p className="mt-0.5 text-[11px] leading-relaxed text-slate-400">
                 {lang === "bn"
-                  ? "কোনো ফাইল ইমপোর্ট ছাড়াই ১ ট্যাপে Apple/Google ক্যালেন্ডারে ৩০ দিনের সেহরি-ইফতার ও অ্যালার্ম যোগ হবে।"
-                  : "Subscribe in 1 tap—no manual import. Adds 30 days of Sehri & Iftar with 10-min alarms."}
+                  ? "কোনো ফাইল ইমপোর্ট ছাড়াই ১ ট্যাপে Apple/Google ক্যালেন্ডারে ৩০ দিনের সেহরি-ইফতার যোগ হবে। ১০ মিনিট আগের অ্যালার্ম Apple ক্যালেন্ডারে আসে; Google ক্যালেন্ডারে নোটিফিকেশন নিজে চালু করুন।"
+                  : "Subscribe in 1 tap—no manual import. Adds 30 days of Sehri & Iftar. 10-min alarms come through on Apple Calendar; on Google Calendar turn notifications on yourself."}
               </p>
             </div>
             <div className="space-y-1.5">
               <a
-                href={webcalUrl}
+                href={calendarHref}
                 onClick={() => trackEvent("calendar_webcal_subscribed", { district: district.name, source: "widget" })}
                 className="inline-flex w-full items-center justify-center gap-1.5 rounded-xl border border-brand-gold/35 bg-brand-gold/15 px-3 py-2 text-[11px] font-bold text-brand-gold transition hover:bg-brand-gold/25"
               >
@@ -1892,7 +1849,7 @@ Script.complete();`;
                     const origin =
                       typeof window !== "undefined"
                         ? window.location.origin
-                        : "https://r-ramadhan.vercel.app";
+                        : SITE_URL;
                     const iframeCode = `<iframe src="${origin}/embed?district=${encodeURIComponent(district.name)}" width="360" height="250" style="border:0;border-radius:20px;overflow:hidden;" loading="lazy"></iframe>`;
                     void copyText(iframeCode, "embed");
                   }}
@@ -1956,17 +1913,11 @@ Script.complete();`;
                     aria-label="Select iOS Scriptable widget"
                     className="mt-2 w-full rounded-xl border border-white/15 bg-brand-deep px-2.5 py-1.5 text-[11px] font-semibold text-white outline-none focus:border-brand-teal"
                   >
-                    <option value="prayers">Today at a Glance (5 Prayers)</option>
-                    <option value="ramadan">Sehri & Iftar Countdown</option>
-                    <option value="tasbih">Pocket Tasbih</option>
-                    <option value="dua">Daily Dua</option>
-                    <option value="names">99 Names (Asmaul Husna)</option>
-                    <option value="iftar">Free Iftar Hub</option>
-                    <option value="journey">30-Day Ramadan Journey</option>
-                    <option value="qibla">Qibla Compass</option>
-                    <option value="health">Hydration & Health</option>
-                    <option value="quiz">Daily Islamic Quiz</option>
-                    <option value="watch">Smart Watch Faces</option>
+                    {WIDGET_OPTIONS.map(([value, label]) => (
+                      <option key={value} value={value}>
+                        {label}
+                      </option>
+                    ))}
                   </select>
                 </div>
                 <button

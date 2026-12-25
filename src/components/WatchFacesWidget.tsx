@@ -31,7 +31,8 @@ export default function WatchFacesWidget({
   micro = false
 }: WatchFacesWidgetProps) {
   const { lang } = useLang();
-  const [now, setNow] = useState(() => new Date());
+  // Fixed first render so server HTML and hydration agree; the real time lands on mount.
+  const [now, setNow] = useState(() => new Date(2027, 1, 8, 10, 10, 30));
   const [face, setFace] = useState<WatchFaceId>("minimal-analog");
 
   useEffect(() => {
@@ -46,6 +47,7 @@ export default function WatchFacesWidget({
   }, []);
 
   useEffect(() => {
+    setNow(new Date());
     const id = window.setInterval(() => setNow(new Date()), 1000);
     return () => window.clearInterval(id);
   }, []);

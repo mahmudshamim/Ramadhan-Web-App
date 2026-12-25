@@ -5,6 +5,7 @@ import NavBar from "../components/NavBar";
 import ServiceWorker from "../components/ServiceWorker";
 import PwaInstallPrompt from "../components/PwaInstallPrompt";
 import SplashScreen from "../components/SplashScreen";
+import SiteFx from "../components/SiteFx";
 import SupabaseGuestSession from "../components/SupabaseGuestSession";
 import { I18nProvider } from "../lib/i18n";
 import { SITE_URL } from "../lib/site";
@@ -81,12 +82,7 @@ const jsonLd = {
   "name": "R-Ramadhan",
   "url": SITE_URL,
   "image": `${SITE_URL}/og-image.png`,
-  "description": "Your personal Ramadan companion for a spiritual journey.",
-  "potentialAction": {
-    "@type": "SearchAction",
-    "target": `${SITE_URL}/search?q={search_term_string}`,
-    "query-input": "required name=search_term_string"
-  }
+  "description": "Your personal Ramadan companion for a spiritual journey."
 };
 
 export const viewport = {
@@ -129,6 +125,7 @@ export default function RootLayout({
       <body className="min-h-screen font-sans">
         <I18nProvider>
           <SplashScreen />
+          <SiteFx />
           <div className="ramadan-shell ramadan-pattern min-h-screen">
             <ServiceWorker />
             <PwaInstallPrompt />

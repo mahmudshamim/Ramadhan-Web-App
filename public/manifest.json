@@ -47,7 +47,7 @@
     {
       "name": "Phone Widgets",
       "short_name": "Widgets",
-      "description": "6-in-1 pocket widgets",
+      "description": "11-in-1 pocket widgets",
       "url": "/widget",
       "icons": [{ "src": "/icons/icon-192.png", "sizes": "192x192", "type": "image/png" }]
     }

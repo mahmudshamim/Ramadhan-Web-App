@@ -13,8 +13,23 @@ export function getTodayKey(date = new Date()) {
   return getLocalDateKey(date);
 }
 
+// The Dashboard checklist is what users actually tick; it stores a superset of DailyIbadat.
+const DASHBOARD_TRACKER_KEY = "rramadhan_daily_tracker_v1";
+
 export function loadIbadat(): DailyIbadat[] {
-  return loadJSON<DailyIbadat[]>(KEY) ?? [];
+  const legacy = loadJSON<DailyIbadat[]>(KEY) ?? [];
+  const dashboard = loadJSON<DailyIbadat[]>(DASHBOARD_TRACKER_KEY) ?? [];
+  const byDate = new Map<string, DailyIbadat>();
+  for (const entry of [...legacy, ...dashboard]) {
+    if (!entry?.date) continue;
+    byDate.set(entry.date, {
+      date: entry.date,
+      roza: Boolean(entry.roza),
+      quran: Boolean(entry.quran),
+      dua: Boolean(entry.dua)
+    });
+  }
+  return [...byDate.values()].sort((a, b) => a.date.localeCompare(b.date));
 }
 
 export function saveIbadat(entries: DailyIbadat[]) {
@@ -38,18 +53,14 @@ export function upsertToday(update: Partial<DailyIbadat>, date = new Date()) {
 }
 
 export function computeStreak(entries: DailyIbadat[]) {
-  const sorted = [...entries].sort((a, b) => b.date.localeCompare(a.date));
+  const fasted = new Set(entries.filter((e) => e.roza).map((e) => e.date));
+  const cursor = new Date();
+  // Today not ticked yet shouldn't wipe a running streak; count back from yesterday
+  if (!fasted.has(getTodayKey(cursor))) cursor.setDate(cursor.getDate() - 1);
   let streak = 0;
-  let cursor = new Date();
-  for (const entry of sorted) {
-    const key = getTodayKey(cursor);
-    if (entry.date !== key) break;
-    if (entry.roza) {
-      streak += 1;
-      cursor.setDate(cursor.getDate() - 1);
-    } else {
-      break;
-    }
+  while (fasted.has(getTodayKey(cursor))) {
+    streak += 1;
+    cursor.setDate(cursor.getDate() - 1);
   }
   return streak;
 }

@@ -14,7 +14,7 @@ function resolveDistrict(zilaSlug: string) {
         d.name.toLowerCase().replace(/[^a-z0-9]/g, "") ===
         decoded.replace(/[^a-z0-9]/g, "")
     ) ??
-    BANGLADESH_64_DISTRICTS[0]
+    null
   );
 }
 
@@ -55,6 +55,10 @@ export async function GET(
   const adjust: -1 | 0 | 1 = adjustRaw === -1 ? -1 : adjustRaw === 1 ? 1 : 0;
 
   const district = resolveDistrict(zila);
+  if (!district) {
+    // Don't silently serve Dhaka times for a mistyped district
+    return NextResponse.json({ error: "Unknown district" }, { status: 404 });
+  }
   const days = getOfficialRamadan2027(district, adjust);
   const slug = district.name.toLowerCase().replace(/\s+/g, "-");
 

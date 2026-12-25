@@ -12,6 +12,8 @@ export default function sitemap(): MetadataRoute.Sitemap {
         '/dashboard',
         '/duas',
         '/health',
+        '/iftar',
+        '/journey',
         '/names',
         '/nearby',
         '/plan',
@@ -20,6 +22,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
         '/quran',
         '/settings',
         '/tasbih',
+        '/widget',
         '/zakat',
     ]
 

@@ -675,7 +675,7 @@ export default function HomeClient() {
               </span>
               <div>
                 <p className="text-xs font-bold text-white">
-                  {lang === "bn" ? "১০-ইন-১ ফোন উইজেট" : "10-in-1 Phone Widgets"}
+                  {lang === "bn" ? "১১-ইন-১ ফোন উইজেট" : "11-in-1 Phone Widgets"}
                 </p>
                 <p className="text-[11px] text-brand-sand/85">
                   {lang === "bn" ? "হোম স্ক্রিন ও ক্যালেন্ডারে নিন" : "Pin to Home & Calendar"}
@@ -725,7 +725,7 @@ export default function HomeClient() {
                 href: "/widget",
                 icon: FiSmartphone,
                 tag: lang === "bn" ? "উইজেট" : "Widgets",
-                title: lang === "bn" ? "১০-ইন-১ ফোন উইজেট" : "Phone Widgets",
+                title: lang === "bn" ? "১১-ইন-১ ফোন উইজেট" : "Phone Widgets",
                 desc: lang === "bn" ? "iOS, ক্যালেন্ডার ও PNG" : "iOS, 1-Tap Cal & PNG",
                 accent: "from-brand-teal/20 to-brand-deep/90 border-brand-teal/35 text-brand-teal",
                 tilt: "lg:rotate-0 lg:-translate-y-1"
